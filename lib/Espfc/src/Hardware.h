@@ -23,6 +23,7 @@
 #include "Device/GyroLSM6DSO.h"
 #include "Device/GyroICM20602.h"
 #include "Device/GyroBMI160.h"
+#include "Device/GyroL3G4200D.h"
 #include "Device/MagHMC5338L.h"
 #include "Device/MagQMC5338L.h"
 #include "Device/MagAK8963.h"
@@ -51,6 +52,7 @@ namespace {
   static Espfc::Device::GyroLSM6DSO lsm6dso;
   static Espfc::Device::GyroICM20602 icm20602;
   static Espfc::Device::GyroBMI160 bmi160;
+  static Espfc::Device::GyroL3G4200D l3g4200d;
   static Espfc::Device::MagHMC5338L hmc5883l;
   static Espfc::Device::MagQMC5338L qmc5883l;
   static Espfc::Device::MagAK8963 ak8963;
@@ -115,6 +117,7 @@ class Hardware
 #if defined(ESPFC_I2C_0)
       if(!detectedGyro && _model.config.pin[PIN_I2C_0_SDA] != -1 && _model.config.pin[PIN_I2C_0_SCL] != -1)
       {
+        if(!detectedGyro && detectDevice(l3g4200d, i2cBus)) detectedGyro = &l3g4200d;
         if(!detectedGyro && detectDevice(mpu9250, i2cBus)) detectedGyro = &mpu9250;
         if(!detectedGyro && detectDevice(mpu6500, i2cBus)) detectedGyro = &mpu6500;
         if(!detectedGyro && detectDevice(icm20602, i2cBus)) detectedGyro = &icm20602;
@@ -129,7 +132,7 @@ class Hardware
       detectedGyro->setDLPFMode(_model.config.gyroDlpf);
       _model.state.gyroDev = detectedGyro;
       _model.state.gyroPresent = (bool)detectedGyro;
-      _model.state.accelPresent = _model.state.gyroPresent && _model.config.accelDev != GYRO_NONE;
+      _model.state.accelPresent = detectedGyro->hasAccel() && _model.config.accelDev != GYRO_NONE;
       _model.state.gyroClock = detectedGyro->getRate();
     }
 

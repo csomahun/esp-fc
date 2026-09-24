@@ -17,6 +17,7 @@ enum GyroDeviceType {
   GYRO_LSM6DSO = 6,
   GYRO_ICM20602 = 7,
   GYRO_BMI160 = 8,
+  GYRO_L3G4200D = 9,
   GYRO_MAX
 };
 
@@ -35,6 +36,10 @@ class GyroDevice: public BusAwareDevice
     virtual int readGyro(VectorInt16& v) = 0;
     virtual int readAccel(VectorInt16& v) = 0;
 
+    // Gyro sensitivity in degrees/second per raw LSB.
+    virtual float getGyroScale() const { return 2000.f / 32768.f; }
+    virtual bool hasAccel() const { return true; }
+
     virtual void setDLPFMode(uint8_t mode) = 0;
     virtual int getRate() const = 0;
     virtual void setRate(int rate) = 0;
@@ -43,7 +48,7 @@ class GyroDevice: public BusAwareDevice
 
     static const char ** getNames()
     {
-      static const char* devChoices[] = { PSTR("AUTO"), PSTR("NONE"), PSTR("MPU6000"), PSTR("MPU6050"), PSTR("MPU6500"), PSTR("MPU9250"), PSTR("LSM6DSO"), PSTR("ICM20602"),PSTR("BMI160"), NULL };
+      static const char* devChoices[] = { PSTR("AUTO"), PSTR("NONE"), PSTR("MPU6000"), PSTR("MPU6050"), PSTR("MPU6500"), PSTR("MPU9250"), PSTR("LSM6DSO"), PSTR("ICM20602"),PSTR("BMI160"), PSTR("L3G4200D"), NULL };
       return devChoices;
     }
 

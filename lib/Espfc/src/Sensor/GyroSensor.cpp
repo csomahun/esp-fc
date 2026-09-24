@@ -21,7 +21,7 @@ int GyroSensor::begin()
 
   _gyro->setDLPFMode(_model.config.gyroDlpf);
   _gyro->setRate(_gyro->getRate());
-  _model.state.gyroScale = Math::toRad(2000.f) / 32768.f;
+  _model.state.gyroScale = Math::toRad(_gyro->getGyroScale());
 
   _model.state.gyroCalibrationState = CALIBRATION_START; // calibrate gyro on start
   _model.state.gyroCalibrationRate = _model.state.loopTimer.rate;
@@ -64,7 +64,7 @@ int FAST_CODE_ATTR GyroSensor::read()
 
   Stats::Measure measure(_model.state.stats, COUNTER_GYRO_READ);
 
-  _gyro->readGyro(_model.state.gyroRaw);
+  if (!_gyro->readGyro(_model.state.gyroRaw)) return 0;
 
   VectorFloat input = static_cast<VectorFloat>(_model.state.gyroRaw) * _model.state.gyroScale;
 
