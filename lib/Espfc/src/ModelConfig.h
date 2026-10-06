@@ -12,6 +12,7 @@
 #include "Device/InputPPM.h"
 #include "Output/Mixers.h"
 #include "Control/Pid.h"
+#include "Control/FlowHold.h"
 
 namespace Espfc {
 
@@ -181,6 +182,7 @@ enum DebugMode {
   DEBUG_BLACKBOX_OUTPUT,
   DEBUG_GYRO_SAMPLE,
   DEBUG_RX_TIMING,
+  DEBUG_FLOW_PITCH, DEBUG_FLOW_LATERAL, DEBUG_FLOW_PI, DEBUG_FLOW_HEIGHT, DEBUG_FLOW_ROTATION, DEBUG_HEIGHT_ESTIMATOR, DEBUG_I2C_HEALTH, DEBUG_FLOW_TIMING, DEBUG_PITCH_AUTHORITY, DEBUG_FLOW_ROLL, DEBUG_CONTROL_TIMING,
   DEBUG_COUNT
 };
 
@@ -634,6 +636,14 @@ class ModelConfig
     uint8_t rescueConfigDelay = 30;
 
     int16_t boardAlignment[3] = {0, 0, 0};
+
+    // APPEND ONLY: Storage uses this offset to recognize the previous v1 image.
+    FlowHoldSettings flowHold;
+    FlowVelocitySettings flowVelocity; // v3 append; v1 and v2 prefixes unchanged
+    HeightSettings heightSettings; // v4 append; entire v3 prefix unchanged
+    float flowHeightFallback=.30f; // v5 append
+    float flowZeroMaxStddev=0; // v6: optional calibration spread rejection
+    float flowYawMaxRateDps=28.64789f; // v7: FLOW yaw validity guard, degrees/second
 
     ModelConfig()
     {

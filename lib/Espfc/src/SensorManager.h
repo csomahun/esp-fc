@@ -26,6 +26,10 @@ class SensorManager
     int updateDelayed();
 
   private:
+    void captureMotionAccel();
+    uint32_t _flowGyroSequence=0;
+    void publishMotionImu();
+    uint32_t _motionAccelSequence = 0;
     Model& _model;
     Sensor::GyroSensor _gyro;
     Sensor::AccelSensor _accel;

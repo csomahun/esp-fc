@@ -95,10 +95,12 @@ class Actuator
 
     void updateArmingDisabled()
     {
-      int errors = _model.state.i2cErrorDelta;
+      const uint32_t now=_model.sensorHealth.monitoring?micros():0;
+      _model.sensorHealth.acknowledge(now,_model.isSwitchActive(MODE_ARMED),_model.isActive(MODE_ARMED));
       _model.state.i2cErrorDelta = 0;
 
-      _model.setArmingDisabled(ARMING_DISABLED_NO_GYRO,       !_model.state.gyroPresent || errors);
+      _model.setArmingDisabled(ARMING_DISABLED_NO_GYRO,       !_model.state.gyroPresent || !_model.sensorHealth.gyroFresh(now) || _model.sensorHealth.gyroFailsafe.load());
+      _model.setArmingDisabled(ARMING_DISABLED_ANGLE, _model.sensorHealth.monitoring && (_model.sensorHealth.accelFailsafe.load() || ((_model.isActive(MODE_ANGLE)||_model.isSwitchActive(MODE_ANGLE)) && !_model.sensorHealth.accelFresh(now))));
       _model.setArmingDisabled(ARMING_DISABLED_FAILSAFE,       _model.state.failsafe.phase != FC_FAILSAFE_IDLE);
       _model.setArmingDisabled(ARMING_DISABLED_RX_FAILSAFE,    _model.state.inputRxLoss || _model.state.inputRxFailSafe);
       _model.setArmingDisabled(ARMING_DISABLED_THROTTLE,      !_model.isThrottleLow());
@@ -157,7 +159,7 @@ class Actuator
       switch(mode)
       {
         case MODE_ARMED:
-          return !_model.armingDisabled() && _model.isThrottleLow();
+          return !_model.armingDisabled() && (!_model.sensorHealth.monitoring || _model.sensorHealth.safe(micros(),_model.isSwitchActive(MODE_ANGLE))) && _model.isThrottleLow();
         case MODE_ANGLE:
           return _model.accelActive();
         case MODE_AIRMODE:

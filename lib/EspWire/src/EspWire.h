@@ -44,12 +44,15 @@ class EspTwoWire : public Stream
     static uint8_t txBufferLength;
 
     static uint8_t transmitting;
+    uint8_t _lastError=0;
     static void (*user_onRequest)(void);
     static void (*user_onReceive)(int);
     static void onRequestService(void);
     static void onReceiveService(uint8_t*, int);
   public:
     EspTwoWire();
+    uint8_t lastError()const{return _lastError;}
+    bool recover();
     void begin(int sda, int scl, uint32_t frequency = 0);
     void pins(int sda, int scl) __attribute__((deprecated)); // use begin(sda, scl) in new code
     void begin();

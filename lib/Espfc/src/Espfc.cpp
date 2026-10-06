@@ -30,6 +30,7 @@ int Espfc::begin()
   _blackbox.begin();    // requires _serial.begin(), _actuator.begin()
   _buzzer.begin();
   _model.state.buzzer.push(BUZZER_SYSTEM_INIT);
+  _ready.store(true); // publish initialized controller/mixer before watchdog can run
 
   return 1;
 }
@@ -58,6 +59,7 @@ int FAST_CODE_ATTR Espfc::update(bool externalTrigger)
     _actuator.update();
   }
 
+  _hardware.serviceI2C(micros());
   _serial.update();
   _buzzer.update();
   _model.state.stats.update();
@@ -84,6 +86,7 @@ int FAST_CODE_ATTR Espfc::update(bool externalTrigger)
   }
   _sensor.updateDelayed();
 
+  _hardware.serviceI2C(micros());
   _serial.update();
   _buzzer.update();
   _model.state.stats.update();
@@ -96,11 +99,23 @@ int FAST_CODE_ATTR Espfc::update(bool externalTrigger)
 int FAST_CODE_ATTR Espfc::updateOther()
 {
 #if defined(ESPFC_MULTI_CORE)
+  if(!_ready.load())return 0;
   if(_model.state.appQueue.isEmpty())
   {
+    const uint32_t now=micros();
+    if(!_model.sensorHealth.safe(now,_model.isActive(MODE_ANGLE)) && uint32_t(now-_safetyLast)>=2500u) {
+      _safetyLast=now;_controller.update();_mixer.update();_blackbox.update();
+    }
     return 0;
   }
-  Event e = _model.state.appQueue.receive();
+  // Events refer to shared latest state, not historical samples. Consume a
+  // bounded batch and process each sensor once instead of replaying stale ticks.
+  SensorEventBatch batch;
+  for(unsigned n=0;n<63 && !_model.state.appQueue.isEmpty();++n) {
+    const Event pending=_model.state.appQueue.receive();
+    batch.add(pending.type);
+  }
+  Event e(batch.gyro?EVENT_GYRO_READ:(batch.accel?EVENT_ACCEL_READ:EVENT_IDLE));
 
   Stats::Measure measure(_model.state.stats, COUNTER_CPU_1);
 
@@ -118,6 +133,7 @@ int FAST_CODE_ATTR Espfc::updateOther()
         _blackbox.update();
       }
       _sensor.postLoop();
+      if(batch.accel) _sensor.fusion();
       break;
     case EVENT_ACCEL_READ:
       _sensor.fusion();

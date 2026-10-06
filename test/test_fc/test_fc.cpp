@@ -6,6 +6,7 @@
 #include "Controller.h"
 #include "Actuator.h"
 #include "Output/Mixer.h"
+#include "Output/Mixers.h"
 
 using namespace fakeit;
 using namespace Espfc;
@@ -503,6 +504,47 @@ void test_actuator_arming_throttle()
   TEST_ASSERT_EQUAL_UINT32(ARMING_DISABLED_THROTTLE, model.state.armingDisabledFlags);
 }
 
+// Regression tests: exercise production QUADX desaturation AND final output clamp.
+static void auditQuad(bool air,float roll,float pitch,float yaw,float thrust,int limit,const int* expected,const float* mixed) {
+  When(Method(ArduinoFake(), micros)).AlwaysReturn(100000);
+  Model m;Output::Mixer mixer(m);m.state.modeMask=(1<<MODE_ARMED)|(air?(1<<MODE_AIRMODE):0);
+  m.state.minThrottle=1000;m.state.maxThrottle=2000;m.config.output.motorLimit=limit;
+  m.config.output.throttleLimitType=THROTTLE_LIMIT_TYPE_NONE;m.config.yawReverse=true;
+  m.state.input[AXIS_THRUST]=1;m.state.inputUs[AXIS_THRUST]=1900;
+  m.state.output[AXIS_ROLL]=roll;m.state.output[AXIS_PITCH]=pitch;m.state.output[AXIS_YAW]=yaw;m.state.output[AXIS_THRUST]=thrust;
+  auto config=Output::Mixers::getMixer(FC_MIXER_QUADX,m.state.customMixer);float out[OUTPUT_CHANNELS];
+  mixer.updateMixer(config,out);
+  TEST_ASSERT_FLOAT_WITHIN(.00001,pitch*m.mixerAuthority.scale,m.mixerAuthority.appliedPitch);
+  TEST_ASSERT_FLOAT_WITHIN(.00001,m.mixerAuthority.appliedThrust-thrust,m.mixerAuthority.shift);
+  if(mixed)for(int i=0;i<4;++i)TEST_ASSERT_FLOAT_WITHIN(.00001,mixed[i],out[i]);
+  mixer.writeOutput(config,out);
+  for(int i=0;i<4;++i)TEST_ASSERT_EQUAL_INT(expected[i],m.state.outputUs[i]);
+}
+void test_quadx_pitch_saturation_collective_shift() {
+ const int off[]={1850,2000,1850,2000},on[]={1850,2000,1850,2000};
+ const float offMix[]={.7f,1,.7f,1},onMix[]={.7f,1,.7f,1};
+ auditQuad(false,0,-.15f,0,.95f,100,off,offMix);auditQuad(true,0,-.15f,0,.95f,100,on,onMix);
+ const int reverse[]={2000,1850,2000,1850};auditQuad(true,0,.15f,0,.95f,100,reverse,nullptr);
+}
+void test_quadx_asymmetric_roll_pitch_yaw_preserves_differential() {
+ const int off[]={1650,1700,1750,2000},on[]={1650,1700,1750,2000};
+ const float beforeClip[]={.3f,.4f,.5f,1.f};
+ auditQuad(false,.2f,-.15f,-.1f,.95f,100,off,nullptr);
+ auditQuad(true,.2f,-.15f,-.1f,.95f,100,on,beforeClip);
+}
+void test_quadx_overrange_normalizes_all_axes_not_pitch_priority() {
+ const int expected[]={1000,1200,1267,2000};const float normalized[]={-1.f,-.6f,-.46666667f,1.f};
+ auditQuad(true,.8f,-.7f,-.4f,.95f,100,expected,normalized);
+}
+void test_quadx_motor_limit_included_in_desaturation() {
+ const int expected[]={1650,1800,1650,1800};const float limited[]={.3f,.6f,.3f,.6f};
+ auditQuad(true,0,-.15f,0,.95f,80,expected,limited);
+}
+
+void test_quadx_lower_roll_and_combined_authority() {
+ const int low[]={1000,1150,1000,1150},roll[]={1800,1800,2000,2000},rp[]={1650,1800,1850,2000};
+ for(bool air : {false,true}){auditQuad(air,0,-.15f,0,-.95f,100,low,nullptr);auditQuad(air,.2f,0,0,.95f,100,roll,nullptr);auditQuad(air,.2f,-.15f,0,.95f,100,rp,nullptr);}
+}
 void test_mixer_throttle_limit_none()
 {
   Model model;
@@ -643,6 +685,11 @@ int main(int argc, char **argv)
   RUN_TEST(test_actuator_arming_gyro_motor_calbration);
   RUN_TEST(test_actuator_arming_failsafe);
   RUN_TEST(test_actuator_arming_throttle);
+  RUN_TEST(test_quadx_lower_roll_and_combined_authority);
+  RUN_TEST(test_quadx_pitch_saturation_collective_shift);
+  RUN_TEST(test_quadx_asymmetric_roll_pitch_yaw_preserves_differential);
+  RUN_TEST(test_quadx_overrange_normalizes_all_axes_not_pitch_priority);
+  RUN_TEST(test_quadx_motor_limit_included_in_desaturation);
   RUN_TEST(test_mixer_throttle_limit_none);
   RUN_TEST(test_mixer_throttle_limit_scale);
   RUN_TEST(test_mixer_throttle_limit_clip);

@@ -39,6 +39,7 @@ void esp_twi_setClockStretchLimit(uint32_t limit);
 uint8_t esp_twi_writeTo(unsigned char address, unsigned char * buf, unsigned int len, unsigned char sendStop);
 uint8_t esp_twi_readFrom(unsigned char address, unsigned char * buf, unsigned int len, unsigned char sendStop);
 uint8_t esp_twi_status();
+bool esp_twi_recover();
 
 #ifdef __cplusplus
 }

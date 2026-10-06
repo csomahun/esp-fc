@@ -47,9 +47,9 @@ class MagSensor: public BaseSensor
       if(!_mag || !_model.magActive() || !_model.state.magTimer.check()) return 0;
 
       Stats::Measure measure(_model.state.stats, COUNTER_MAG_READ);
-      _mag->readMag(_model.state.magRaw);
-
-      return 1;
+      const int status=_mag->readMag(_model.state.magRaw);
+      _model.sensorHealth.mag.result(status,micros());
+      return status>0 ? 1 : 0;
     }
 
     int filter()

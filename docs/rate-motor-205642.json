@@ -1,0 +1,331 @@
+[
+  {
+    "file": "BTFL_BLACKBOX_LOG_20261004_205642.BBL.csv",
+    "window_s": [
+      8.7,
+      9.8
+    ],
+    "rows": 640,
+    "assumptions": {
+      "mixer": "QUADX",
+      "analog_min": 1130,
+      "analog_max": 2000,
+      "yaw_reverse": false
+    },
+    "mode_masks": [
+      1048579
+    ],
+    "motor_at_max_row_fraction": 0.1359375,
+    "axes": {
+      "roll": {
+        "rate_error_rms_dps": 66.02705411420382,
+        "pid_motor_sign_compared_rows": 498,
+        "pid_motor_sign_agreement": 1.0,
+        "tracking_compared_rows": 288,
+        "motor_command_opposes_rate_error_fraction": 0.08333333333333333,
+        "p_active_rows": 501,
+        "pid_sum_opposes_P_fraction": 0.1317365269461078
+      },
+      "pitch": {
+        "rate_error_rms_dps": 93.97845497772349,
+        "pid_motor_sign_compared_rows": 595,
+        "pid_motor_sign_agreement": 1.0,
+        "tracking_compared_rows": 443,
+        "motor_command_opposes_rate_error_fraction": 0.11060948081264109,
+        "p_active_rows": 519,
+        "pid_sum_opposes_P_fraction": 0.15606936416184972
+      },
+      "yaw": {
+        "rate_error_rms_dps": 18.632003716723545,
+        "pid_motor_sign_compared_rows": 560,
+        "pid_motor_sign_agreement": 1.0,
+        "tracking_compared_rows": 187,
+        "motor_command_opposes_rate_error_fraction": 0.22994652406417113,
+        "p_active_rows": 501,
+        "pid_sum_opposes_P_fraction": 0.15169660678642716
+      }
+    }
+  },
+  {
+    "file": "BTFL_BLACKBOX_LOG_20261004_205642.BBL (1).csv",
+    "window_s": [
+      3,
+      4
+    ],
+    "rows": 575,
+    "assumptions": {
+      "mixer": "QUADX",
+      "analog_min": 1130,
+      "analog_max": 2000,
+      "yaw_reverse": false
+    },
+    "mode_masks": [
+      3
+    ],
+    "motor_at_max_row_fraction": 0.1565217391304348,
+    "axes": {
+      "roll": {
+        "rate_error_rms_dps": 116.60280405309076,
+        "pid_motor_sign_compared_rows": 510,
+        "pid_motor_sign_agreement": 1.0,
+        "tracking_compared_rows": 339,
+        "motor_command_opposes_rate_error_fraction": 0.0943952802359882,
+        "p_active_rows": 442,
+        "pid_sum_opposes_P_fraction": 0.1244343891402715
+      },
+      "pitch": {
+        "rate_error_rms_dps": 123.14968622530593,
+        "pid_motor_sign_compared_rows": 536,
+        "pid_motor_sign_agreement": 1.0,
+        "tracking_compared_rows": 358,
+        "motor_command_opposes_rate_error_fraction": 0.0893854748603352,
+        "p_active_rows": 397,
+        "pid_sum_opposes_P_fraction": 0.13350125944584382
+      },
+      "yaw": {
+        "rate_error_rms_dps": 49.106521306060856,
+        "pid_motor_sign_compared_rows": 545,
+        "pid_motor_sign_agreement": 1.0,
+        "tracking_compared_rows": 247,
+        "motor_command_opposes_rate_error_fraction": 0.012145748987854251,
+        "p_active_rows": 318,
+        "pid_sum_opposes_P_fraction": 0.05345911949685535
+      }
+    }
+  },
+  {
+    "file": "BTFL_BLACKBOX_LOG_20261004_205642.BBL (2).csv",
+    "window_s": [
+      3,
+      4
+    ],
+    "rows": 562,
+    "assumptions": {
+      "mixer": "QUADX",
+      "analog_min": 1130,
+      "analog_max": 2000,
+      "yaw_reverse": false
+    },
+    "mode_masks": [
+      1048577
+    ],
+    "motor_at_max_row_fraction": 0.1601423487544484,
+    "axes": {
+      "roll": {
+        "rate_error_rms_dps": 97.96833862868901,
+        "pid_motor_sign_compared_rows": 449,
+        "pid_motor_sign_agreement": 1.0,
+        "tracking_compared_rows": 298,
+        "motor_command_opposes_rate_error_fraction": 0.12751677852348994,
+        "p_active_rows": 409,
+        "pid_sum_opposes_P_fraction": 0.1466992665036675
+      },
+      "pitch": {
+        "rate_error_rms_dps": 144.77370978966917,
+        "pid_motor_sign_compared_rows": 430,
+        "pid_motor_sign_agreement": 1.0,
+        "tracking_compared_rows": 378,
+        "motor_command_opposes_rate_error_fraction": 0.14285714285714285,
+        "p_active_rows": 401,
+        "pid_sum_opposes_P_fraction": 0.14962593516209477
+      },
+      "yaw": {
+        "rate_error_rms_dps": 32.39634441835371,
+        "pid_motor_sign_compared_rows": 539,
+        "pid_motor_sign_agreement": 1.0,
+        "tracking_compared_rows": 205,
+        "motor_command_opposes_rate_error_fraction": 0.0,
+        "p_active_rows": 294,
+        "pid_sum_opposes_P_fraction": 0.034013605442176874
+      }
+    }
+  },
+  {
+    "file": "BTFL_BLACKBOX_LOG_20261004_205642.BBL (3).csv",
+    "window_s": [
+      2.7,
+      3.7
+    ],
+    "rows": 575,
+    "assumptions": {
+      "mixer": "QUADX",
+      "analog_min": 1130,
+      "analog_max": 2000,
+      "yaw_reverse": false
+    },
+    "mode_masks": [
+      1
+    ],
+    "motor_at_max_row_fraction": 0.0,
+    "axes": {
+      "roll": {
+        "rate_error_rms_dps": 39.0433204218752,
+        "pid_motor_sign_compared_rows": 524,
+        "pid_motor_sign_agreement": 1.0,
+        "tracking_compared_rows": 276,
+        "motor_command_opposes_rate_error_fraction": 0.14855072463768115,
+        "p_active_rows": 458,
+        "pid_sum_opposes_P_fraction": 0.1965065502183406
+      },
+      "pitch": {
+        "rate_error_rms_dps": 55.9769983817111,
+        "pid_motor_sign_compared_rows": 501,
+        "pid_motor_sign_agreement": 1.0,
+        "tracking_compared_rows": 403,
+        "motor_command_opposes_rate_error_fraction": 0.17866004962779156,
+        "p_active_rows": 487,
+        "pid_sum_opposes_P_fraction": 0.2032854209445585
+      },
+      "yaw": {
+        "rate_error_rms_dps": 12.524758090174489,
+        "pid_motor_sign_compared_rows": 575,
+        "pid_motor_sign_agreement": 1.0,
+        "tracking_compared_rows": 42,
+        "motor_command_opposes_rate_error_fraction": 0.47619047619047616,
+        "p_active_rows": 399,
+        "pid_sum_opposes_P_fraction": 0.45112781954887216
+      }
+    }
+  },
+  {
+    "file": "BTFL_BLACKBOX_LOG_20261004_205642.BBL (4).csv",
+    "window_s": [
+      2.2,
+      3.2
+    ],
+    "rows": 585,
+    "assumptions": {
+      "mixer": "QUADX",
+      "analog_min": 1130,
+      "analog_max": 2000,
+      "yaw_reverse": false
+    },
+    "mode_masks": [
+      1
+    ],
+    "motor_at_max_row_fraction": 0.5162393162393163,
+    "axes": {
+      "roll": {
+        "rate_error_rms_dps": 33.46264660705602,
+        "pid_motor_sign_compared_rows": 539,
+        "pid_motor_sign_agreement": 1.0,
+        "tracking_compared_rows": 369,
+        "motor_command_opposes_rate_error_fraction": 0.07859078590785908,
+        "p_active_rows": 544,
+        "pid_sum_opposes_P_fraction": 0.1875
+      },
+      "pitch": {
+        "rate_error_rms_dps": 60.53296057718734,
+        "pid_motor_sign_compared_rows": 539,
+        "pid_motor_sign_agreement": 1.0,
+        "tracking_compared_rows": 470,
+        "motor_command_opposes_rate_error_fraction": 0.07021276595744681,
+        "p_active_rows": 529,
+        "pid_sum_opposes_P_fraction": 0.10775047258979206
+      },
+      "yaw": {
+        "rate_error_rms_dps": 31.561959143203783,
+        "pid_motor_sign_compared_rows": 574,
+        "pid_motor_sign_agreement": 1.0,
+        "tracking_compared_rows": 392,
+        "motor_command_opposes_rate_error_fraction": 0.0,
+        "p_active_rows": 533,
+        "pid_sum_opposes_P_fraction": 0.0
+      }
+    }
+  },
+  {
+    "file": "BTFL_BLACKBOX_LOG_20261004_205642.BBL (5).csv",
+    "window_s": [
+      3,
+      4
+    ],
+    "rows": 580,
+    "assumptions": {
+      "mixer": "QUADX",
+      "analog_min": 1130,
+      "analog_max": 2000,
+      "yaw_reverse": false
+    },
+    "mode_masks": [
+      1048577
+    ],
+    "motor_at_max_row_fraction": 0.15344827586206897,
+    "axes": {
+      "roll": {
+        "rate_error_rms_dps": 99.70181404637496,
+        "pid_motor_sign_compared_rows": 520,
+        "pid_motor_sign_agreement": 1.0,
+        "tracking_compared_rows": 375,
+        "motor_command_opposes_rate_error_fraction": 0.14933333333333335,
+        "p_active_rows": 491,
+        "pid_sum_opposes_P_fraction": 0.15682281059063136
+      },
+      "pitch": {
+        "rate_error_rms_dps": 149.94722634865633,
+        "pid_motor_sign_compared_rows": 562,
+        "pid_motor_sign_agreement": 1.0,
+        "tracking_compared_rows": 483,
+        "motor_command_opposes_rate_error_fraction": 0.15527950310559005,
+        "p_active_rows": 530,
+        "pid_sum_opposes_P_fraction": 0.15849056603773584
+      },
+      "yaw": {
+        "rate_error_rms_dps": 36.32110149476615,
+        "pid_motor_sign_compared_rows": 546,
+        "pid_motor_sign_agreement": 1.0,
+        "tracking_compared_rows": 347,
+        "motor_command_opposes_rate_error_fraction": 0.1844380403458213,
+        "p_active_rows": 474,
+        "pid_sum_opposes_P_fraction": 0.14556962025316456
+      }
+    }
+  },
+  {
+    "file": "BTFL_BLACKBOX_LOG_20261004_205642.BBL (6).csv",
+    "window_s": [
+      2.2,
+      2.8
+    ],
+    "rows": 343,
+    "assumptions": {
+      "mixer": "QUADX",
+      "analog_min": 1130,
+      "analog_max": 2000,
+      "yaw_reverse": false
+    },
+    "mode_masks": [
+      1
+    ],
+    "motor_at_max_row_fraction": 0.47230320699708456,
+    "axes": {
+      "roll": {
+        "rate_error_rms_dps": 36.653328256833746,
+        "pid_motor_sign_compared_rows": 297,
+        "pid_motor_sign_agreement": 1.0,
+        "tracking_compared_rows": 139,
+        "motor_command_opposes_rate_error_fraction": 0.04316546762589928,
+        "p_active_rows": 282,
+        "pid_sum_opposes_P_fraction": 0.0851063829787234
+      },
+      "pitch": {
+        "rate_error_rms_dps": 47.475818610843135,
+        "pid_motor_sign_compared_rows": 334,
+        "pid_motor_sign_agreement": 1.0,
+        "tracking_compared_rows": 218,
+        "motor_command_opposes_rate_error_fraction": 0.2018348623853211,
+        "p_active_rows": 274,
+        "pid_sum_opposes_P_fraction": 0.2518248175182482
+      },
+      "yaw": {
+        "rate_error_rms_dps": 26.914885820251982,
+        "pid_motor_sign_compared_rows": 315,
+        "pid_motor_sign_agreement": 1.0,
+        "tracking_compared_rows": 298,
+        "motor_command_opposes_rate_error_fraction": 0.0,
+        "p_active_rows": 343,
+        "pid_sum_opposes_P_fraction": 0.023323615160349854
+      }
+    }
+  }
+]

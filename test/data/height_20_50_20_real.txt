@@ -1,0 +1,113 @@
+# ESPF ESP32S3 v0.0.0 0000000 Oct  1 2026 22:43:46 1.43 8.4.0 201103
+# height_step_analyze 0.20 0.50 
+HEIGHTSTEP path=FUSED result=INSUFFICIENT_VALID_DATA
+HEIGHTSTEP path=BARO result=INSUFFICIENT_VALID_DATA
+
+# height_capture 10 
+HEIGHT capture: 10 Hz, silent until complete
+
+HEIGHT,timestamp_us=11990412,pressure_pa=98992,raw_m=0.5745239,median_m=0.1484545,filtered_m=0.2421454,vertical_accel_mps2=0.001761696,height_m=0.4250553,vertical_velocity_mps=0.006535488,baro_valid=1,valid=1
+HEIGHT,timestamp_us=12090324,pressure_pa=98989,raw_m=0.830174,median_m=0.233667,filtered_m=0.209,vertical_accel_mps2=0.01770457,height_m=0.4093335,vertical_velocity_mps=-0.004164417,baro_valid=1,valid=1
+HEIGHT,timestamp_us=12190302,pressure_pa=98998,raw_m=0.06324268,median_m=0.5745239,filtered_m=0.4162889,vertical_accel_mps2=0.1062042,height_m=0.4054746,vertical_velocity_mps=0.005463095,baro_valid=1,valid=1
+HEIGHT,timestamp_us=12290405,pressure_pa=98999,raw_m=-0.02196842,median_m=0.06324268,filtered_m=0.3224295,vertical_accel_mps2=-0.151774,height_m=0.4047752,vertical_velocity_mps=-0.002029421,baro_valid=1,valid=1
+HEIGHT,timestamp_us=12389307,pressure_pa=98995,raw_m=0.3188802,median_m=0.1484545,filtered_m=0.2027682,vertical_accel_mps2=-0.02739763,height_m=0.3874373,vertical_velocity_mps=-0.02172353,baro_valid=1,valid=1
+HEIGHT,timestamp_us=12490443,pressure_pa=98981,raw_m=1.511938,median_m=0.233667,filtered_m=0.2150503,vertical_accel_mps2=0.2071959,height_m=0.3750441,vertical_velocity_mps=-0.01120518,baro_valid=1,valid=1
+HEIGHT,timestamp_us=12590341,pressure_pa=98995,raw_m=0.3188802,median_m=0.3188802,filtered_m=0.2788992,vertical_accel_mps2=0.2068532,height_m=0.3625534,vertical_velocity_mps=0.003978588,baro_valid=1,valid=1
+HEIGHT,timestamp_us=12690317,pressure_pa=99002,raw_m=-0.2775975,median_m=0.3188802,filtered_m=0.2999018,vertical_accel_mps2=0.05927421,height_m=0.357783,vertical_velocity_mps=0.01097967,baro_valid=1,valid=1
+HEIGHT,timestamp_us=12790276,pressure_pa=99000,raw_m=-0.1071788,median_m=0.1484545,filtered_m=0.2270586,vertical_accel_mps2=-0.07658297,height_m=0.3493215,vertical_velocity_mps=0.0003834173,baro_valid=1,valid=1
+HEIGHT,timestamp_us=12890391,pressure_pa=98980,raw_m=1.597162,median_m=0.06324268,filtered_m=0.1619484,vertical_accel_mps2=0.06624354,height_m=0.3373729,vertical_velocity_mps=-0.006670973,baro_valid=1,valid=1
+HEIGHT,timestamp_us=12989946,pressure_pa=98996,raw_m=0.233667,median_m=0.1484545,filtered_m=0.1543925,vertical_accel_mps2=0.03663936,height_m=0.3156487,vertical_velocity_mps=-0.01132836,baro_valid=1,valid=1
+HEIGHT,timestamp_us=13089218,pressure_pa=98992,raw_m=0.5745239,median_m=0.3188802,filtered_m=0.2063929,vertical_accel_mps2=0.007776731,height_m=0.3027568,vertical_velocity_mps=-0.0107788,baro_valid=1,valid=1
+HEIGHT,timestamp_us=13189946,pressure_pa=98994,raw_m=0.4040941,median_m=0.4040941,filtered_m=0.2869596,vertical_accel_mps2=0.05782974,height_m=0.2984407,vertical_velocity_mps=-0.003910163,baro_valid=1,valid=1
+HEIGHT,timestamp_us=13290332,pressure_pa=98995,raw_m=0.3188802,median_m=0.3188802,filtered_m=0.2996512,vertical_accel_mps2=0.07874107,height_m=0.29853,vertical_velocity_mps=0.004225796,baro_valid=1,valid=1
+HEIGHT,timestamp_us=13390300,pressure_pa=98993,raw_m=0.4893087,median_m=0.4040941,filtered_m=0.3545048,vertical_accel_mps2=0.1662474,height_m=0.3034255,vertical_velocity_mps=0.01724001,baro_valid=1,valid=1
+HEIGHT,timestamp_us=13490329,pressure_pa=98997,raw_m=0.1484545,median_m=0.4893087,filtered_m=0.4275529,vertical_accel_mps2=-0.02116476,height_m=0.3158498,vertical_velocity_mps=0.02872242,baro_valid=1,valid=1
+HEIGHT,timestamp_us=13590289,pressure_pa=99000,raw_m=-0.1071788,median_m=0.3188802,filtered_m=0.3930695,vertical_accel_mps2=0.07186932,height_m=0.327044,vertical_velocity_mps=0.03325966,baro_valid=1,valid=1
+HEIGHT,timestamp_us=13690349,pressure_pa=98995,raw_m=0.3188802,median_m=0.1484545,filtered_m=0.2612813,vertical_accel_mps2=0.1554193,height_m=0.3262314,vertical_velocity_mps=0.03165339,baro_valid=1,valid=1
+HEIGHT,timestamp_us=13790329,pressure_pa=98991,raw_m=0.6597399,median_m=-0.1071788,filtered_m=0.06771231,vertical_accel_mps2=0.1051483,height_m=0.3102144,vertical_velocity_mps=0.03065726,baro_valid=1,valid=1
+HEIGHT,timestamp_us=13890342,pressure_pa=98994,raw_m=0.4040941,median_m=0.1484545,filtered_m=0.1134859,vertical_accel_mps2=0.02562119,height_m=0.1134859,vertical_velocity_mps=0,baro_valid=1,valid=1
+HEIGHT,timestamp_us=13990314,pressure_pa=99000,raw_m=-0.1071788,median_m=0.1484545,filtered_m=0.1684689,vertical_accel_mps2=-0.002706209,height_m=0.1684689,vertical_velocity_mps=0,baro_valid=1,valid=1
+HEIGHT,timestamp_us=14090332,pressure_pa=98992,raw_m=0.5745239,median_m=0.4040941,filtered_m=0.2954161,vertical_accel_mps2=-0.01793859,height_m=0.2954161,vertical_velocity_mps=0,baro_valid=1,valid=1
+HEIGHT,timestamp_us=14189224,pressure_pa=99003,raw_m=-0.3628058,median_m=-0.1071788,filtered_m=0.1583371,vertical_accel_mps2=0.0361479,height_m=0.1583371,vertical_velocity_mps=0,baro_valid=1,valid=1
+HEIGHT,timestamp_us=14290263,pressure_pa=98996,raw_m=0.233667,median_m=-0.1071788,filtered_m=0.08608937,vertical_accel_mps2=0.2329237,height_m=0.2165501,vertical_velocity_mps=0.006641196,baro_valid=1,valid=1
+HEIGHT,timestamp_us=14390252,pressure_pa=99001,raw_m=-0.1923885,median_m=0.06324268,filtered_m=0.07377905,vertical_accel_mps2=0.02698695,height_m=0.2050059,vertical_velocity_mps=0.00855732,baro_valid=1,valid=1
+HEIGHT,timestamp_us=14489315,pressure_pa=99000,raw_m=-0.1071788,median_m=0.06324268,filtered_m=0.09730426,vertical_accel_mps2=0.004077316,height_m=0.1954083,vertical_velocity_mps=-0.005218161,baro_valid=1,valid=1
+HEIGHT,timestamp_us=14590287,pressure_pa=98997,raw_m=0.1484545,median_m=-0.02196842,filtered_m=0.01981674,vertical_accel_mps2=0.05364311,height_m=0.1813809,vertical_velocity_mps=-0.0119744,baro_valid=1,valid=1
+HEIGHT,timestamp_us=14690330,pressure_pa=99000,raw_m=-0.1071788,median_m=-0.02196842,filtered_m=-0.002823212,vertical_accel_mps2=0.05351071,height_m=0.165062,vertical_velocity_mps=-0.01540277,baro_valid=1,valid=1
+HEIGHT,timestamp_us=14790293,pressure_pa=98992,raw_m=0.5745239,median_m=0.1484545,filtered_m=0.02679738,vertical_accel_mps2=0.2180794,height_m=0.1501718,vertical_velocity_mps=-0.00874206,baro_valid=1,valid=1
+HEIGHT,timestamp_us=14890339,pressure_pa=99003,raw_m=-0.3628058,median_m=0.1484545,filtered_m=0.09578904,vertical_accel_mps2=0.7501292,height_m=0.1448051,vertical_velocity_mps=0.0338581,baro_valid=1,valid=1
+HEIGHT,timestamp_us=14990324,pressure_pa=98995,raw_m=0.3188802,median_m=0.06324268,filtered_m=0.08954307,vertical_accel_mps2=1.402585,height_m=0.1490306,vertical_velocity_mps=0.1434919,baro_valid=1,valid=1
+HEIGHT,timestamp_us=15089331,pressure_pa=98999,raw_m=-0.02196842,median_m=0.1484545,filtered_m=0.1099006,vertical_accel_mps2=0.7275428,height_m=0.1633005,vertical_velocity_mps=0.2461028,baro_valid=1,valid=1
+HEIGHT,timestamp_us=15190317,pressure_pa=98994,raw_m=0.4040941,median_m=0.4040941,filtered_m=0.2484016,vertical_accel_mps2=1.186147,height_m=0.1946266,vertical_velocity_mps=0.3355975,baro_valid=1,valid=1
+HEIGHT,timestamp_us=15290328,pressure_pa=98958,raw_m=3.472258,median_m=0.4040941,filtered_m=0.3128397,vertical_accel_mps2=0.6991115,height_m=0.2389035,vertical_velocity_mps=0.4386653,baro_valid=1,valid=1
+HEIGHT,timestamp_us=15390327,pressure_pa=98970,raw_m=2.449436,median_m=0.4040941,filtered_m=0.3620116,vertical_accel_mps2=0.02966971,height_m=0.2941634,vertical_velocity_mps=0.4767753,baro_valid=1,valid=1
+HEIGHT,timestamp_us=15490325,pressure_pa=98976,raw_m=1.938063,median_m=0.4040941,filtered_m=0.3846848,vertical_accel_mps2=-0.1967681,height_m=0.3476051,vertical_velocity_mps=0.459756,baro_valid=1,valid=1
+HEIGHT,timestamp_us=15589250,pressure_pa=98986,raw_m=1.08583,median_m=0.7449566,filtered_m=0.5295387,vertical_accel_mps2=-0.3524019,height_m=0.4028356,vertical_velocity_mps=0.446512,baro_valid=1,valid=1
+HEIGHT,timestamp_us=15689985,pressure_pa=98991,raw_m=0.6597399,median_m=0.830174,filtered_m=0.6887313,vertical_accel_mps2=0.1981067,height_m=0.4645278,vertical_velocity_mps=0.4393137,baro_valid=1,valid=1
+HEIGHT,timestamp_us=15789248,pressure_pa=98999,raw_m=-0.02196842,median_m=0.6597399,filtered_m=0.6997445,vertical_accel_mps2=-0.5132237,height_m=0.5263681,vertical_velocity_mps=0.4461251,baro_valid=1,valid=1
+HEIGHT,timestamp_us=15889955,pressure_pa=98995,raw_m=0.3188802,median_m=0.3188802,filtered_m=0.5359862,vertical_accel_mps2=-0.2279146,height_m=0.5724028,vertical_velocity_mps=0.3875217,baro_valid=1,valid=1
+HEIGHT,timestamp_us=15990293,pressure_pa=98992,raw_m=0.5745239,median_m=0.5745239,filtered_m=0.508441,vertical_accel_mps2=0.1323557,height_m=0.6070552,vertical_velocity_mps=0.3966596,baro_valid=1,valid=1
+HEIGHT,timestamp_us=16090293,pressure_pa=98977,raw_m=1.852837,median_m=0.3188802,filtered_m=0.4364134,vertical_accel_mps2=-0.02004036,height_m=0.6362691,vertical_velocity_mps=0.4024217,baro_valid=1,valid=1
+HEIGHT,timestamp_us=16190320,pressure_pa=98985,raw_m=1.17105,median_m=0.5745239,filtered_m=0.4662311,vertical_accel_mps2=-0.6085458,height_m=0.6495979,vertical_velocity_mps=0.3325268,baro_valid=1,valid=1
+HEIGHT,timestamp_us=16290323,pressure_pa=98991,raw_m=0.6597399,median_m=0.6597399,filtered_m=0.4229756,vertical_accel_mps2=-0.823886,height_m=0.6560214,vertical_velocity_mps=0.2485781,baro_valid=1,valid=1
+HEIGHT,timestamp_us=16390314,pressure_pa=98990,raw_m=0.7449566,median_m=0.4893087,filtered_m=0.458916,vertical_accel_mps2=-0.5172623,height_m=0.6602524,vertical_velocity_mps=0.2032957,baro_valid=1,valid=1
+HEIGHT,timestamp_us=16490346,pressure_pa=98969,raw_m=2.534668,median_m=0.7449566,filtered_m=0.562057,vertical_accel_mps2=-0.4117853,height_m=0.6698764,vertical_velocity_mps=0.1358717,baro_valid=1,valid=1
+HEIGHT,timestamp_us=16590265,pressure_pa=98989,raw_m=0.830174,median_m=0.830174,filtered_m=0.7003502,vertical_accel_mps2=-0.03477288,height_m=0.6797335,vertical_velocity_mps=0.1100399,baro_valid=1,valid=1
+HEIGHT,timestamp_us=16690333,pressure_pa=98984,raw_m=1.256271,median_m=0.830174,filtered_m=0.7285914,vertical_accel_mps2=0.1306479,height_m=0.6933966,vertical_velocity_mps=0.1253652,baro_valid=1,valid=1
+HEIGHT,timestamp_us=16790372,pressure_pa=98989,raw_m=0.830174,median_m=0.830174,filtered_m=0.7836343,vertical_accel_mps2=0.2207362,height_m=0.7123203,vertical_velocity_mps=0.1503989,baro_valid=1,valid=1
+HEIGHT,timestamp_us=16889312,pressure_pa=98980,raw_m=1.597162,median_m=0.830174,filtered_m=0.8092919,vertical_accel_mps2=0.1074553,height_m=0.7339174,vertical_velocity_mps=0.1673481,baro_valid=1,valid=1
+HEIGHT,timestamp_us=16990281,pressure_pa=98993,raw_m=0.4893087,median_m=0.830174,filtered_m=0.8205437,vertical_accel_mps2=0.0649121,height_m=0.7573072,vertical_velocity_mps=0.200208,baro_valid=1,valid=1
+HEIGHT,timestamp_us=17090399,pressure_pa=98991,raw_m=0.6597399,median_m=0.830174,filtered_m=0.8516544,vertical_accel_mps2=0.006647451,height_m=0.7830104,vertical_velocity_mps=0.1913902,baro_valid=1,valid=1
+HEIGHT,timestamp_us=17189271,pressure_pa=98993,raw_m=0.4893087,median_m=0.6597399,filtered_m=0.7715963,vertical_accel_mps2=0.1410388,height_m=0.8018538,vertical_velocity_mps=0.1922779,baro_valid=1,valid=1
+HEIGHT,timestamp_us=17290271,pressure_pa=98988,raw_m=0.915392,median_m=0.7449566,filtered_m=0.757601,vertical_accel_mps2=-0.007913454,height_m=0.8193573,vertical_velocity_mps=0.2189575,baro_valid=1,valid=1
+HEIGHT,timestamp_us=17390256,pressure_pa=98989,raw_m=0.830174,median_m=0.915392,filtered_m=0.8209753,vertical_accel_mps2=0.117228,height_m=0.8388257,vertical_velocity_mps=0.2302255,baro_valid=1,valid=1
+HEIGHT,timestamp_us=17490253,pressure_pa=98992,raw_m=0.5745239,median_m=0.830174,filtered_m=0.8375058,vertical_accel_mps2=-0.1037475,height_m=0.8609272,vertical_velocity_mps=0.2216783,baro_valid=1,valid=1
+HEIGHT,timestamp_us=17590303,pressure_pa=98991,raw_m=0.6597399,median_m=0.6597399,filtered_m=0.7592999,vertical_accel_mps2=0.06567342,height_m=0.8772988,vertical_velocity_mps=0.2129096,baro_valid=1,valid=1
+HEIGHT,timestamp_us=17690283,pressure_pa=98991,raw_m=0.6597399,median_m=0.6597399,filtered_m=0.6926959,vertical_accel_mps2=-0.07525648,height_m=0.887176,vertical_velocity_mps=0.2260848,baro_valid=1,valid=1
+HEIGHT,timestamp_us=17789250,pressure_pa=98992,raw_m=0.5745239,median_m=0.5745239,filtered_m=0.6424775,vertical_accel_mps2=0.385692,height_m=0.892175,vertical_velocity_mps=0.2308381,baro_valid=1,valid=1
+HEIGHT,timestamp_us=17889278,pressure_pa=98991,raw_m=0.6597399,median_m=0.6597399,filtered_m=0.6522661,vertical_accel_mps2=0.04157196,height_m=0.897244,vertical_velocity_mps=0.2429,baro_valid=1,valid=1
+HEIGHT,timestamp_us=17990331,pressure_pa=98989,raw_m=0.830174,median_m=0.7449566,filtered_m=0.7048173,vertical_accel_mps2=0.005545991,height_m=0.9043254,vertical_velocity_mps=0.2322057,baro_valid=1,valid=1
+HEIGHT,timestamp_us=18090327,pressure_pa=98989,raw_m=0.830174,median_m=0.4893087,filtered_m=0.6094192,vertical_accel_mps2=0.2028229,height_m=0.9067582,vertical_velocity_mps=0.2325447,baro_valid=1,valid=1
+HEIGHT,timestamp_us=18190289,pressure_pa=98993,raw_m=0.4893087,median_m=0.4893087,filtered_m=0.5995145,vertical_accel_mps2=0.05595683,height_m=0.9039724,vertical_velocity_mps=0.2240679,baro_valid=1,valid=1
+HEIGHT,timestamp_us=18290288,pressure_pa=98988,raw_m=0.915392,median_m=0.830174,filtered_m=0.7302907,vertical_accel_mps2=-0.08490084,height_m=0.7302907,vertical_velocity_mps=0,baro_valid=1,valid=1
+HEIGHT,timestamp_us=18389970,pressure_pa=98993,raw_m=0.4893087,median_m=0.830174,filtered_m=0.8017064,vertical_accel_mps2=0.2842959,height_m=0.8017064,vertical_velocity_mps=0,baro_valid=1,valid=1
+HEIGHT,timestamp_us=18489275,pressure_pa=98989,raw_m=0.830174,median_m=0.4893087,filtered_m=0.6294524,vertical_accel_mps2=-0.1630671,height_m=0.6294524,vertical_velocity_mps=0,baro_valid=1,valid=1
+HEIGHT,timestamp_us=18589875,pressure_pa=99000,raw_m=-0.1071788,median_m=0.4040941,filtered_m=0.5147329,vertical_accel_mps2=0.3002113,height_m=0.5147329,vertical_velocity_mps=0,baro_valid=1,valid=1
+HEIGHT,timestamp_us=18690333,pressure_pa=98993,raw_m=0.4893087,median_m=0.4893087,filtered_m=0.5036878,vertical_accel_mps2=-0.08231509,height_m=0.5036878,vertical_velocity_mps=0,baro_valid=1,valid=1
+HEIGHT,timestamp_us=18790268,pressure_pa=98989,raw_m=0.830174,median_m=0.4893087,filtered_m=0.4957596,vertical_accel_mps2=0.2833268,height_m=0.4958201,vertical_velocity_mps=0.00600283,baro_valid=1,valid=1
+HEIGHT,timestamp_us=18890342,pressure_pa=98997,raw_m=0.1484545,median_m=0.233667,filtered_m=0.3862519,vertical_accel_mps2=0.06646039,height_m=0.491551,vertical_velocity_mps=0.004092925,baro_valid=1,valid=1
+HEIGHT,timestamp_us=18990259,pressure_pa=98988,raw_m=0.915392,median_m=0.1484545,filtered_m=0.2173455,vertical_accel_mps2=0.04157068,height_m=0.4720841,vertical_velocity_mps=0.01083784,baro_valid=1,valid=1
+HEIGHT,timestamp_us=19090341,pressure_pa=99004,raw_m=-0.4480135,median_m=0.4040941,filtered_m=0.2893239,vertical_accel_mps2=0.02605632,height_m=0.4536164,vertical_velocity_mps=-0.004725817,baro_valid=1,valid=1
+HEIGHT,timestamp_us=19190390,pressure_pa=98992,raw_m=0.5745239,median_m=0.4893087,filtered_m=0.4581286,vertical_accel_mps2=0.03248646,height_m=0.453293,vertical_velocity_mps=0.007262571,baro_valid=1,valid=1
+HEIGHT,timestamp_us=19290311,pressure_pa=98995,raw_m=0.3188802,median_m=0.5745239,filtered_m=0.5699936,vertical_accel_mps2=-0.5856902,height_m=0.4595024,vertical_velocity_mps=-0.02627188,baro_valid=1,valid=1
+HEIGHT,timestamp_us=19390330,pressure_pa=99010,raw_m=-0.9592445,median_m=0.7449566,filtered_m=0.6460045,vertical_accel_mps2=-0.8118364,height_m=0.4630253,vertical_velocity_mps=-0.08853339,baro_valid=1,valid=1
+HEIGHT,timestamp_us=19490338,pressure_pa=99001,raw_m=-0.1923885,median_m=0.3188802,filtered_m=0.5251317,vertical_accel_mps2=-1.015338,height_m=0.4658082,vertical_velocity_mps=-0.1787963,baro_valid=1,valid=1
+HEIGHT,timestamp_us=19589284,pressure_pa=98994,raw_m=0.4040941,median_m=0.4040941,filtered_m=0.4367785,vertical_accel_mps2=-0.4885169,height_m=0.4427049,vertical_velocity_mps=-0.2688618,baro_valid=1,valid=1
+HEIGHT,timestamp_us=19690278,pressure_pa=99004,raw_m=-0.4480135,median_m=0.4040941,filtered_m=0.3921569,vertical_accel_mps2=-0.2911558,height_m=0.4113176,vertical_velocity_mps=-0.2928355,baro_valid=1,valid=1
+HEIGHT,timestamp_us=19790275,pressure_pa=99010,raw_m=-0.9592445,median_m=0.233667,filtered_m=0.3233116,vertical_accel_mps2=0.567099,height_m=0.3783642,vertical_velocity_mps=-0.2822233,baro_valid=1,valid=1
+HEIGHT,timestamp_us=19889304,pressure_pa=99010,raw_m=-0.9592445,median_m=-0.1071788,filtered_m=0.1715603,vertical_accel_mps2=0.3430521,height_m=0.3414678,vertical_velocity_mps=-0.2554923,baro_valid=1,valid=1
+HEIGHT,timestamp_us=19990326,pressure_pa=98992,raw_m=0.5745239,median_m=-0.1071788,filtered_m=0.001359504,vertical_accel_mps2=0.6407905,height_m=0.2895072,vertical_velocity_mps=-0.2088239,baro_valid=1,valid=1
+HEIGHT,timestamp_us=20089280,pressure_pa=99006,raw_m=-0.6184266,median_m=0.1484545,filtered_m=0.04565645,vertical_accel_mps2=0.6322882,height_m=0.2513079,vertical_velocity_mps=-0.1855018,baro_valid=1,valid=1
+HEIGHT,timestamp_us=20189279,pressure_pa=99009,raw_m=-0.8740411,median_m=0.233667,filtered_m=0.1273132,vertical_accel_mps2=0.5137969,height_m=0.2309231,vertical_velocity_mps=-0.09622893,baro_valid=1,valid=1
+HEIGHT,timestamp_us=20290342,pressure_pa=98998,raw_m=0.06324268,median_m=0.4040941,filtered_m=0.3253443,vertical_accel_mps2=0.3077462,height_m=0.227502,vertical_velocity_mps=-0.08019416,baro_valid=1,valid=1
+HEIGHT,timestamp_us=20390331,pressure_pa=98984,raw_m=1.256271,median_m=0.4040941,filtered_m=0.3804671,vertical_accel_mps2=0.7367548,height_m=0.2316311,vertical_velocity_mps=-0.02229814,baro_valid=1,valid=1
+HEIGHT,timestamp_us=20490327,pressure_pa=99002,raw_m=-0.2775975,median_m=0.1484545,filtered_m=0.333911,vertical_accel_mps2=1.063957,height_m=0.2437064,vertical_velocity_mps=0.07889052,baro_valid=1,valid=1
+HEIGHT,timestamp_us=20589239,pressure_pa=98999,raw_m=-0.02196842,median_m=-0.02196842,filtered_m=0.1717439,vertical_accel_mps2=0.7478135,height_m=0.2550178,vertical_velocity_mps=0.1766584,baro_valid=1,valid=1
+HEIGHT,timestamp_us=20690308,pressure_pa=98999,raw_m=-0.02196842,median_m=-0.02196842,filtered_m=0.06191824,vertical_accel_mps2=-0.1180304,height_m=0.2625309,vertical_velocity_mps=0.1896888,baro_valid=1,valid=1
+HEIGHT,timestamp_us=20790284,pressure_pa=98994,raw_m=0.4040941,median_m=0.06324268,filtered_m=0.03563408,vertical_accel_mps2=-0.1535015,height_m=0.2645133,vertical_velocity_mps=0.1741177,baro_valid=1,valid=1
+HEIGHT,timestamp_us=20890232,pressure_pa=98994,raw_m=0.4040941,median_m=0.4040941,filtered_m=0.2031959,vertical_accel_mps2=-0.3196944,height_m=0.2708699,vertical_velocity_mps=0.1382663,baro_valid=1,valid=1
+HEIGHT,timestamp_us=20990348,pressure_pa=98998,raw_m=0.06324268,median_m=0.233667,filtered_m=0.2714638,vertical_accel_mps2=0.3332464,height_m=0.2839738,vertical_velocity_mps=0.1379209,baro_valid=1,valid=1
+HEIGHT,timestamp_us=21089976,pressure_pa=98998,raw_m=0.06324268,median_m=0.1484545,filtered_m=0.2503964,vertical_accel_mps2=0.09933684,height_m=0.297988,vertical_velocity_mps=0.1605868,baro_valid=1,valid=1
+HEIGHT,timestamp_us=21190251,pressure_pa=98999,raw_m=-0.02196842,median_m=0.06324268,filtered_m=0.1777858,vertical_accel_mps2=0.1176845,height_m=0.3060499,vertical_velocity_mps=0.1555171,baro_valid=1,valid=1
+HEIGHT,timestamp_us=21290013,pressure_pa=98992,raw_m=0.5745239,median_m=0.233667,filtered_m=0.18046,vertical_accel_mps2=0.1704271,height_m=0.3115601,vertical_velocity_mps=0.1863234,baro_valid=1,valid=1
+HEIGHT,timestamp_us=21389295,pressure_pa=98995,raw_m=0.3188802,median_m=0.3188802,filtered_m=0.2701454,vertical_accel_mps2=-0.1174899,height_m=0.3270802,vertical_velocity_mps=0.1858208,baro_valid=1,valid=1
+HEIGHT,timestamp_us=21490347,pressure_pa=98997,raw_m=0.1484545,median_m=0.4040941,filtered_m=0.3745728,vertical_accel_mps2=0.0001470083,height_m=0.3471598,vertical_velocity_mps=0.1876159,baro_valid=1,valid=1
+HEIGHT,timestamp_us=21590267,pressure_pa=98993,raw_m=0.4893087,median_m=0.4040941,filtered_m=0.3913139,vertical_accel_mps2=0.03000913,height_m=0.3684756,vertical_velocity_mps=0.1913247,baro_valid=1,valid=1
+HEIGHT,timestamp_us=21690299,pressure_pa=98982,raw_m=1.426715,median_m=0.233667,filtered_m=0.3228478,vertical_accel_mps2=-0.03355373,height_m=0.3854154,vertical_velocity_mps=0.1855068,baro_valid=1,valid=1
+HEIGHT,timestamp_us=21790344,pressure_pa=98995,raw_m=0.3188802,median_m=0.233667,filtered_m=0.266986,vertical_accel_mps2=0.09781311,height_m=0.3884185,vertical_velocity_mps=0.1841308,baro_valid=1,valid=1
+HEIGHT,timestamp_us=21890409,pressure_pa=98993,raw_m=0.4893087,median_m=0.3188802,filtered_m=0.268594,vertical_accel_mps2=-0.04176662,height_m=0.3932292,vertical_velocity_mps=0.1792884,baro_valid=1,valid=1
+HEIGHT SUMMARY samples=100 dropped=0 valid_samples=100 valid_baro_samples=100 mean_height=0.4423411 stddev_height=0.2201135 min_height=0.1134859 max_height=0.9067582 peak_to_peak=0.7932723 mean_baro_height=0.3807085 baro_stddev=0.2343361 mean_vertical_velocity=0.09606729 vertical_velocity_stddev=0.1668086
+# height_step_analyze 0.20 0.50 
+HEIGHTSTEP path=FUSED result=UNRELIABLE_TRANSITIONS_OR_PLATEAUS
+HEIGHTSTEP path=BARO result=UNRELIABLE_TRANSITIONS_OR_PLATEAUS
+

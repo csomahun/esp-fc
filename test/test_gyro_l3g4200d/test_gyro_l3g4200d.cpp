@@ -12,7 +12,7 @@ class TestBus: public BusDevice
 {
   public:
     BusType type = BUS_I2C;
-    uint8_t id = 0xD3;
+    uint8_t id = 0xD3,ready=8;
     int8_t idLength = 1;
     int8_t sampleLength = 6;
     int failRegister = -1;
@@ -26,6 +26,7 @@ class TestBus: public BusDevice
     {
       ++reads;
       TEST_ASSERT_EQUAL_HEX8(0x69, addr);
+      if(reg==0x27){*data=ready;return 1;}
       TEST_ASSERT_EQUAL_HEX8(0x0F, reg);
       TEST_ASSERT_EQUAL_UINT8(1, length);
       *data = id;
@@ -139,6 +140,8 @@ void test_signed_raw_and_short_read()
   }
 }
 
+void test_no_new_sample_does_not_publish(){TestBus bus;GyroL3G4200D gyro;TEST_ASSERT_EQUAL(1,gyro.begin(&bus));bus.ready=0;VectorInt16 v(7,8,9);TEST_ASSERT_EQUAL(-1,gyro.readGyro(v));TEST_ASSERT_EQUAL(7,v.x);}
+
 int main()
 {
   UNITY_BEGIN();
@@ -146,5 +149,6 @@ int main()
   RUN_TEST(test_configuration_and_capabilities);
   RUN_TEST(test_failed_initialization);
   RUN_TEST(test_signed_raw_and_short_read);
+  RUN_TEST(test_no_new_sample_does_not_publish);
   return UNITY_END();
 }

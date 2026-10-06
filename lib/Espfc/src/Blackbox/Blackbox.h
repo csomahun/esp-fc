@@ -25,7 +25,8 @@ class Blackbox
 
     Model& _model;
     pidProfile_s _pidProfile;
-    Device::SerialDevice * _serial;
+    Device::SerialDevice * _serial=nullptr;
+    FlowLogStatus _flowLog;
     BlackboxSerialBuffer _buffer;
 };
 

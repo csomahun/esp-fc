@@ -4,6 +4,7 @@
 #include "BaseSensor.h"
 #include "Device/BaroDevice.h"
 #include "Filter.h"
+#include <cmath>
 
 namespace Espfc {
 
@@ -24,23 +25,26 @@ class BaroSensor: public BaseSensor
     int begin()
     {
       _model.state.baroRate = 0;
+      _model.motionHeight.valid = false;
       if(!_model.baroActive()) return 0;
       _baro = _model.state.baroDev;
       if(!_baro) return 0;
 
-      _baro->setMode(BARO_MODE_TEMP);
       int delay = _baro->getDelay(BARO_MODE_TEMP) + _baro->getDelay(BARO_MODE_PRESS);
       int toGyroRate = (delay / _model.state.gyroTimer.interval) + 1; // number of gyro readings per cycle
       int interval = _model.state.gyroTimer.interval * toGyroRate;
-      _model.state.baroRate = 1000000 / interval;
+      const int nominalRate = 1000000 / interval;
 
-      _model.state.baroAltitudeBiasSamples = 2 * _model.state.baroRate;
+      _model.state.baroAltitudeBiasSamples = 2 * nominalRate;
 
-      _temperatureFilter.begin(FilterConfig(FILTER_PT1, _model.state.baroRate * 0.1f), _model.state.baroRate);
-      _pressureFilter.begin(FilterConfig(FILTER_PT1, _model.state.baroRate * 0.1f), _model.state.baroRate);
-      _altitudeFilter.begin(_model.config.baroFilter, _model.state.baroRate);
+      _temperatureFilter.begin(FilterConfig(FILTER_PT1, nominalRate * 0.1f), nominalRate);
+      _pressureFilter.begin(FilterConfig(FILTER_PT1, nominalRate * 0.1f), nominalRate);
+      _altitudeFilter.begin(_model.config.baroFilter, nominalRate);
 
-      _model.logger.info().log(F("BARO INIT")).log(FPSTR(Device::BaroDevice::getName(_baro->getType()))).log(_baro->getAddress()).log(toGyroRate).log(_model.state.baroRate).logln(_model.config.baroFilter.freq);
+      _model.logger.info().log(F("BARO INIT")).log(FPSTR(Device::BaroDevice::getName(_baro->getType()))).log(_baro->getAddress()).log(toGyroRate).log(nominalRate).logln(_model.config.baroFilter.freq);
+      _state = BARO_STATE_INIT;
+      _rateStart = micros();
+      _rateSamples = 0;
 
       return 1;
     }
@@ -48,15 +52,26 @@ class BaroSensor: public BaseSensor
     int update()
     {
       int status = read();
-
+      if(!_baro || !_model.baroActive()) return status;
+      const uint32_t now = micros();
+      const uint32_t elapsed = now - _rateStart;
+      if(elapsed >= 1000000u)
+      {
+        // Report successful pressure updates, not the conversion-time estimate.
+        _model.state.baroRate = static_cast<int32_t>((static_cast<uint64_t>(_rateSamples) * 1000000u + elapsed / 2) / elapsed);
+        _rateStart = now;
+        _rateSamples = 0;
+      }
       return status;
     }
 
     int read()
     {
       if(!_baro || !_model.baroActive()) return 0;
-      
-      if(_wait > micros()) return 0;
+
+      const uint32_t now = micros();
+      // Signed deadline comparison also works across micros() rollover.
+      if(_state != BARO_STATE_INIT && static_cast<int32_t>(now - _wait) < 0) return 0;
 
       Stats::Measure measure(_model.state.stats, COUNTER_BARO);
 
@@ -80,8 +95,11 @@ class BaroSensor: public BaseSensor
           _counter = 1;
           return 1;
         case BARO_STATE_PRESS_GET:
-          readPressure();
-          updateAltitude();
+          if(readPressure())
+          {
+            updateAltitude();
+            ++_rateSamples;
+          }
           if(--_counter > 0)
           {
             _baro->setMode(BARO_MODE_PRESS);
@@ -107,14 +125,25 @@ class BaroSensor: public BaseSensor
   private:
     void readTemperature()
     {
-      _model.state.baroTemperatureRaw = _baro->readTemperature();
+      const float temperature = _baro->readTemperature();
+      if(!std::isfinite(temperature)) {_model.sensorHealth.baro.result(0,micros());return;}
+      _model.state.baroTemperatureRaw = temperature;
       _model.state.baroTemperature = _temperatureFilter.update(_model.state.baroTemperatureRaw);
     }
 
-    void readPressure()
+    bool readPressure()
     {
-      _model.state.baroPressureRaw = _baro->readPressure();
+      const float pressure = _baro->readPressure();
+      Diagnostic::HeightPressureSample sample;
+      sample.pressure=pressure;sample.temperature=_model.state.baroTemperatureRaw;
+      sample.timestampUs=micros();sample.sequence=++_heightSequence;
+      sample.valid=std::isfinite(pressure)&&pressure>0;
+      _model.heightPressureMailbox.publish(sample);
+      _model.sensorHealth.baro.result(sample.valid?1:0,sample.timestampUs);
+      if(!std::isfinite(pressure) || pressure <= 0.f) return false;
+      _model.state.baroPressureRaw = pressure;
       _model.state.baroPressure = _pressureFilter.update(_model.state.baroPressureRaw);
+      return true;
     }
 
     void updateAltitude()
@@ -126,6 +155,7 @@ class BaroSensor: public BaseSensor
         _model.state.baroAltitudeBias += (_model.state.baroAltitudeRaw - _model.state.baroAltitudeBias) * 0.2f;
       }
       _model.state.baroAltitude = _model.state.baroAltitudeRaw - _model.state.baroAltitudeBias;
+      _model.motionHeight = {_model.state.baroAltitude, micros(), _model.state.baroAltitudeBiasSamples == 0};
 
       if(_model.config.debugMode == DEBUG_BARO)
       {
@@ -136,12 +166,15 @@ class BaroSensor: public BaseSensor
     }
 
     Model& _model;
-    Device::BaroDevice * _baro;
+    Device::BaroDevice * _baro = nullptr;
     BaroState _state;
     Filter _temperatureFilter;
     Filter _pressureFilter;
     Filter _altitudeFilter;
-    uint32_t _wait;
+    uint32_t _heightSequence=0;
+    uint32_t _wait = 0;
+    uint32_t _rateStart = 0;
+    uint32_t _rateSamples = 0;
     int32_t _counter;
 };
 

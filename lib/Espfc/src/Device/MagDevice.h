@@ -13,6 +13,7 @@ enum MagDeviceType {
   MAG_AK8975  = 3,
   MAG_AK8963  = 4,
   MAG_QMC5883 = 5,
+  MAG_LSM303DLHC = 6,
   MAG_MAX
 };
 
@@ -28,6 +29,7 @@ class MagDevice: public BusAwareDevice
 
     virtual DeviceType getType() const = 0;
 
+    // >0 = fresh sample; 0 = read failure; -1 = not ready (leave output unchanged).
     virtual int readMag(VectorInt16& v) = 0;
     virtual const VectorFloat convert(const VectorInt16& v) const = 0;
     virtual int getRate() const = 0;
@@ -36,7 +38,7 @@ class MagDevice: public BusAwareDevice
 
     static const char ** getNames()
     {
-      static const char* devChoices[] = { PSTR("AUTO"), PSTR("NONE"), PSTR("HMC5883L"), PSTR("AK8975"), PSTR("AK8963"), PSTR("QMC5883L"),NULL };
+      static const char* devChoices[] = { PSTR("AUTO"), PSTR("NONE"), PSTR("HMC5883L"), PSTR("AK8975"), PSTR("AK8963"), PSTR("QMC5883L"), PSTR("LSM303DLHC"), NULL };
       return devChoices;
     }
 

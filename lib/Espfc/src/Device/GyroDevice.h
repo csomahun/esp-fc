@@ -3,7 +3,7 @@
 
 #include <helper_3dmath.h>
 #include "BusDevice.h"
-#include "BusAwareDevice.h"
+#include "AccelDevice.h"
 
 namespace Espfc {
 
@@ -23,7 +23,7 @@ enum GyroDeviceType {
 
 namespace Device {
 
-class GyroDevice: public BusAwareDevice
+class GyroDevice: public AccelDevice
 {
   public:
     typedef GyroDeviceType DeviceType;
@@ -33,12 +33,14 @@ class GyroDevice: public BusAwareDevice
 
     virtual DeviceType getType() const = 0;
     
+    // >0 = fresh sample; 0 = read failure; -1 = not ready (leave output unchanged).
     virtual int readGyro(VectorInt16& v) = 0;
     virtual int readAccel(VectorInt16& v) = 0;
 
     // Gyro sensitivity in degrees/second per raw LSB.
     virtual float getGyroScale() const { return 2000.f / 32768.f; }
     virtual bool hasAccel() const { return true; }
+    AccelDeviceType getAccelType() const override { return static_cast<AccelDeviceType>(getType()); }
 
     virtual void setDLPFMode(uint8_t mode) = 0;
     virtual int getRate() const = 0;

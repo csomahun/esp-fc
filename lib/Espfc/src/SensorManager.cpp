@@ -6,6 +6,11 @@ SensorManager::SensorManager(Model& model): _model(model), _gyro(model), _accel(
 
 int SensorManager::begin()
 {
+  _model.sensorHealth.monitoring=true;
+  _model.sensorHealth.gyro.enabled=_model.gyroActive();
+  _model.sensorHealth.accel.enabled=_model.accelActive();
+  _model.sensorHealth.baro.enabled=_model.baroActive();
+  _model.sensorHealth.mag.enabled=_model.magActive();
   _gyro.begin();
   _accel.begin();
   _mag.begin();
@@ -18,16 +23,16 @@ int SensorManager::begin()
 
 int FAST_CODE_ATTR SensorManager::read()
 {
-  _gyro.read();
+  const bool fresh = _gyro.read() > 0;
 
-  if(_model.state.loopTimer.syncTo(_model.state.gyroTimer))
+  if(_model.state.loopTimer.syncTo(_model.state.gyroTimer) && fresh)
   {
     _model.state.appQueue.send(Event(EVENT_GYRO_READ));
   }
 
   if(_model.state.accelTimer.syncTo(_model.state.gyroTimer))
   {
-    _accel.update();
+    if(_accel.update()) captureMotionAccel();
     _model.state.appQueue.send(Event(EVENT_ACCEL_READ));
     return 1;
   }
@@ -44,6 +49,11 @@ int FAST_CODE_ATTR SensorManager::read()
 int FAST_CODE_ATTR SensorManager::preLoop()
 {
   _gyro.filter();
+  const uint32_t seq=_model.sensorHealth.filteredGyroSequence.load();
+  if(seq&&seq!=_flowGyroSequence){_flowGyroSequence=seq;Diagnostic::FlowGyroPoint p;
+    p.us=_model.sensorHealth.filteredGyroUs.load();p.roll=_model.state.gyro.x;p.pitch=_model.state.gyro.y;
+    p.valid=_model.sensorHealth.gyroFresh(micros());_model.flowGyroQueue.push(p);}
+
   if(_model.state.gyroBiasSamples == 0)
   {
     _model.state.gyroBiasSamples = -1;
@@ -60,7 +70,32 @@ int SensorManager::postLoop()
 
 int FAST_CODE_ATTR SensorManager::fusion()
 {
-  return _fusion.update();
+  const int result = _fusion.update();
+  publishMotionImu();
+  return result;
+}
+
+void SensorManager::captureMotionAccel()
+{
+  Diagnostic::ImuSample sample;
+  sample.accel = _model.state.accel;
+  sample.timestampUs = micros();
+  sample.sequence = ++_motionAccelSequence;
+  sample.valid = _model.accelActive();
+  _model.motionAccelMailbox.publish(sample);
+}
+
+void SensorManager::publishMotionImu()
+{
+  Diagnostic::ImuSample sample;
+  if(!_model.motionAccelMailbox.read(sample)) return;
+  sample.attitude = _model.state.angleQ;
+  sample.euler = _model.state.angle;
+  sample.gyro = _model.state.gyro;
+  // Other experimental fusion modes do not all maintain angleQ.
+  sample.valid = sample.valid && _model.sensorHealth.gyroFresh(micros()) && _model.sensorHealth.accelFresh(micros()) && (_model.config.fusion.mode == FUSION_MAHONY ||
+                                  _model.config.fusion.mode == FUSION_MADGWICK);
+  _model.motionImuMailbox.publish(sample);
 }
 
 // main task
@@ -79,7 +114,7 @@ int SensorManager::updateDelayed()
   int status = 0;
   if(_model.state.accelTimer.syncTo(_model.state.gyroTimer))
   {
-    _accel.update();
+    if(_accel.update()) captureMotionAccel();
     status = 1;
   }
 
@@ -88,6 +123,7 @@ int SensorManager::updateDelayed()
   {
     _fusionUpdate = false;
     _fusion.update();
+    publishMotionImu();
   }
   _fusionUpdate = status;
 

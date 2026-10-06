@@ -2,7 +2,7 @@
 #define _ESPFC_SENSOR_ACCEL_SENSOR_H_
 
 #include "BaseSensor.h"
-#include "Device/GyroDevice.h"
+#include "Device/AccelDevice.h"
 
 namespace Espfc {
 
@@ -17,10 +17,10 @@ class AccelSensor: public BaseSensor
     {
       _model.state.accel.z = ACCEL_G;
 
-      _gyro = _model.state.gyroDev;
-      if(!_gyro) return 0;
+      _accel = _model.state.accelDev;
+      if(!_accel) return 0;
 
-      _model.state.accelScale = 16.f * ACCEL_G / 32768.f;
+      _model.state.accelScale = _accel->getAccelScale() * ACCEL_G;
 
       for(size_t i = 0; i < 3; i++)
       {
@@ -30,7 +30,7 @@ class AccelSensor: public BaseSensor
       _model.state.accelBiasAlpha = _model.state.accelTimer.rate > 0 ? 5.0f / _model.state.accelTimer.rate : 0;
       _model.state.accelCalibrationState = CALIBRATION_IDLE;
 
-      _model.logger.info().log(F("ACCEL INIT")).log(FPSTR(Device::GyroDevice::getName(_gyro->getType()))).log(_gyro->getAddress()).log(_model.state.accelTimer.rate).log(_model.state.accelTimer.interval).logln(_model.state.accelPresent);
+      _model.logger.info().log(F("ACCEL INIT")).log(FPSTR(Device::AccelDevice::getName(_accel->getAccelType()))).log(_accel->getAddress()).log(_model.state.accelTimer.rate).log(_model.state.accelTimer.interval).logln(_model.state.accelPresent);
 
       return 1;
     }
@@ -51,9 +51,9 @@ class AccelSensor: public BaseSensor
       //if(!_model.state.accelTimer.check()) return 0;
 
       Stats::Measure measure(_model.state.stats, COUNTER_ACCEL_READ);
-      _gyro->readAccel(_model.state.accelRaw);
-
-      return 1;
+      const int status=_accel->readAccel(_model.state.accelRaw);
+      _model.sensorHealth.accel.result(status,micros());
+      return status>0 ? 1 : 0;
     }
 
     int filter()
@@ -64,7 +64,7 @@ class AccelSensor: public BaseSensor
 
       _model.state.accel = (VectorFloat)_model.state.accelRaw * _model.state.accelScale;
 
-      align(_model.state.accel, _model.config.gyroAlign);
+      align(_model.state.accel, _model.config.accelAlign == ALIGN_DEFAULT ? _model.config.gyroAlign : _model.config.accelAlign);
       _model.state.accel = _model.state.boardAlignment.apply(_model.state.accel);
 
       for(size_t i = 0; i < 3; i++)
@@ -115,7 +115,7 @@ class AccelSensor: public BaseSensor
     }
 
     Model& _model;
-    Device::GyroDevice * _gyro;
+    Device::AccelDevice * _accel = nullptr;
     Filter _filter[3];
 };
 

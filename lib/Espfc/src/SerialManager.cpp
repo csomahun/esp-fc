@@ -24,10 +24,13 @@ SerialManager::SerialManager(Model& model): _model(model), _msp(model), _cli(mod
 #ifdef ESPFC_SERIAL_SOFT_0_WIFI
 _wireless(model),
 #endif
-_telemetry(model), _current(0) {}
+_telemetry(model), _current(0), _flow(model.state.flow), _ir(model.ir) {}
 
 int SerialManager::begin()
 {
+  _ir.begin(_model.config);
+  _model.motion.beginStartupCalibration(micros());
+  _flow.begin(micros());
   for(int i = 0; i < SERIAL_UART_COUNT; i++)
   {
     Device::SerialDevice * port = getSerialPortById((SerialPort)i);
@@ -70,6 +73,22 @@ int SerialManager::begin()
 #else
   (void)(isUsbPort && hasUsbPort);
 #endif
+
+    const bool flowRequested = spc.functionMask & SERIAL_FUNCTION_FLOW_UART;
+    const bool flowOnly = spc.functionMask == SERIAL_FUNCTION_FLOW_UART;
+    if(flowRequested && !flowOnly)
+      _model.logger.info().log(F("FLOW REJECT shared UART")).logln(i);
+    if(flowOnly)
+    {
+      // Never claim USB, the debug UART, an RX-less port, or a second flow port.
+      if(isUsbPort || i == ESPFC_SERIAL_DEBUG_PORT || sdc.rx_pin < 0 || _model.state.flow.active)
+      {
+        _model.logger.info().log(F("FLOW REJECT UART/pins")).logln(i);
+        continue;
+      }
+      sdc.tx_pin = -1;
+      if(!sdc.baud) sdc.baud = SERIAL_SPEED_115200;
+    }
 
     if(spc.functionMask & SERIAL_FUNCTION_RX_SERIAL)
     {
@@ -126,6 +145,11 @@ int SerialManager::begin()
     port->begin(sdc);
 
     _model.state.serial[i].stream = port;
+    if(flowOnly)
+    {
+      _model.state.flow.active = true;
+      _model.state.flow.serialIndex = i;
+    }
     if(i == ESPFC_SERIAL_DEBUG_PORT)
     {
       initDebugStream(port);
@@ -141,16 +165,114 @@ int SerialManager::begin()
   return 1;
 }
 
+void SerialManager::processPendingFlow(uint32_t now) {
+  if(!_havePendingFlow)return;
+  if(!_model.motion.gyroWindow.brackets(_pendingFlow.timestampUs)&&uint32_t(now-_pendingFlow.timestampUs)<10000)return;
+  auto height=_model.heightEstimator.flowHeight(now);
+  _model.motion.onFlow(_pendingFlow,_pendingSequence,height,now,_pendingReliable);
+  _cli.onFlowDiagnosticFrame(now,_pendingReliable);_havePendingFlow=false;
+}
+
 int FAST_CODE_ATTR SerialManager::update()
 {
   Stats::Measure measure(_model.state.stats, COUNTER_SERIAL);
+  _ir.update();
+  const auto& fh=_model.flowHoldConfig;
+  _model.motion.configureVelocity(fh.velocity,fh.revision,fh.swapXY,fh.invertX,fh.invertY,_model.isSwitchActive(MODE_AIRMODE),_model.isActive(MODE_ARMED),fh.heightFallback);
+  _model.motion.zeroMaxStddev=fh.zeroMaxStddev;
+  _model.motion.yawMaxRateDps=fh.yawMaxRateDps;
+  _model.motion.externalGyro=true;
+  Diagnostic::FlowGyroPoint gyroPoint;
+  while(_model.flowGyroQueue.pop(gyroPoint))_model.motion.gyroWindow.add(gyroPoint);
+  uint32_t motionNow = micros();
+  _model.heightEstimator.config=fh.heightSettings;
+  _cli.recordHeightContext(motionNow);
+  _model.heightEstimator.context(_model.isActive(MODE_ARMED),motionNow);
+  Diagnostic::ImuSample motionImu;
+  if(_model.motionImuMailbox.read(motionImu)) {
+    _model.motion.predict(motionImu, motionNow);
+    const uint32_t heightNow=micros();
+    _cli.recordHeightImu(motionImu,heightNow);
+    _model.heightEstimator.imu(motionImu,heightNow);
+    _cli.observeHeightImu(motionImu,micros());
+  }
+  Diagnostic::HeightPressureSample pressure;
+  if(_model.heightPressureMailbox.read(pressure)) {
+    const uint32_t heightNow=micros();
+    _cli.recordHeightPressure(pressure,heightNow);
+    if(_model.heightEstimator.pressure(pressure,heightNow)) {
+      _cli.verifyHeightReplay(heightNow);
+      _cli.observeHeightPressure(pressure,micros());
+    }
+  }
+  motionNow=micros();
+  _cli.recordHeightTick(motionNow);
+  _model.heightEstimator.tick(motionNow);
+  _model.motion.height=_model.heightEstimator.flowHeight(motionNow);
+  processPendingFlow(motionNow);
+  _model.motion.tick(motionNow);
+  _model.motion.serviceStartupCalibration(motionNow, _model.isActive(MODE_ARMED));
+  // Runtime configuration and sensor diagnostics belong to this task; the
+  // controller receives one coherent snapshot and rejects a stale heartbeat.
+  FlowHoldInput hold;
+  hold.config = _model.flowHoldConfig;
+  hold.velocity=_model.motion.controlVelocity;
+  hold.height=_model.heightEstimator.state;
+  hold.publishedUs = motionNow;
+  hold.flowUs = _model.state.flow.sample.timestampUs;
+  hold.sequence = _model.state.flow.validFrames;
+  hold.rawX = _model.state.flow.sample.rawX;
+  hold.biasX = _model.motion.biasX;
+  hold.rawY = _model.state.flow.sample.rawY;
+  hold.biasY = _model.motion.biasY;
+  hold.flowValid = _model.state.flow.active && _model.state.flow.sample.valid;
+  hold.calibrated = _model.motion.biasCalibrated && _model.motion.calibration != Diagnostic::MotionEstimator::COLLECTING;
+  hold.imuValid = _model.motion.imuValid;
+  hold.imuUs = _model.motion.imu.timestampUs;
+  _model.flowHoldInputMailbox.publish(hold);
+  _model.flowHoldTelemetryMailbox.read(_model.flowHoldTelemetry);
+  // Timestamp after mailbox read: the other core may have published a newer
+  // controller snapshot since motionNow was taken at the start of this visit.
+  _cli.serviceHeightReplay(micros());
+  _cli.updateFlowCapture(micros());
+  _cli.updateMotionCalibration();
 
   //D("serial", _current);
   SerialPortState& ss = _model.state.serial[_current];
   const SerialPortConfig& sc = _model.config.serial[_current];
   Device::SerialDevice * stream = ss.stream;
 
+  if(_model.state.flow.active) _flow.tick(micros());
+  _cli.observeFlowDiagnostics(micros());
+  if(_model.state.flow.active && _model.state.flow.serialIndex == static_cast<int>(_current))
+  {
+    if(stream) _flow.update(*stream, micros(), [this](const Device::FlowSample& sample, uint32_t sequence, bool timingReliable) {
+      if(_havePendingFlow){ // A second frame before coverage is a real missing interval.
+        _model.motion.onFlow(_pendingFlow,_pendingSequence,_model.heightEstimator.flowHeight(micros()),micros(),false);
+      }
+      _pendingFlow=sample;_pendingSequence=sequence;_pendingReliable=timingReliable;_havePendingFlow=true;
+      processPendingFlow(micros());
+    });
+    next();
+    return 1;
+  }
+
   bool serialRx = sc.functionMask & SERIAL_FUNCTION_RX_SERIAL;
+  if(stream && _cli.serviceFlowCapture(*stream, ss.cliCmd.index != 0))
+  {
+    next();
+    return 1;
+  }
+  if(stream && _cli.serviceIrStream(*stream, _current, ss.cliCmd.index != 0))
+  {
+    next();
+    return 1;
+  }
+  if(stream && _cli.serviceMotionStream(*stream, _current, ss.cliCmd.index != 0))
+  {
+    next();
+    return 1;
+  }
   if(stream && !serialRx)
   {
     size_t len = stream->available();

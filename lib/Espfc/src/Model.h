@@ -6,16 +6,31 @@
 #include <EscDriver.h>
 #include "Debug_Espfc.h"
 #include "ModelConfig.h"
+#include "Blackbox/FlowRollDiag.h"
+#include "Control/ControlTiming.h"
 #include "ModelState.h"
 #include "Storage.h"
 #include "Logger.h"
+#include "SensorHealth.h"
 #include "Math/Utils.h"
+#include "MotionEstimator.h"
+#include "HeightEstimator.h"
+#include "IrObstacle.h"
+#include "Blackbox/FlowLog.h"
+#include "Control/FlowHold.h"
 
 namespace Espfc {
 
 class Model
 {
   public:
+    SensorHealth sensorHealth;
+    bool sensorSafety(uint32_t now) {
+      sensorHealth.latch(now,isActive(MODE_ARMED),isActive(MODE_ANGLE));
+      if(sensorHealth.safe(now,isActive(MODE_ANGLE)))return true;
+      if(isActive(MODE_ARMED))disarm(DISARM_REASON_FAILSAFE,false);
+      return false;
+    }
     Model()
     {
       initialize();
@@ -24,6 +39,7 @@ class Model
     void initialize()
     {
       config = ModelConfig();
+      flowHoldConfig = FlowHoldConfig();
       #ifdef UNIT_TEST
       state = ModelState(); // FIXME: causes board wdt reset
       #endif
@@ -70,12 +86,12 @@ class Model
       state.modeMaskSwitch = mask;
     }
 
-    void disarm(DisarmReason r)
+    void disarm(DisarmReason r,bool notify=true)
     {
       state.disarmReason = r;
       clearMode(MODE_ARMED);
       clearMode(MODE_AIRMODE);
-      state.appQueue.send(Event(EVENT_DISARM));
+      if(notify)state.appQueue.send(Event(EVENT_DISARM)); // control-core safety is already awake; preserve SPSC queue ownership
     }
 
     /**
@@ -114,7 +130,7 @@ class Model
 
     bool accelActive() const
     {
-      return state.accelPresent && config.accelDev != GYRO_NONE;
+      return state.accelPresent && config.accelDev != ACCEL_NONE;
     }
 
     bool magActive() const
@@ -275,10 +291,18 @@ class Model
 
     void save()
     {
-      preSave();
       #ifndef UNIT_TEST
-      _storageResult = _storage.write(config);
+      save(_storage);
+      #else
+      preSave();
       #endif
+    }
+
+    // Shared save path; host tests supply the normal codec with a RAM backend.
+    template<class Store> void save(Store& storage)
+    {
+      preSave();
+      _storageResult = storage.write(config);
     }
 
     void reload()
@@ -388,7 +412,7 @@ class Model
       }
 
       // configure serial ports
-      constexpr uint32_t serialFunctionAllowedMask = SERIAL_FUNCTION_MSP | SERIAL_FUNCTION_RX_SERIAL | SERIAL_FUNCTION_BLACKBOX | SERIAL_FUNCTION_TELEMETRY_FRSKY | SERIAL_FUNCTION_TELEMETRY_HOTT | SERIAL_FUNCTION_TELEMETRY_IBUS;
+      constexpr uint32_t serialFunctionAllowedMask = SERIAL_FUNCTION_MSP | SERIAL_FUNCTION_RX_SERIAL | SERIAL_FUNCTION_BLACKBOX | SERIAL_FUNCTION_TELEMETRY_FRSKY | SERIAL_FUNCTION_TELEMETRY_HOTT | SERIAL_FUNCTION_TELEMETRY_IBUS | SERIAL_FUNCTION_FLOW_UART;
       uint32_t featureAllowMask = FEATURE_RX_SERIAL | FEATURE_RX_PPM | FEATURE_RX_SPI | FEATURE_SOFTSERIAL | FEATURE_MOTOR_STOP | FEATURE_TELEMETRY;// | FEATURE_AIRMODE;
 
       // allow dynamic filter only above 1k sampling rate
@@ -426,7 +450,8 @@ class Model
       // init timers
       // sample rate = clock / ( divider + 1)
       state.gyroTimer.setRate(state.gyroRate);
-      int accelRate = Math::alignToClock(state.gyroTimer.rate, 500);
+      int accelRateMax = state.accelDev ? state.accelDev->getAccelRate() : 0;
+      int accelRate = Math::alignToClock(state.gyroTimer.rate, accelRateMax > 0 ? std::min(500, accelRateMax) : 500);
       state.accelTimer.setRate(state.gyroTimer.rate, state.gyroTimer.rate / accelRate);
       state.loopTimer.setRate(state.gyroTimer.rate, config.loopSync);
       state.mixerTimer.setRate(state.loopTimer.rate, config.mixerSync);
@@ -470,7 +495,7 @@ class Model
         }
         state.gyroFilter2[i].begin(config.gyroFilter2, gyroFilterRate);
         state.gyroFilter3[i].begin(config.gyroFilter3, gyroPreFilterRate);
-        state.accelFilter[i].begin(config.accelFilter, gyroFilterRate);
+        state.accelFilter[i].begin(config.accelFilter, state.accelTimer.rate);
         state.gyroImuFilter[i].begin(FilterConfig(FILTER_PT1, state.accelTimer.rate / 3), gyroFilterRate);
         for(size_t m = 0; m < RPM_FILTER_MOTOR_MAX; m++)
         {
@@ -568,6 +593,19 @@ class Model
 
     void postLoad()
     {
+      if(!config.flowHold.valid()) config.flowHold = FlowHoldSettings();
+      if(!config.flowVelocity.valid()) {config.flowVelocity=FlowVelocitySettings();config.flowHold.enable=0;}
+      static_cast<FlowHoldSettings&>(flowHoldConfig) = config.flowHold;
+      flowHoldConfig.velocity=config.flowVelocity;
+      if(!config.heightSettings.valid()){config.heightSettings=HeightSettings();config.flowHold.enable=0;flowHoldConfig.enable=0;}
+      flowHoldConfig.heightSettings=config.heightSettings;
+      if(!std::isfinite(config.flowHeightFallback)||config.flowHeightFallback<.05f||config.flowHeightFallback>1.f)config.flowHeightFallback=.30f;
+      flowHoldConfig.heightFallback=config.flowHeightFallback;
+      if(!std::isfinite(config.flowZeroMaxStddev)||config.flowZeroMaxStddev<0||config.flowZeroMaxStddev>32768)config.flowZeroMaxStddev=0;
+      flowHoldConfig.zeroMaxStddev=config.flowZeroMaxStddev;
+      if(!std::isfinite(config.flowYawMaxRateDps)||config.flowYawMaxRateDps<1||config.flowYawMaxRateDps>360)config.flowYawMaxRateDps=28.64789f;
+      flowHoldConfig.yawMaxRateDps=config.flowYawMaxRateDps;
+      ++flowHoldConfig.revision;
       // load current sensor calibration
       for(size_t i = 0; i <= AXIS_YAW; i++)
       {
@@ -580,6 +618,12 @@ class Model
 
     void preSave()
     {
+      config.flowHold = static_cast<const FlowHoldSettings&>(flowHoldConfig);
+      config.flowVelocity=flowHoldConfig.velocity;
+      config.heightSettings=flowHoldConfig.heightSettings;
+      config.flowHeightFallback=flowHoldConfig.heightFallback;
+      config.flowZeroMaxStddev=flowHoldConfig.zeroMaxStddev;
+      config.flowYawMaxRateDps=flowHoldConfig.yawMaxRateDps;
       // store current sensor calibration
       for(size_t i = 0; i < 3; i++)
       {
@@ -592,6 +636,25 @@ class Model
 
     ModelState state;
     ModelConfig config;
+    // Diagnostic consumers run only on the serial task; fusion publishes copies.
+    Diagnostic::MotionEstimator motion;
+    Diagnostic::HeightEstimator heightEstimator;
+    Diagnostic::Mailbox<Diagnostic::HeightPressureSample> heightPressureMailbox;
+    Diagnostic::IrObstacle ir;
+    FlowHoldConfig flowHoldConfig;
+    Diagnostic::Mailbox<FlowHoldInput> flowHoldInputMailbox;
+    Diagnostic::Mailbox<FlowHoldTelemetry> flowHoldTelemetryMailbox;
+    FlowHoldTelemetry flowHoldTelemetry;
+    Diagnostic::Mailbox<Blackbox::FlowLogStatus> flowLogStatus;
+    Diagnostic::ControlTiming controlTiming;
+    Diagnostic::Mailbox<Diagnostic::ControlTiming> controlTimingMailbox;
+    Blackbox::FlowRollDiag flowRollDiag;
+    Diagnostic::Mailbox<Blackbox::FlowRollDiag> flowRollDiagMailbox;
+    FlowHoldTelemetry flowHoldControlTelemetry; // controller + Blackbox task only
+    struct MixerAuthority {float requestedPitch=0,appliedPitch=0,requestedRoll=0,requestedYaw=0,requestedThrust=0,appliedThrust=0,shift=0,scale=1;bool high=false,low=false;} mixerAuthority;
+    Diagnostic::FlowGyroQueue flowGyroQueue;
+    Diagnostic::Mailbox<Diagnostic::ImuSample> motionAccelMailbox, motionImuMailbox;
+    Diagnostic::HeightSample motionHeight;
     Logger logger;
 
     void logStorageResult()

@@ -16,6 +16,7 @@
 #include "Stats.h"
 #include "Timer.h"
 #include "Device/SerialDevice.h"
+#include "Device/FlowUart.h"
 #include "Math/FreqAnalyzer.h"
 #include "Msp/Msp.h"
 
@@ -144,6 +145,7 @@ enum RescueConfigMode {
 struct ModelState
 {
   Device::GyroDevice* gyroDev;
+  Device::AccelDevice* accelDev = nullptr;
   Device::MagDevice* magDev;
   Device::BaroDevice* baroDev;
 
@@ -322,6 +324,7 @@ struct ModelState
   bool baroPresent;
   
   float baroTemperatureRaw;
+  Device::FlowState flow;
   float baroTemperature;
   float baroPressureRaw;
   float baroPressure;

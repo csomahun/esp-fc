@@ -131,6 +131,7 @@ class Filter
     void begin();
     void begin(const FilterConfig& config, int rate);
     float update(float v);
+    float updateTimed(float v, float dt);
     void reset();
 
     void reconfigure(int16_t freq, int16_t cutoff = 0);
@@ -146,6 +147,7 @@ class Filter
   private:
 #endif
 
+    float _timingQ=0.70710678118f;
     int _rate;
     FilterConfig _conf;
     union {

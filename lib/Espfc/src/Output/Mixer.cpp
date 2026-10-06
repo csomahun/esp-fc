@@ -148,7 +148,23 @@ void FAST_CODE_ATTR Mixer::updateMixer(const MixerConfig& mixer, float * outputs
 
   // airmode logic
   float thrust = limitThrust(sources[MIXER_SOURCE_THRUST], (ThrottleLimitType)_model.config.output.throttleLimitType, _model.config.output.throttleLimitPercent);
-  if(_model.isAirModeActive())
+  auto& authority=_model.mixerAuthority;authority=Model::MixerAuthority();
+  authority.requestedPitch=sources[MIXER_SOURCE_PITCH];authority.requestedRoll=sources[MIXER_SOURCE_ROLL];authority.requestedYaw=sources[MIXER_SOURCE_YAW];authority.requestedThrust=thrust;
+  bool quad=_model.config.mixerType==FC_MIXER_QUADX&&mixer.count==4;
+  for(size_t i=0;i<mixer.count;++i)if(_model.config.output.channel[i].servo)quad=false;
+  if(quad) {
+    const int limit=_model.config.output.motorLimit;
+    const float lower=-1.f,upper=limit>0&&limit<100?limit*.02f-1.f:1.f;
+    float lo=outputs[0],hi=outputs[0];
+    for(size_t i=0;i<4;++i){lo=std::min(lo,outputs[i]);hi=std::max(hi,outputs[i]);}
+    authority.high=hi+thrust>upper;authority.low=lo+thrust<lower;
+    const float available=upper-lower,span=hi-lo;
+    if(span>available){authority.scale=available/span;for(size_t i=0;i<4;++i)outputs[i]*=authority.scale;lo*=authority.scale;hi*=authority.scale;}
+    // Exact feasible collective interval, including asymmetric yaw and motor limit.
+    const float minThrust=lower-lo,maxThrust=upper-hi;
+    thrust=minThrust>maxThrust?(minThrust+maxThrust)*.5f:Math::clamp(thrust,minThrust,maxThrust);
+  }
+  else if(_model.isAirModeActive())
   {
     float min = 0.f, max = 0.f;
     for(size_t i = 0; i < mixer.count; i++)
@@ -170,6 +186,8 @@ void FAST_CODE_ATTR Mixer::updateMixer(const MixerConfig& mixer, float * outputs
       thrust = Math::clamp(thrust, -1.f + range, 1.f - range);
     }
   }
+
+  authority.appliedThrust=thrust;authority.shift=thrust-authority.requestedThrust;
 
   // apply other channels
   entry = mixer.mixes;
@@ -197,6 +215,7 @@ void FAST_CODE_ATTR Mixer::updateMixer(const MixerConfig& mixer, float * outputs
     if(!occ.servo && outputs[i] >= 0.98f) saturated = true;
     outputs[i] = limitOutput(outputs[i], occ, _model.config.output.motorLimit);
   }
+  if(quad)authority.appliedPitch=(outputs[0]-outputs[1]+outputs[2]-outputs[3])*.25f;
   _model.setOutputSaturated(saturated);
 }
 
@@ -274,7 +293,11 @@ void FAST_CODE_ATTR Mixer::writeOutput(const MixerConfig& mixer, float * out)
     }
   }
 
-  if(_motor) _motor->apply();
+  if(_motor) {
+    _motor->apply();
+    _model.controlTiming.output(micros());
+    _model.controlTimingMailbox.publish(_model.controlTiming);
+  }
   if(_servo) _servo->apply();
 }
 
@@ -374,6 +397,7 @@ float inline Mixer::erpmToRpm(float erpm)
 
 bool Mixer::_stop(void)
 {
+  if(_model.sensorHealth.monitoring && !_model.sensorSafety(micros()))return true;
   if(!_model.isActive(MODE_ARMED)) return true;
   if(_model.isActive(FEATURE_MOTOR_STOP) && _model.isThrottleLow()) return true;
   return false;

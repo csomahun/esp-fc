@@ -42,8 +42,11 @@ class GyroL3G4200D: public GyroDevice
     float getGyroScale() const override { return 0.070f; }
     bool hasAccel() const override { return false; }
 
-    int FAST_CODE_ATTR readGyro(VectorInt16& v) override
+    int readGyro(VectorInt16& v) override
     {
+      uint8_t ready=0;
+      if(_bus->readByte(_addr,0x27,&ready)!=1)return 0;
+      if(!(ready&0x08))return -1; // no new XYZ sample, not an I2C read failure
       uint8_t buffer[6];
       if(_bus->readFast(_addr, 0x28 | 0x80, 6, buffer) != 6) return 0;
       v.x = static_cast<int16_t>((static_cast<uint16_t>(buffer[1]) << 8) | buffer[0]);

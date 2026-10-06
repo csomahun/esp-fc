@@ -898,6 +898,49 @@ void test_pid_update_i_relax()
   TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.00f, pid.fTerm);
 }
 
+void test_pid_relax_tracks_during_saturation()
+{
+  Pid pid;
+  pid.rate = 1000; pid.Ki = 1;
+  pid.itermRelax = ITERM_RELAX_RP;
+  pid.itermRelaxFilter.begin(FilterConfig(FILTER_PT1, 15), pid.rate);
+  pid.begin();
+  pid.outputSaturated = true;
+  for(int i = 0; i < 200; ++i) pid.update(1, 0);
+  TEST_ASSERT_EQUAL_FLOAT(0, pid.iTerm);
+  TEST_ASSERT_FLOAT_WITHIN(.001f, 0, pid.itermRelaxBase);
+  pid.outputSaturated = false;
+  pid.update(1, 0);
+  TEST_ASSERT_FLOAT_WITHIN(.00001f, .001f, pid.iTerm);
+}
+
+void test_pid_saturation_unwind()
+{
+  for(float sign: {-1.f, 1.f})
+  {
+    Control::Pid pid;
+    pid.rate = 1000; pid.Ki = 1; pid.iLimit = 1; pid.begin();
+    pid.iTerm = sign * .2f;
+    pid.outputSaturated = true;
+    pid.update(sign, 0);
+    TEST_ASSERT_FLOAT_WITHIN(.000001f, sign * .2f, pid.iTerm);
+    pid.update(-sign * 10, 0);
+    TEST_ASSERT_FLOAT_WITHIN(.000001f, sign * .19f, pid.iTerm);
+    pid.setElapsed(.1f);
+    pid.update(-sign * 10, 0);
+    TEST_ASSERT_EQUAL_FLOAT(0, pid.iTerm);
+    pid.update(-sign * 10, 0);
+    TEST_ASSERT_EQUAL_FLOAT(0, pid.iTerm);
+    pid.outputSaturated = false;
+    pid.setElapsed(.002f);
+    pid.update(-sign, 0);
+    TEST_ASSERT_FLOAT_WITHIN(.000001f, -sign * .002f, pid.iTerm);
+    pid.Ki = 0;
+    pid.update(sign, 0);
+    TEST_ASSERT_EQUAL_FLOAT(0, pid.iTerm);
+  }
+}
+
 void test_pid_update_d()
 {
   Pid pid;
@@ -1359,6 +1402,8 @@ int main(int argc, char **argv)
   RUN_TEST(test_pid_update_i);
   RUN_TEST(test_pid_update_i_limit);
   RUN_TEST(test_pid_update_i_relax);
+  RUN_TEST(test_pid_relax_tracks_during_saturation);
+  RUN_TEST(test_pid_saturation_unwind);
   RUN_TEST(test_pid_update_d);
   RUN_TEST(test_pid_update_f);
   RUN_TEST(test_pid_update_sum);

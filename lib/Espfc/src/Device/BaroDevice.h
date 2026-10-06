@@ -49,6 +49,8 @@ class BaroDevice: public BusAwareDevice
     static const char * getName(DeviceType type)
     {
       if(type >= BARO_MAX) return PSTR("?");
+      // Both chips use the same ID and compensation protocol.
+      if(type == BARO_BMP085) return PSTR("BMP085/BMP180");
       return getNames()[type];
     }
 };

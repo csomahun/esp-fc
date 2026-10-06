@@ -3,6 +3,9 @@
 #include "EscDriver.h"
 #include "Math/Utils.h"
 #include "BlackboxBridge.h"
+extern "C" {
+#include "blackbox/blackbox_fielddefs.h"
+}
 
 namespace Espfc {
 
@@ -19,6 +22,10 @@ Blackbox::Blackbox(Model& model): _model(model) {}
 int Blackbox::begin()
 {
   initBlackboxModel(&_model);
+  _flowLog.device=_model.config.blackboxDev;
+  _flowLog.debugFieldsEnabled=(_model.config.blackboxFieldsDisabledMask & (1u<<FLIGHT_LOG_FIELD_SELECT_DEBUG_LOG))==0;
+  _flowLog.mode=(_model.config.debugMode>=DEBUG_FLOW_PITCH && _model.config.debugMode<=DEBUG_HEIGHT_ESTIMATOR)?_model.config.debugMode-DEBUG_FLOW_PITCH+1:0;
+  _model.flowLogStatus.publish(_flowLog);
 
 #ifdef USE_FLASHFS
   int res = flashfsInit();
@@ -32,7 +39,20 @@ int Blackbox::begin()
     _serial = _model.getSerialStream(SERIAL_FUNCTION_BLACKBOX);
     if(!_serial) return 0;
 
-    _buffer.wrap(_serial);
+    int uart=-1;
+    for(int i=0;i<SERIAL_UART_COUNT;++i) {
+#ifdef ESPFC_SERIAL_USB
+      if(i==SERIAL_USB)continue;
+#endif
+#ifdef ESPFC_SERIAL_SOFT_0
+      if(i==SERIAL_SOFT_0)continue;
+#endif
+#ifdef ESPFC_SERIAL_0
+      if(_model.state.serial[i].stream==_serial && _model.config.serial[i].functionMask==SERIAL_FUNCTION_BLACKBOX)uart=i-SERIAL_UART_0;
+#endif
+    }
+    if(uart<0){_serial=nullptr;return 0;} // Never block on USB/WiFi/shared CLI.
+    _buffer.wrap(_serial,uart);
     serialDeviceInit(&_buffer, 0);
     //serialDeviceInit(_serial, 0);
   }
@@ -199,6 +219,13 @@ int Blackbox::begin()
   updateModeFlag(&rcModeActivationPresent, BOXBLACKBOXERASE, _model.state.modeMaskPresent & 1 << MODE_BLACKBOX_ERASE);
 
   blackboxInit();
+  _flowLog.ready=_model.config.blackboxDev==3;
+#ifdef USE_FLASHFS
+  if(_model.config.blackboxDev==1)_flowLog.ready=flashfsIsSupported();
+#endif
+  const auto denom=blackboxGetRateDenom();
+  _flowLog.rateHz=denom?_model.state.loopTimer.rate/denom:31;
+  _model.flowLogStatus.publish(_flowLog);
 
   return 1;
 }
@@ -222,6 +249,8 @@ int FAST_CODE_ATTR Blackbox::update()
   if(_model.config.blackboxDev == 3)
   {
     _buffer.flush();
+    _flowLog.droppedBytes=_buffer.dropped();_flowLog.queuedBytes=_buffer.queued();
+    _model.flowLogStatus.publish(_flowLog);
   }
   //PIN_DEBUG(LOW);
 
@@ -263,7 +292,38 @@ void FAST_CODE_ATTR Blackbox::updateData()
       motor[i] = PWM_TO_DSHOT(motor[i]);
     }
   }
-  if(_model.config.debugMode != DEBUG_NONE && _model.config.debugMode != DEBUG_BLACKBOX_OUTPUT)
+  if(_model.config.debugMode==DEBUG_I2C_HEALTH) {
+    int16_t fields[8];_model.sensorHealth.debug(micros(),_model.isActive(MODE_ARMED),fields);
+    for(unsigned i=0;i<8;++i)debug[i]=fields[i];
+  }
+  else if(_model.config.debugMode==DEBUG_FLOW_TIMING) {
+    const auto& v=_model.flowHoldControlTelemetry.velocity;
+    debug[0]=FlowLog::q(v.dt,100000);debug[1]=FlowLog::q(v.gyroDt,100000);
+    debug[2]=FlowLog::q(v.gyroDt-v.dt,1000000);debug[3]=FlowLog::q(v.gyroAgeUs*.001f);
+    debug[4]=int(v.rejection);debug[5]=FlowLog::q(_model.flowHoldControlTelemetry.cachedVelocityAgeMs);
+    debug[6]=int16_t(v.sequence&32767);debug[7]=int(v.timingValid)|(int(v.gyroTimingValid)<<1)|(int(v.rotationValid)<<2)|(int(v.valid)<<3)|(int(_model.flowHoldControlTelemetry.velocityValidForControl)<<4)|(int(_model.flowHoldControlTelemetry.correctionHeld)<<5);
+  }
+  else if(_model.config.debugMode==DEBUG_CONTROL_TIMING) {
+    int16_t fields[8];_model.controlTiming.fill(fields);
+    for(unsigned i=0;i<8;++i) debug[i]=fields[i];
+  }
+  else if(_model.config.debugMode==DEBUG_FLOW_ROLL) {
+    int16_t fields[8];_model.flowRollDiag.fill(fields);
+    for(unsigned i=0;i<8;++i)debug[i]=fields[i];
+  }
+  else if(_model.config.debugMode==DEBUG_PITCH_AUTHORITY) {
+    const auto& a=_model.mixerAuthority;
+    debug[0]=FlowLog::q(degrees(_model.state.desiredAngle.y),100);debug[1]=FlowLog::q(degrees(_model.state.angle.y),100);
+    debug[2]=FlowLog::q(degrees(_model.state.desiredRate[AXIS_PITCH]));debug[3]=FlowLog::q(degrees(_model.state.gyro.y));
+    debug[4]=FlowLog::q(a.requestedPitch,1000);debug[5]=FlowLog::q(a.appliedPitch,1000);debug[6]=FlowLog::q(a.shift,1000);
+    debug[7]=int(a.high)|(int(a.low)<<1)|(int(a.scale<.99999f)<<2)|(int(_model.isAirModeActive())<<3);
+  }
+  else if(_flowLog.mode) {
+    int16_t fields[8];
+    FlowLog::fill(_flowLog.mode,_model.flowHoldControlTelemetry,degrees(_model.state.angle.x),degrees(_model.state.angle.y),_model.state.output[AXIS_ROLL],_model.state.output[AXIS_PITCH],fields);
+    for(unsigned i=0;i<8;++i)debug[i]=fields[i];
+  }
+  else if(_model.config.debugMode != DEBUG_NONE && _model.config.debugMode != DEBUG_BLACKBOX_OUTPUT)
   {
     for(size_t i = 0; i < 8; i++)
     {

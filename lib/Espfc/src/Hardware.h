@@ -24,9 +24,11 @@
 #include "Device/GyroICM20602.h"
 #include "Device/GyroBMI160.h"
 #include "Device/GyroL3G4200D.h"
+#include "Device/AccelLSM303DLHC.h"
 #include "Device/MagHMC5338L.h"
 #include "Device/MagQMC5338L.h"
 #include "Device/MagAK8963.h"
+#include "Device/MagLSM303DLHC.h"
 #include "Device/BaroDevice.h"
 #include "Device/BaroBMP085.h"
 #include "Device/BaroBMP280.h"
@@ -53,9 +55,11 @@ namespace {
   static Espfc::Device::GyroICM20602 icm20602;
   static Espfc::Device::GyroBMI160 bmi160;
   static Espfc::Device::GyroL3G4200D l3g4200d;
+  static Espfc::Device::AccelLSM303DLHC lsm303dlhc;
   static Espfc::Device::MagHMC5338L hmc5883l;
   static Espfc::Device::MagQMC5338L qmc5883l;
   static Espfc::Device::MagAK8963 ak8963;
+  static Espfc::Device::MagLSM303DLHC lsm303dlhcMag;
   static Espfc::Device::BaroBMP085 bmp085;
   static Espfc::Device::BaroBMP280 bmp280;
   static Espfc::Device::BaroSPL06 spl06;
@@ -72,9 +76,34 @@ class Hardware
     {
       initBus();
       detectGyro();
+      detectAccel();
       detectMag();
       detectBaro();
+#if defined(ESPFC_I2C_0)
+      i2cBus.health.resetRuntime();
+#endif
       return 1;
+    }
+
+    void serviceI2C(uint32_t now)
+    {
+      auto& h=_model.sensorHealth;h.observe(now);
+#if defined(ESPFC_I2C_0) && defined(ESPFC_I2C_0_SOFT)
+      auto& b=i2cBus.health;
+      b.rearmRecoveryBudget(h.gyroFresh(now));
+      if(!b.recoveryDue(now,_model.isActive(MODE_ARMED)))return;
+      b.startRecovery(now);h.event(3,now,b.attempts.load());
+      bool ok=i2cBus.recover();
+      // Verify the gyro's identity after releasing the lines; do not run its
+      // blocking initialization or change sensor/control configuration here.
+      if(ok && _model.state.gyroDev && _model.state.gyroDev->getBus()->getType()==BUS_I2C)
+      {
+        const uint32_t before=b.failures.load();
+        ok=_model.state.gyroDev->testConnection();
+        if(!ok&&b.failures.load()==before)b.lastError=7; // transport succeeded, identity did not
+      }
+      b.finishRecovery(ok);h.event(ok?4:5,micros(),ok?0:b.lastError.load());
+#endif
     }
 
     void onI2CError()
@@ -91,6 +120,7 @@ class Hardware
 #endif
 #if defined(ESPFC_I2C_0)
       int i2cResult = i2cBus.begin(_model.config.pin[PIN_I2C_0_SDA], _model.config.pin[PIN_I2C_0_SCL], _model.config.i2cSpeed * 1000ul);
+      _model.sensorHealth.bus=&i2cBus.health;
       i2cBus.onError = std::bind(&Hardware::onI2CError, this);
       _model.logger.info().log(F("I2C SETUP")).log(_model.config.pin[PIN_I2C_0_SDA]).log(_model.config.pin[PIN_I2C_0_SCL]).log(_model.config.i2cSpeed).logln(i2cResult);
 #endif
@@ -132,13 +162,57 @@ class Hardware
       detectedGyro->setDLPFMode(_model.config.gyroDlpf);
       _model.state.gyroDev = detectedGyro;
       _model.state.gyroPresent = (bool)detectedGyro;
-      _model.state.accelPresent = detectedGyro->hasAccel() && _model.config.accelDev != GYRO_NONE;
       _model.state.gyroClock = detectedGyro->getRate();
+    }
+
+    void detectAccel()
+    {
+      _model.state.accelDev = nullptr;
+      _model.state.accelPresent = false;
+      if(_model.config.accelDev == ACCEL_NONE) return;
+
+      // Preserve the legacy combined-IMU selection unless the external
+      // accelerometer was explicitly requested.
+      Device::GyroDevice * gyro = _model.state.gyroDev;
+      if(_model.config.accelDev != ACCEL_LSM303DLHC && gyro && gyro->hasAccel())
+      {
+        _model.state.accelDev = gyro;
+      }
+#if defined(ESPFC_I2C_0)
+      if(!_model.state.accelDev
+          && (_model.config.accelDev == ACCEL_AUTO || _model.config.accelDev == ACCEL_LSM303DLHC)
+          && (_model.config.accelBus == BUS_AUTO || _model.config.accelBus == BUS_I2C)
+          && _model.config.pin[PIN_I2C_0_SDA] != -1 && _model.config.pin[PIN_I2C_0_SCL] != -1)
+      {
+        if(detectDevice(lsm303dlhc, i2cBus)) _model.state.accelDev = &lsm303dlhc;
+      }
+#endif
+      _model.state.accelPresent = _model.state.accelDev != nullptr;
     }
 
     void detectMag()
     {
+      _model.state.magDev = nullptr;
+      _model.state.magPresent = false;
+      _model.state.magRate = 0;
       if(_model.config.magDev == MAG_NONE) return;
+
+      // H43 is shared with HMC5883. Do not guess from an ACK, the ID, or
+      // the presence of a separate accelerometer. Explicit selection wins.
+      if(_model.config.magDev == MAG_LSM303DLHC)
+      {
+#if defined(ESPFC_I2C_0)
+        if((_model.config.magBus == BUS_AUTO || _model.config.magBus == BUS_I2C)
+            && _model.config.pin[PIN_I2C_0_SDA] != -1 && _model.config.pin[PIN_I2C_0_SCL] != -1
+            && detectDevice(lsm303dlhcMag, i2cBus))
+        {
+          _model.state.magDev = &lsm303dlhcMag;
+          _model.state.magPresent = true;
+          _model.state.magRate = lsm303dlhcMag.getRate();
+        }
+#endif
+        return;
+      }
 
       Device::MagDevice * detectedMag  = nullptr;
 #if defined(ESPFC_I2C_0)
@@ -163,7 +237,11 @@ class Hardware
 
     void detectBaro()
     {
-      if(_model.config.baroDev == BARO_NONE) return;
+      if(_model.config.baroDev == BARO_NONE)
+      {
+        _model.logger.info().logln(F("BARO DISABLED: baro_dev NONE"));
+        return;
+      }
 
       Device::BaroDevice * detectedBaro = nullptr;
 #if defined(ESPFC_SPI_0)
@@ -180,7 +258,13 @@ class Hardware
       if(_model.config.pin[PIN_I2C_0_SDA] != -1 && _model.config.pin[PIN_I2C_0_SCL] != -1)
       {
         if(!detectedBaro && detectDevice(bmp280, i2cBus)) detectedBaro = &bmp280;
-        if(!detectedBaro && detectDevice(bmp085, i2cBus)) detectedBaro = &bmp085;
+        if(!detectedBaro)
+        {
+          uint8_t id = 0;
+          const int count = i2cBus.readByte(BMP085_DEFAULT_ADDRESS, BMP085_WHOAMI_REG, &id);
+          _model.logger.info().log(F("BMP180 ID bytes/value (expected 1/85)")).log(count).logln(id);
+          if(detectDevice(bmp085, i2cBus)) detectedBaro = &bmp085;
+        }
         if(!detectedBaro && detectDevice(spl06, i2cBus)) detectedBaro = &spl06;
       }
 #endif
