@@ -445,7 +445,7 @@ void persistent_settings_save_power_cycle_restore() {
   const auto expected=static_cast<const FlowHoldSettings&>(writer.flowHoldConfig);
   MemoryEeprom eeprom; ConfigStorage<MemoryEeprom> store(eeprom); store.begin();
   writer.save(store); TEST_ASSERT_EQUAL_UINT(1,eeprom.commits);
-  TEST_ASSERT_EQUAL_HEX8(7,eeprom.saved[1]);
+  TEST_ASSERT_EQUAL_HEX8(9,eeprom.saved[1]);
   memset(eeprom.bytes,0,sizeof(eeprom.bytes)); store.begin(); // Simulated power loss: committed bytes only.
   Model restored;
   TEST_ASSERT_EQUAL(STORAGE_LOAD_SUCCESS,store.load(restored.config)); restored.postLoad();
@@ -483,7 +483,7 @@ void legacy_config_migration_preserves_entire_prefix() {
   TEST_ASSERT_EQUAL_MEMORY(&old,&m.config,Store::LEGACY_SIZE);
   m.postLoad(); TEST_ASSERT_EQUAL(0,m.flowHoldConfig.enable); TEST_ASSERT_EQUAL_FLOAT(0,m.flowHoldConfig.kpY);
   TEST_ASSERT_EQUAL_UINT(1,e.commits); // Load never rewrites EEPROM automatically.
-  m.save(s); TEST_ASSERT_EQUAL_HEX8(7,e.saved[1]);
+  m.save(s); TEST_ASSERT_EQUAL_HEX8(9,e.saved[1]);
   ModelConfig roundtrip; TEST_ASSERT_EQUAL(STORAGE_LOAD_SUCCESS,s.load(roundtrip));
   TEST_ASSERT_EQUAL(12,roundtrip.pin[PIN_OUTPUT_0]); TEST_ASSERT_EQUAL(23,roundtrip.angleLimit);
 }
@@ -539,7 +539,7 @@ void startup_timeout_retries_after_delay() {
   startupFrames(m,10500000); TEST_ASSERT_TRUE(m.biasCalibrated);
 }
 void startup_invalid_data_and_excess_spread_retry() {
-  Motion m; m.zeroMaxStddev=100; m.beginStartupCalibration(0); startupTick(m,1500000);
+  Motion m; m.beginStartupCalibration(0); startupTick(m,1500000);
   for(unsigned i=1;i<=100;++i)m.calibrationSample(10,-20,false,1500000+i*40000);
   TEST_ASSERT_EQUAL_UINT(0,m.zeroCount); startupTick(m,9500000);
   TEST_ASSERT_FALSE(m.biasCalibrated); TEST_ASSERT_EQUAL_STRING("timeout_invalid_samples",m.lastCalibrationResult);
@@ -552,7 +552,7 @@ void startup_invalid_data_and_excess_spread_retry() {
   TEST_ASSERT_TRUE(m.biasCalibrated);
 }
 void calibration_spread_boundary_both_axes() {
-  Motion m; m.zeroMaxStddev=100; m.startCalibration(0);
+  Motion m; m.startCalibration(0);
   for(unsigned i=1;i<=100;++i)m.calibrationSample(i%2 ? -100:100,i%2 ? 100:-100,true,i*40000);
   TEST_ASSERT_TRUE(m.biasCalibrated); TEST_ASSERT_FLOAT_WITHIN(0.001,100,m.stddevY);
   m.startCalibration(5000000);
@@ -606,104 +606,181 @@ void startup_gate_blocks_then_real_controller_operates() {
   model.flowHoldInputMailbox.publish(r.in); c.outerLoop();
   TEST_ASSERT_EQUAL_FLOAT(0,model.state.desiredAngle.x); TEST_ASSERT_EQUAL_FLOAT(0,model.state.desiredAngle.y);
 }
-struct RollDiagRig {
- Controller controller;
- FlowHoldInput in;
- RollDiagRig():controller(model) {
-   setupModel();model.state.modeMaskSwitch=1<<MODE_AIRMODE;controller.begin();
-   in.config.enable=1;in.config.velocity.mode=1;in.config.velocity.kpX=5;in.config.velocity.maxRoll=5;
-   in.config.velocity.scaleX=in.config.velocity.scaleY=.001f;in.config.revision=1;
-   in.flowValid=in.imuValid=in.calibrated=true;
-   in.velocity.valid=in.velocity.heightValid=in.velocity.calibrated=in.velocity.timingValid=in.velocity.gyroTimingValid=true;
-   in.velocity.height=1;in.velocity.dt=.04f;in.velocity.revision=1;in.velocity.rejection=FlowReject::ACCEPTED;
-   step();step();
- }
- void step(bool newFrame=true,uint32_t dt=40000) {
-   nowUs+=dt;in.publishedUs=in.flowUs=in.imuUs=nowUs;
-   if(newFrame){++in.velocity.sequence;in.velocity.timestampUs=nowUs;++in.sequence;}
-   model.flowHoldInputMailbox.publish(in);controller.outerLoop();
- }
-};
-void flow_roll_actual_injection_and_signs() {
- RollDiagRig r;r.in.velocity.lateral=.4f;r.step();int16_t d[8];model.flowRollDiag.fill(d);
- TEST_ASSERT_EQUAL(400,d[0]);TEST_ASSERT_EQUAL(-2000,d[1]);TEST_ASSERT_EQUAL(0,d[2]);TEST_ASSERT_EQUAL(-200,d[3]);TEST_ASSERT_TRUE(d[7]&16);
- TEST_ASSERT_FLOAT_WITHIN(.00001,radians(-2),model.state.desiredAngle.x);
- model.state.input[AXIS_ROLL]=.02f;r.step();model.flowRollDiag.fill(d);
- TEST_ASSERT_FLOAT_WITHIN(.0001,model.flowRollDiag.base+model.flowRollDiag.correction,model.flowRollDiag.final);
- TEST_ASSERT_FLOAT_WITHIN(.0001,.02f*model.config.angleLimit,model.flowRollDiag.base);
- r.in.velocity.lateral=-.4f;r.step();TEST_ASSERT_FLOAT_WITHIN(.0001,2,model.flowRollDiag.correction);
- Blackbox::FlowRollDiag copy;TEST_ASSERT_TRUE(model.flowRollDiagMailbox.read(copy));TEST_ASSERT_EQUAL_MEMORY(&model.flowRollDiag,&copy,sizeof(copy));
+
+// Exercise production QUADX allocation and final PWM mapping, not a replica.
+static void allocationSetup(float roll, float pitch, float yaw, float thrust, int limit=100) {
+  setupModel();
+  model.config.mixerType=FC_MIXER_QUADX;
+  model.config.mixerAttitudePriority=true;
+  model.config.yawReverse=0;
+  model.config.output.motorLimit=limit;
+  model.config.output.throttleLimitType=THROTTLE_LIMIT_TYPE_NONE;
+  model.config.debugMode=DEBUG_MOTOR_ALLOCATION;
+  for(unsigned i=0;i<4;++i) model.config.output.channel[i].servo=false;
+  model.state.output[0]=roll; model.state.output[1]=pitch;
+  model.state.output[2]=yaw; model.state.output[3]=thrust;
+  model.state.minThrottle=1130; model.state.maxThrottle=1920;
 }
-void flow_roll_disabled_mode_and_cache_flags() {
- for(int gate=0;gate<3;++gate){RollDiagRig r;r.in.velocity.lateral=.4f;r.step();
-   if(gate==0)r.in.config.enable=0;
-   if(gate==1)r.in.config.velocity.mode=0;
-   if(gate==2)model.state.modeMask&=~(1<<MODE_ANGLE);
-   r.step();TEST_ASSERT_FALSE(model.flowRollDiag.flags&16);
-   if(gate!=1)TEST_ASSERT_EQUAL_FLOAT(0,model.flowRollDiag.correction);
-   if(gate==2){TEST_ASSERT_FALSE(model.flowRollDiag.flags&32);TEST_ASSERT_TRUE(model.flowRollDiag.flags&64);}
- }
- RollDiagRig r;r.in.velocity.lateral=.4f;r.step();r.step(false,1250);
- TEST_ASSERT_TRUE(model.flowRollDiag.flags&8);TEST_ASSERT_TRUE(model.flowRollDiag.flags&128);
- r.in.velocity.valid=false;r.in.velocity.rejection=FlowReject::YAW_RATE_EXCEEDED;r.step(false,1250);
- int16_t d[8];model.flowRollDiag.fill(d);TEST_ASSERT_EQUAL(18,d[5]);TEST_ASSERT_FALSE(d[7]&4);TEST_ASSERT_TRUE(d[7]&16);
- r.step(false,130000);TEST_ASSERT_FALSE(model.flowRollDiag.flags&16);TEST_ASSERT_FALSE(model.flowRollDiag.flags&8);TEST_ASSERT_EQUAL_FLOAT(0,model.flowRollDiag.correction);
- r.in.velocity.rejection=FlowReject::TILT_EXCEEDED;r.step(false,1250);model.flowRollDiag.fill(d);TEST_ASSERT_EQUAL(19,d[5]);
- r.in.velocity.valid=true;r.in.velocity.rejection=FlowReject::ACCEPTED;r.step();TEST_ASSERT_TRUE(model.flowRollDiag.flags&16);TEST_ASSERT_TRUE(model.flowRollDiag.correction<0);
+static void allocationRun(float* out) {
+  Output::Mixer mixer(model);
+  auto config=Output::Mixers::getMixer(static_cast<MixerType>(model.config.mixerType),model.state.customMixer);
+  mixer.updateMixer(config,out); mixer.writeOutput(config,out);
 }
-void flow_roll_quantization_and_nonmutation() {
- Blackbox::FlowRollDiag d;d.lateral=d.base=d.measured=1e30f;d.correction=d.final=-1e30f;
- d.flags=255;d.rejection=FlowReject::TILT_EXCEEDED;int16_t out[8];const auto before=d;d.fill(out);
- TEST_ASSERT_EQUAL_MEMORY(&before,&d,sizeof(d));
- const int16_t expected[]={32767,-32768,32767,-32768,32767,19,32767,255};TEST_ASSERT_EQUAL_INT16_ARRAY(expected,out,8);
- d.lateral=NAN;d.correction=INFINITY;d.fill(out);TEST_ASSERT_EQUAL(0,out[0]);TEST_ASSERT_EQUAL(0,out[1]);
- TEST_ASSERT_EQUAL(72,DEBUG_FLOW_ROLL);TEST_ASSERT_EQUAL(63,DEBUG_FLOW_PITCH);TEST_ASSERT_EQUAL(71,DEBUG_PITCH_AUTHORITY);
+void allocation_neutral() {
+  allocationSetup(0,0,0,0); float out[OUTPUT_CHANNELS]; allocationRun(out);
+  for(int i=0;i<4;++i) TEST_ASSERT_EQUAL_FLOAT(0,out[i]);
+  TEST_ASSERT_FALSE(model.state.outputSaturated);
 }
-void elapsed_pid_and_filters() {
- Control::Pid p;p.rate=800;p.begin();p.Kp=0;p.Ki=1;p.Kd=1;p.Kf=0;p.iLimit=100;p.oLimit=100;
- p.setElapsed(.002f);p.update(1,0);TEST_ASSERT_FLOAT_WITHIN(.00001,.002,p.iTerm);
- p.setElapsed(.004f);p.update(1,.004f);TEST_ASSERT_FLOAT_WITHIN(.00001,-1,p.dTerm);
- Filter f;f.begin(FilterConfig(FILTER_PT1,10),800);
- float a=f.updateTimed(1,.002f);float k=.002f/(.002f+1.f/(2.f*3.14159265359f*10));
- TEST_ASSERT_FLOAT_WITHIN(.00001,k,a);
- float b=f.updateTimed(1,.004f);k=.004f/(.004f+1.f/(2.f*3.14159265359f*10));
- TEST_ASSERT_FLOAT_WITHIN(.00001,a+k*(1-a),b);
- Filter nominal,timed;nominal.begin(FilterConfig(FILTER_PT1,100),800);timed.begin(FilterConfig(FILTER_PT1,100),800);
- for(int i=0;i<100;i++)TEST_ASSERT_FLOAT_WITHIN(.00001,nominal.update(i%3),timed.updateTimed(i%3,.00125f));
+void allocation_roll_unsaturated() {
+  allocationSetup(.32f,0,0,0); float out[OUTPUT_CHANNELS]; allocationRun(out);
+  for(int i=0;i<4;++i) TEST_ASSERT_FLOAT_WITHIN(1e-6f,i<2?-.4f:.4f,out[i]);
+}
+void allocation_high_throttle() {
+  allocationSetup(.32f,0,0,.9f); float out[OUTPUT_CHANNELS]; allocationRun(out);
+  TEST_ASSERT_FLOAT_WITHIN(1e-6f,.2f,out[0]); TEST_ASSERT_FLOAT_WITHIN(1e-6f,1,out[2]);
+  TEST_ASSERT_EQUAL_INT(1920,model.state.outputUs[2]);
+  TEST_ASSERT_FALSE(model.state.outputSaturated);
+  TEST_ASSERT_EQUAL_INT(600,model.state.debug[1]); TEST_ASSERT_BITS(4|16,4|16,model.state.debug[7]);
+}
+void allocation_low_throttle() {
+  allocationSetup(.32f,0,0,-.9f); float out[OUTPUT_CHANNELS]; allocationRun(out);
+  TEST_ASSERT_FLOAT_WITHIN(1e-6f,-1,out[0]); TEST_ASSERT_FLOAT_WITHIN(1e-6f,-.2f,out[2]);
+  TEST_ASSERT_EQUAL_INT(1130,model.state.outputUs[0]); TEST_ASSERT_FALSE(model.state.outputSaturated);
+  TEST_ASSERT_BITS(4|8,4|8,model.state.debug[7]);
+}
+void allocation_excess_span_and_antiwindup() {
+  allocationSetup(.64f,.6f,0,.4f); float out[OUTPUT_CHANNELS]; allocationRun(out);
+  const float scale=1.f/(.8f+.69f);
+  TEST_ASSERT_FLOAT_WITHIN(1e-6f,-1,out[1]); TEST_ASSERT_FLOAT_WITHIN(1e-6f,1,out[2]);
+  TEST_ASSERT_FLOAT_WITHIN(1e-6f,(-.8f+.69f)*scale,out[0]);
+  TEST_ASSERT_TRUE(model.state.outputSaturated); TEST_ASSERT_BITS(2,2,model.state.debug[7]);
+  auto& pid=model.state.innerPid[0]; const float before=pid.iTerm;
+  pid.update(1,0); TEST_ASSERT_EQUAL_FLOAT(before,pid.iTerm);
+  model.state.output[0]=.32f; model.state.output[1]=0; model.state.output[3]=.9f;
+  allocationRun(out); TEST_ASSERT_FALSE(pid.outputSaturated);
+  pid.update(1,0); TEST_ASSERT_TRUE(pid.iTerm>before);
+}
+void allocation_combined_asymmetric_extrema() {
+  allocationSetup(.32f,.2f,.1f,.9f); float out[OUTPUT_CHANNELS]; allocationRun(out);
+  // R=.4, P=.23, mixer yaw=-.1: q=[-.07,-.73,.53,.27].
+  const float expected[]={.4f,-.26f,1.f,.74f};
+  for(int i=0;i<4;++i) TEST_ASSERT_FLOAT_WITHIN(1e-6f,expected[i],out[i]);
+  TEST_ASSERT_FALSE(model.state.outputSaturated);
+}
+void allocation_output_limit() {
+  allocationSetup(.32f,0,0,.8f,50); float out[OUTPUT_CHANNELS]; allocationRun(out);
+  TEST_ASSERT_FLOAT_WITHIN(1e-6f,-.8f,out[0]); TEST_ASSERT_FLOAT_WITHIN(1e-6f,0,out[2]);
+  TEST_ASSERT_FALSE(model.state.outputSaturated); TEST_ASSERT_EQUAL_INT(1525,model.state.outputUs[2]);
+  model.state.output[0]=.64f; allocationRun(out);
+  TEST_ASSERT_TRUE(model.state.outputSaturated);
+  TEST_ASSERT_FLOAT_WITHIN(1e-6f,-1,out[0]); TEST_ASSERT_FLOAT_WITHIN(1e-6f,0,out[2]);
+}
+void allocation_bounds_sweep_and_modes() {
+  for(int air=0;air<2;++air) for(int limit : {30,100})
+  for(int r=-2;r<=2;++r) for(int p=-2;p<=2;++p) for(int y=-2;y<=2;++y) {
+    allocationSetup(r*.3f,p*.3f,y*.3f,.85f,limit);
+    if(air) model.state.modeMask |= 1<<MODE_AIRMODE;
+    float out[OUTPUT_CHANNELS]; allocationRun(out);
+    for(int i=0;i<4;++i) {
+      TEST_ASSERT_TRUE(out[i]>=-1.000001f); TEST_ASSERT_TRUE(out[i]<=limit*.02f-1+1e-6f);
+      TEST_ASSERT_TRUE(model.state.outputUs[i]>=1130);
+      TEST_ASSERT_TRUE(model.state.outputUs[i]<=1130+790*limit/100);
+    }
+  }
+}
+void allocation_disarm_override() {
+  allocationSetup(.6f,.6f,.6f,.9f); model.state.modeMask=0;
+  for(int i=0;i<4;++i) model.state.outputDisarmed[i]=1000;
+  float out[OUTPUT_CHANNELS]; allocationRun(out);
+  for(int i=0;i<4;++i) TEST_ASSERT_EQUAL_INT(1000,model.state.outputUs[i]);
+}
+void allocation_pitch_yaw_geometry() {
+  float out[OUTPUT_CHANNELS]; allocationSetup(0,.2f,0,0); allocationRun(out);
+  for(int i=0;i<4;++i) TEST_ASSERT_FLOAT_WITHIN(1e-6f,i%2?-.23f:.23f,out[i]);
+  allocationSetup(0,0,.2f,0); allocationRun(out);
+  for(int i=0;i<4;++i) TEST_ASSERT_FLOAT_WITHIN(1e-6f,i==0||i==3?.2f:-.2f,out[i]);
+}
+void dterm_measurement_derivative_sign() {
+  Control::Pid pid; pid.Kp=pid.Ki=0; pid.Kd=.01f; pid.rate=100; pid.begin();
+  pid.update(1,0); TEST_ASSERT_EQUAL_FLOAT(0,pid.dTerm);
+  pid.update(1,.2f); TEST_ASSERT_TRUE(pid.dTerm<0);
+  pid.update(1,.2f); TEST_ASSERT_EQUAL_FLOAT(0,pid.dTerm);
+  pid.update(-1,.2f); TEST_ASSERT_EQUAL_FLOAT(0,pid.dTerm); // No derivative kick from target.
+  pid.update(-1,0); TEST_ASSERT_TRUE(pid.dTerm>0);
 }
 
-void control_timing_real_controller_guard() {
- setupModel();Controller c(model);c.begin();
- model.controlTiming=Diagnostic::ControlTiming();
- model.sensorHealth.monitoring=true;model.sensorHealth.gyro.enabled=true;
- model.state.modeMask=0;nowUs=100000;
- model.sensorHealth.gyro.result(1,nowUs);
- model.sensorHealth.filteredGyroUs=nowUs;
- model.sensorHealth.filteredGyroSequence=100;
- model.controlTiming.freshGyro(nowUs,100);
- TEST_ASSERT_EQUAL(1,c.update());
- nowUs+=1250;TEST_ASSERT_EQUAL(0,c.update());
- TEST_ASSERT_EQUAL_UINT32(1,model.controlTiming.pidUpdates);
- TEST_ASSERT_EQUAL_UINT32(1,model.controlTiming.withoutFresh);
- nowUs+=1250;model.sensorHealth.gyro.result(1,nowUs);
- model.sensorHealth.filteredGyroUs=nowUs;
- model.sensorHealth.filteredGyroSequence=101;
- model.controlTiming.freshGyro(nowUs,101);
- TEST_ASSERT_EQUAL(1,c.update());
- TEST_ASSERT_EQUAL_UINT32(2500,model.controlTiming.pid.dt);
- TEST_ASSERT_FLOAT_WITHIN(.000001,.0025f,model.state.innerPid[0].dt);
- TEST_ASSERT_EQUAL_UINT32(0,model.controlTiming.pidReused);
- Diagnostic::ControlTiming copy;TEST_ASSERT_TRUE(model.controlTimingMailbox.read(copy));
- TEST_ASSERT_EQUAL_UINT32(3,copy.cycles);
- TEST_ASSERT_EQUAL(73,DEBUG_CONTROL_TIMING);TEST_ASSERT_EQUAL(72,DEBUG_FLOW_ROLL);
- model.sensorHealth.monitoring=false;
+void allocation_ab_full_throttle() {
+  float on[OUTPUT_CHANNELS],off[OUTPUT_CHANNELS];
+  allocationSetup(.32f,0,0,1); allocationRun(on);
+  TEST_ASSERT_FLOAT_WITHIN(1e-6f,.2f,on[0]);
+  TEST_ASSERT_BITS(64,64,model.state.debug[7]);
+  model.config.mixerAttitudePriority=false; allocationRun(off);
+  TEST_ASSERT_FLOAT_WITHIN(1e-6f,.6f,off[0]);
+  TEST_ASSERT_EQUAL_INT(1762,model.state.outputUs[0]);
+  TEST_ASSERT_EQUAL_INT(1920,model.state.outputUs[2]);
+  TEST_ASSERT_TRUE(model.state.outputSaturated);
+  TEST_ASSERT_BITS(64|1,0,model.state.debug[7]);
+  TEST_ASSERT_EQUAL_INT(0,model.state.debug[3]);
+  TEST_ASSERT_EQUAL_INT(1000,model.state.debug[1]);
+  model.state.modeMask |= 1<<MODE_AIRMODE; allocationRun(off);
+  for(int i=0;i<4;++i)TEST_ASSERT_FLOAT_WITHIN(1e-6f,on[i],off[i]);
+  TEST_ASSERT_TRUE(model.state.outputSaturated); // Exact legacy endpoint freeze.
+}
+void allocation_legacy_reference_sweep() {
+  // Pre-allocation mixer equations from b10b428, with current source gains.
+  for(int air=0;air<2;++air) for(int limit: {50,100})
+  for(int r=-2;r<=2;++r)for(int p=-2;p<=2;++p)for(int y=-2;y<=2;++y) {
+    allocationSetup(r*.3f,p*.3f,y*.3f,.9f,limit);
+    model.config.mixerAttitudePriority=false;
+    if(air)model.state.modeMask|=1<<MODE_AIRMODE;
+    float out[OUTPUT_CHANNELS]; allocationRun(out);
+    const float R=r*.3f*1.25f,P=p*.3f*1.15f,Y=-y*.3f;
+    float q[]={-R+P-Y,-R-P+Y,R+P+Y,R-P-Y};
+    float thrust=.9f,lo=0,hi=0;
+    for(float v:q){lo=std::min(lo,v);hi=std::max(hi,v);}
+    const float range=(hi-lo)*.5f;
+    if(air) {
+      if(range>1){for(float& v:q)v/=range;thrust=0;}
+      else thrust=Math::clamp(thrust,-1+range,1-range);
+    }
+    bool saturated=false;
+    for(int i=0;i<4;++i) {
+      float v=q[i]+thrust; saturated|=v>=.98f;
+      if(limit<100)v=Math::clamp(v+1,0.f,limit*.02f)-1;
+      TEST_ASSERT_FLOAT_WITHIN(1e-6f,v,out[i]);
+      const int pwm=lrintf(1525+395*Math::clamp(v,-1.f,1.f));
+      TEST_ASSERT_EQUAL_INT(pwm,model.state.outputUs[i]);
+    }
+    TEST_ASSERT_EQUAL(saturated,model.state.outputSaturated);
+  }
+}
+void allocation_ab_order_and_stop() {
+  for(int enabled=0;enabled<2;++enabled) for(int geometry: {FC_MIXER_QUADX,FC_MIXER_QUADX_1234}) {
+    allocationSetup(.16f,0,0,0); model.config.mixerAttitudePriority=enabled;
+    model.config.mixerType=geometry;
+    float out[OUTPUT_CHANNELS]; allocationRun(out);
+    for(int i=0;i<4;++i){
+      const bool right=geometry==FC_MIXER_QUADX ? i<2 : i==1||i==2;
+      TEST_ASSERT_FLOAT_WITHIN(1e-6f,right?-.2f:.2f,out[i]);
+      model.state.outputDisarmed[i]=1000;
+    }
+    model.state.modeMask=0;allocationRun(out);
+    for(int i=0;i<4;++i)TEST_ASSERT_EQUAL_INT(1000,model.state.outputUs[i]);
+    model.state.modeMask=1<<MODE_ARMED;
+    model.config.featureMask |= FEATURE_MOTOR_STOP;
+    model.state.inputUs[AXIS_THRUST]=900; allocationRun(out);
+    for(int i=0;i<4;++i)TEST_ASSERT_EQUAL_INT(1000,model.state.outputUs[i]);
+  }
 }
 int main() {
-
   UNITY_BEGIN();
-  RUN_TEST(elapsed_pid_and_filters);
-  RUN_TEST(control_timing_real_controller_guard);
-  RUN_TEST(flow_roll_actual_injection_and_signs);RUN_TEST(flow_roll_disabled_mode_and_cache_flags);RUN_TEST(flow_roll_quantization_and_nonmutation);
+  RUN_TEST(allocation_ab_full_throttle);RUN_TEST(allocation_legacy_reference_sweep);RUN_TEST(allocation_ab_order_and_stop);
+  RUN_TEST(allocation_neutral); RUN_TEST(allocation_roll_unsaturated);
+  RUN_TEST(allocation_high_throttle); RUN_TEST(allocation_low_throttle);
+  RUN_TEST(allocation_excess_span_and_antiwindup); RUN_TEST(allocation_combined_asymmetric_extrema);
+  RUN_TEST(allocation_output_limit); RUN_TEST(allocation_bounds_sweep_and_modes);
+  RUN_TEST(allocation_disarm_override); RUN_TEST(allocation_pitch_yaw_geometry);
+  RUN_TEST(dterm_measurement_derivative_sign);
   RUN_TEST(disabled); RUN_TEST(invalid_flow); RUN_TEST(stale_flow); RUN_TEST(disarmed); RUN_TEST(pilot_override);
   RUN_TEST(active_centered); RUN_TEST(zero_corrected); RUN_TEST(right_drift_left_roll); RUN_TEST(left_drift_right_roll);
   RUN_TEST(clamp); RUN_TEST(clean_enable); RUN_TEST(disable_clears); RUN_TEST(actual_dt); RUN_TEST(additional_gates);

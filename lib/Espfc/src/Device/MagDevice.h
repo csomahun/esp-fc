@@ -29,7 +29,6 @@ class MagDevice: public BusAwareDevice
 
     virtual DeviceType getType() const = 0;
 
-    // >0 = fresh sample; 0 = read failure; -1 = not ready (leave output unchanged).
     virtual int readMag(VectorInt16& v) = 0;
     virtual const VectorFloat convert(const VectorInt16& v) const = 0;
     virtual int getRate() const = 0;

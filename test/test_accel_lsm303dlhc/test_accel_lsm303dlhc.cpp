@@ -15,7 +15,6 @@ class AccelBus: public BusDevice
 {
   public:
     BusType type = BUS_I2C;
-    uint8_t ready=8;
     uint8_t ids[3] = {0x48, 0x34, 0x33};
     uint8_t regs[256] = {};
     uint8_t sample[6] = {};
@@ -39,7 +38,6 @@ class AccelBus: public BusDevice
         return idLength;
       }
       TEST_ASSERT_EQUAL_HEX8(0x19, addr);
-      if(reg==0x27){*data=ready;return accelLength;}
       TEST_ASSERT_TRUE(reg == 0x20 || reg == 0x23);
       *data = corruptReadback && writes ? 0 : regs[reg];
       return accelLength;
@@ -260,87 +258,6 @@ void test_existing_fusion_receives_external_accel()
   }
 }
 
-// Exercise actual Fusion/AHRS with a known angular velocity and acquisition clock.
-static uint32_t fusionNow;
-void test_fusion_elapsed_samples_and_recovery()
-{
-  When(Method(ArduinoFake(), micros)).AlwaysDo([](){ return (unsigned long)fusionNow; });
-  for(int mode: {FUSION_MAHONY, FUSION_MADGWICK})
-  {
-    AccelBus bus;
-    AccelLSM303DLHC accel;
-    GyroL3G4200D gyro;
-    prepareSensor(bus, accel, gyro);
-    model.config.fusion.mode = mode;
-    model.config.fusion.gain = 0;
-    model.config.fusion.gainI = 0;
-    model.state.accel = VectorFloat(0.01f, 0, ACCEL_G);
-    model.state.gyroImu = VectorFloat(0, 0, 1);
-    model.sensorHealth.monitoring = true;
-    model.sensorHealth.gyro.enabled = true;
-    model.sensorHealth.accel.enabled = true;
-    fusionNow = UINT32_MAX - 10000u;
-    auto publish = [&](){
-      model.sensorHealth.accel.result(1, fusionNow);
-      model.sensorHealth.gyro.result(1, fusionNow);
-    };
-    Fusion fusion(model);
-    fusion.begin();
-    publish();
-    TEST_ASSERT_EQUAL(1, fusion.update());
-    float expected = 0.0025f; // first observation: nominal interval
-    for(int i = 0; i < 200; ++i)
-    {
-      const uint32_t dt = (i & 1) ? 7000 : 3000;
-      fusionNow += dt; // crosses uint32_t rollover
-      publish();
-      TEST_ASSERT_EQUAL(1, fusion.update());
-      expected += dt * 1e-6f;
-      TEST_ASSERT_FLOAT_WITHIN(0.003f, expected, model.state.angle.z);
-      const float yaw = model.state.angle.z;
-      TEST_ASSERT_EQUAL(0, fusion.update());
-      TEST_ASSERT_EQUAL_FLOAT(yaw, model.state.angle.z);
-    }
-    // Nominal timing still integrates at the same rate.
-    for(int i = 0; i < 20; ++i)
-    {
-      fusionNow += 2500;
-      publish();
-      TEST_ASSERT_EQUAL(1, fusion.update());
-      expected += 0.0025f;
-    }
-    TEST_ASSERT_FLOAT_WITHIN(0.003f, expected, model.state.angle.z);
-    // An unobserved long gap falls back to nominal, not extrapolation.
-    fusionNow += 100000;
-    publish();
-    TEST_ASSERT_EQUAL(1, fusion.update());
-    expected += 0.0025f;
-    TEST_ASSERT_FLOAT_WITHIN(0.003f, expected, model.state.angle.z);
-    // A rejected stale gyro unprimes the clock but does not reuse the accel.
-    fusionNow += 30000;
-    const float yaw = model.state.angle.z;
-    TEST_ASSERT_EQUAL(0, fusion.update());
-    TEST_ASSERT_EQUAL_FLOAT(yaw, model.state.angle.z);
-    model.sensorHealth.gyro.result(1, fusionNow);
-    TEST_ASSERT_EQUAL(0, fusion.update());
-    publish();
-    TEST_ASSERT_EQUAL(1, fusion.update());
-    expected += 0.0025f;
-    TEST_ASSERT_FLOAT_WITHIN(0.003f, expected, model.state.angle.z);
-    fusionNow += 6000;
-    publish();
-    TEST_ASSERT_EQUAL(1, fusion.update());
-    expected += 0.006f;
-    TEST_ASSERT_FLOAT_WITHIN(0.003f, expected, model.state.angle.z);
-    // Same timestamp with a new sequence also uses nominal fallback.
-    publish();
-    TEST_ASSERT_EQUAL(1, fusion.update());
-    expected += 0.0025f;
-    TEST_ASSERT_FLOAT_WITHIN(0.003f, expected, model.state.angle.z);
-    model.sensorHealth.monitoring = false;
-  }
-}
-
 int main()
 {
   model.logger.begin();
@@ -352,6 +269,5 @@ int main()
   RUN_TEST(test_integrated_provider_and_none);
   RUN_TEST(test_pipeline_scaling_alignment_and_read_failure);
   RUN_TEST(test_existing_fusion_receives_external_accel);
-  RUN_TEST(test_fusion_elapsed_samples_and_recovery);
   return UNITY_END();
 }

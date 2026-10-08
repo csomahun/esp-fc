@@ -27,7 +27,6 @@ class AccelDevice: public BusAwareDevice
 {
   public:
     virtual AccelDeviceType getAccelType() const = 0;
-    // >0 = fresh sample; 0 = read failure; -1 = not ready (leave output unchanged).
     virtual int readAccel(VectorInt16& v) = 0;
     // g per raw count; existing combined IMUs use full-width +/-16 g data.
     virtual float getAccelScale() const { return 16.f / 32768.f; }

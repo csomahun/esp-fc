@@ -1,7 +1,5 @@
 # Relative height for FLOW velocity hold
 
-> **Observer update:** Sections describing the original calibration and observer below are historical. Use [HEIGHT-OBSERVER-FIX.md](HEIGHT-OBSERVER-FIX.md) for the observer equations and hardware procedure; [HEIGHT-GROUND-CALIBRATION.md](HEIGHT-GROUND-CALIBRATION.md) contains the latest acquisition limits, sliding behavior, diagnostics, and validation.
-
 Implementation report and operating guide. No firmware was flashed and no live
 settings, FLOW scales, rotation coefficients or PI gains were applied by this task.
 This is relative height estimation and a VELOCITY_PI eligibility gate, not altitude

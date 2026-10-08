@@ -51,9 +51,7 @@ class AccelSensor: public BaseSensor
       //if(!_model.state.accelTimer.check()) return 0;
 
       Stats::Measure measure(_model.state.stats, COUNTER_ACCEL_READ);
-      const int status=_accel->readAccel(_model.state.accelRaw);
-      _model.sensorHealth.accel.result(status,micros());
-      return status>0 ? 1 : 0;
+      return _accel->readAccel(_model.state.accelRaw);
     }
 
     int filter()

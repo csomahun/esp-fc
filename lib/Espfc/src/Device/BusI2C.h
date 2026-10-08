@@ -1,7 +1,6 @@
 #pragma once
 
 #include "BusDevice.h"
-#include "SensorHealth.h"
 
 namespace Espfc {
 
@@ -11,8 +10,6 @@ class BusI2C: public BusDevice
 {
   public:
     BusI2C(WireClass& i2c);
-    I2cBusHealth health;
-    bool recover();
     BusType getType() const override;
 
     int begin(int sda, int scl, uint32_t speed);
@@ -22,7 +19,6 @@ class BusI2C: public BusDevice
 
   private:
     WireClass& _dev;
-    int _sda=-1,_scl=-1;uint32_t _speed=0;
 };
 
 }

@@ -1,5 +1,6 @@
 
 #include "Input.h"
+#include "Control/RcDeadband.h"
 #include "Math/Utils.h"
 #include "Utils/MemoryHelper.h"
 
@@ -160,7 +161,7 @@ void FAST_CODE_ATTR Input::processInputs()
     // apply deadband
     if(c < AXIS_THRUST)
     {
-      v = Math::deadband(v - PWM_RANGE_MID, (int)_model.config.input.deadband) + PWM_RANGE_MID;
+      v = Control::RcDeadband::apply(_model.config, c, v);
     }
 
     // check if inputs are valid, apply failsafe value otherwise

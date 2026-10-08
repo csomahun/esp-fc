@@ -33,7 +33,6 @@ class GyroDevice: public AccelDevice
 
     virtual DeviceType getType() const = 0;
     
-    // >0 = fresh sample; 0 = read failure; -1 = not ready (leave output unchanged).
     virtual int readGyro(VectorInt16& v) = 0;
     virtual int readAccel(VectorInt16& v) = 0;
 

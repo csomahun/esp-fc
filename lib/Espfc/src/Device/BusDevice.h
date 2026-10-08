@@ -55,16 +55,16 @@ class BusDevice
 
     int8_t readBit(uint8_t devAddr, uint8_t regAddr, uint8_t bitNum, uint8_t *data)
     {
-      uint8_t b=0;
-      int8_t count = readByte(devAddr, regAddr, &b);
-      if(count==1)*data = Math::getBit(b, bitNum);
+      uint8_t b;
+      uint8_t count = readByte(devAddr, regAddr, &b);
+      *data = Math::getBit(b, bitNum);
       return count;
     }
 
     int8_t readBits(uint8_t devAddr, uint8_t regAddr, uint8_t bitStart, uint8_t length, uint8_t *data)
     {
-      int8_t count; uint8_t b=0;
-      if ((count = readByte(devAddr, regAddr, &b)) == 1)
+      uint8_t count, b;
+      if ((count = readByte(devAddr, regAddr, &b)) != 0)
       {
         *data = Math::getBitsMsb(b, bitStart, length);
       }
@@ -73,8 +73,8 @@ class BusDevice
 
     int8_t readBitsLsb(uint8_t devAddr, uint8_t regAddr, uint8_t bitStart, uint8_t length, uint8_t *data)
     {
-      int8_t count; uint8_t b=0;
-      if ((count = readByte(devAddr, regAddr, &b)) == 1)
+      uint8_t count, b;
+      if ((count = readByte(devAddr, regAddr, &b)) != 0)
       {
         *data = Math::getBitsLsb(b, bitStart, length);
       }
@@ -84,7 +84,7 @@ class BusDevice
     bool writeBit(uint8_t devAddr, uint8_t regAddr, uint8_t bitNum, uint8_t data)
     {
       uint8_t b;
-      if(readByte(devAddr, regAddr, &b)!=1)return false;
+      readByte(devAddr, regAddr, &b);
       b = Math::setBit(b, bitNum, data);
       return writeByte(devAddr, regAddr, b);
     }
@@ -92,7 +92,7 @@ class BusDevice
     bool writeBits(uint8_t devAddr, uint8_t regAddr, uint8_t bitStart, uint8_t length, uint8_t data)
     {
       uint8_t b = 0;
-      if (readByte(devAddr, regAddr, &b) == 1)
+      if (readByte(devAddr, regAddr, &b) != 0)
       {
         b = Math::setBitsMsb(b, bitStart, length, data);
         return writeByte(devAddr, regAddr, b);
@@ -104,7 +104,7 @@ class BusDevice
     bool writeBitsLsb(uint8_t devAddr, uint8_t regAddr, uint8_t bitStart, uint8_t length, uint8_t data)
     {
       uint8_t b = 0;
-      if (readByte(devAddr, regAddr, &b) == 1)
+      if (readByte(devAddr, regAddr, &b) != 0)
       {
         b = Math::setBitsLsb(b, bitStart, length, data);
         return writeByte(devAddr, regAddr, b);
@@ -116,7 +116,7 @@ class BusDevice
     bool writeMask(uint8_t devAddr, uint8_t regAddr, uint8_t mask, uint8_t data)
     {
       uint8_t b = 0;
-      if (readByte(devAddr, regAddr, &b) == 1)
+      if (readByte(devAddr, regAddr, &b) != 0)
       {
         b = Math::setMasked(b, mask, data);
         return writeByte(devAddr, regAddr, b);

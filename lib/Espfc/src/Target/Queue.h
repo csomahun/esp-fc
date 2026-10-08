@@ -14,11 +14,6 @@ enum EventType
   EVENT_DISARM,
 };
 
-struct SensorEventBatch {
-  bool gyro=false, accel=false;
-  void add(EventType type) { gyro |= type==EVENT_GYRO_READ; accel |= type==EVENT_ACCEL_READ; }
-};
-
 class Event
 {
   public:

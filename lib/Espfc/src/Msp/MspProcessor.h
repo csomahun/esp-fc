@@ -3,6 +3,7 @@
 
 #include "Msp/Msp.h"
 #include "Model.h"
+#include "Control/RcDeadband.h"
 #include "Hardware.h"
 #include "Msp/MspParser.h"
 #include "platform.h"
@@ -790,17 +791,11 @@ class MspProcessor
           break;
 
         case MSP_RC_DEADBAND:
-          r.writeU8(_model.config.input.deadband);
-          r.writeU8(0); // yaw deadband
-          r.writeU8(0); // alt hold deadband
-          r.writeU16(0); // deadband 3d throttle
+          Control::RcDeadband::writeMsp(_model.config, r);
           break;
 
         case MSP_SET_RC_DEADBAND:
-          _model.config.input.deadband = m.readU8();
-          m.readU8(); // yaw deadband
-          m.readU8(); // alt hod deadband
-          m.readU16(); // deadband 3d throttle
+          if(!Control::RcDeadband::readMsp(_model.config, m)) r.result = -1;
           break;
 
         case MSP_RX_CONFIG:
@@ -915,7 +910,7 @@ class MspProcessor
         case MSP_RC:
           for(size_t i = 0; i < _model.state.inputChannelCount; i++)
           {
-            r.writeU16(lrintf(_model.state.inputUs[i]));
+            r.writeU16(_model.state.inputRaw[i]); // Receiver tab: before centering/deadband/smoothing
           }
           break;
 

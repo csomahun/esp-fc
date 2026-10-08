@@ -126,7 +126,7 @@ class BaroSensor: public BaseSensor
     void readTemperature()
     {
       const float temperature = _baro->readTemperature();
-      if(!std::isfinite(temperature)) {_model.sensorHealth.baro.result(0,micros());return;}
+      if(!std::isfinite(temperature)) return;
       _model.state.baroTemperatureRaw = temperature;
       _model.state.baroTemperature = _temperatureFilter.update(_model.state.baroTemperatureRaw);
     }
@@ -139,7 +139,6 @@ class BaroSensor: public BaseSensor
       sample.timestampUs=micros();sample.sequence=++_heightSequence;
       sample.valid=std::isfinite(pressure)&&pressure>0;
       _model.heightPressureMailbox.publish(sample);
-      _model.sensorHealth.baro.result(sample.valid?1:0,sample.timestampUs);
       if(!std::isfinite(pressure) || pressure <= 0.f) return false;
       _model.state.baroPressureRaw = pressure;
       _model.state.baroPressure = _pressureFilter.update(_model.state.baroPressureRaw);

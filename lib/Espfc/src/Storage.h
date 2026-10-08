@@ -24,21 +24,18 @@ enum StorageResult
 
 namespace Espfc {
 
-static constexpr uint8_t CONFIG_STORAGE_VERSION=7;
-
 // Same byte format/backend as before, shared with memory-backed host tests.
 template<class Backend> class ConfigStorage
 {
   public:
     static constexpr uint8_t EEPROM_MAGIC = 0xA5;
-    static constexpr uint8_t EEPROM_VERSION = CONFIG_STORAGE_VERSION;
+    static constexpr uint8_t EEPROM_VERSION = 0x09;
     static constexpr size_t EEPROM_SIZE = 2048;
     static constexpr size_t LEGACY_SIZE = offsetof(ModelConfig, flowHold);
     static constexpr size_t V2_SIZE = offsetof(ModelConfig, flowVelocity);
     static constexpr size_t V3_SIZE = offsetof(ModelConfig, heightSettings);
-    static constexpr size_t V4_SIZE = offsetof(ModelConfig, flowHeightFallback);
-    static constexpr size_t V5_SIZE = offsetof(ModelConfig, flowZeroMaxStddev);
-    static constexpr size_t V6_SIZE = offsetof(ModelConfig, flowYawMaxRateDps);
+    static constexpr size_t V4_SIZE = offsetof(ModelConfig, inputYawDeadband);
+    static constexpr size_t V8_SIZE = offsetof(ModelConfig, mixerAttitudePriority);
     explicit ConfigStorage(Backend& eeprom): EEPROM(eeprom) {}
     int begin()
     {
@@ -46,7 +43,7 @@ template<class Backend> class ConfigStorage
       static_assert(sizeof(ModelConfig)+4 <= EEPROM_SIZE, "ModelConfig plus header too big");
       static_assert(std::is_standard_layout<ModelConfig>::value, "EEPROM requires fixed layout");
       static_assert(alignof(ModelConfig)==alignof(FlowHoldSettings), "Review legacy tail padding");
-      static_assert(V2_SIZE==LEGACY_SIZE+sizeof(FlowHoldSettings) && V3_SIZE==V2_SIZE+sizeof(FlowVelocitySettings) && V4_SIZE==V3_SIZE+sizeof(HeightSettings) && V5_SIZE==V4_SIZE+sizeof(float) && V6_SIZE==V5_SIZE+sizeof(float) && sizeof(ModelConfig)==V6_SIZE+sizeof(float), "Append-only layout required");
+      static_assert(V2_SIZE==LEGACY_SIZE+sizeof(FlowHoldSettings) && V3_SIZE==V2_SIZE+sizeof(FlowVelocitySettings) && V4_SIZE==V3_SIZE+sizeof(HeightSettings) && V8_SIZE==V4_SIZE+4 && sizeof(ModelConfig)==V8_SIZE+4, "Append-only layout required");
       return 1;
     }
 
@@ -62,7 +59,7 @@ template<class Backend> class ConfigStorage
       }
 
       uint8_t version = EEPROM.read(addr++);
-      if(EEPROM_VERSION != version && version != 0x01 && version != 0x02 && version != 0x03 && version != 0x04 && version != 0x05 && version != 0x06)
+      if(version < 1 || version > EEPROM_VERSION)
       {
         return STORAGE_ERR_BAD_VERSION;
       }
@@ -70,8 +67,8 @@ template<class Backend> class ConfigStorage
       uint16_t size = 0;
       size = EEPROM.read(addr++);
       size |= EEPROM.read(addr++) << 8;
-      const bool legacy = version == 0x01;
-      if(size != (legacy ? LEGACY_SIZE : version==2 ? V2_SIZE : version==3 ? V3_SIZE : version==4 ? V4_SIZE : version==5 ? V5_SIZE : version==6 ? V6_SIZE : sizeof(ModelConfig)))
+      const size_t expected = version==1 ? LEGACY_SIZE : version==2 ? V2_SIZE : version==3 ? V3_SIZE : version==9 ? sizeof(ModelConfig) : version==8 ? V8_SIZE : V4_SIZE + (version-4)*4;
+      if(size != expected)
       {
         return STORAGE_ERR_BAD_SIZE;
       }
@@ -81,21 +78,20 @@ template<class Backend> class ConfigStorage
       config.flowHold = FlowHoldSettings();
       config.flowVelocity=FlowVelocitySettings();
       config.heightSettings=HeightSettings();
-      config.flowHeightFallback=.30f;
-      config.flowZeroMaxStddev=0;
-      config.flowYawMaxRateDps=28.64789f;
       uint8_t * begin = reinterpret_cast<uint8_t*>(&config);
-      uint8_t * end = begin + size;
+      uint8_t * end = begin + (version >= 4 && version < 8 ? V4_SIZE : size);
       for(uint8_t * it = begin; it < end; ++it)
       {
         *it = EEPROM.read(addr++);
       }
+      // Old versions applied the generic deadband to yaw too. Preserve that behavior.
+      if(version < 8) config.inputYawDeadband = config.input.deadband > 0 ? config.input.deadband : 0;
+      // Never interpret an unvalidated EEPROM byte as a C++ bool.
+      const uint8_t priority = reinterpret_cast<uint8_t*>(&config)[V8_SIZE];
+      config.mixerAttitudePriority = version < 9 || priority > 1 ? true : priority != 0;
       if(!config.flowHold.valid()) config.flowHold = FlowHoldSettings();
       if(!config.flowVelocity.valid()) {config.flowVelocity=FlowVelocitySettings();config.flowHold.enable=0;}
       if(!config.heightSettings.valid()) {config.heightSettings=HeightSettings();config.flowHold.enable=0;}
-      if(!std::isfinite(config.flowHeightFallback)||config.flowHeightFallback<.05f||config.flowHeightFallback>1.f)config.flowHeightFallback=.30f;
-      if(!std::isfinite(config.flowZeroMaxStddev)||config.flowZeroMaxStddev<0||config.flowZeroMaxStddev>32768)config.flowZeroMaxStddev=0;
-      if(!std::isfinite(config.flowYawMaxRateDps)||config.flowYawMaxRateDps<1||config.flowYawMaxRateDps>360)config.flowYawMaxRateDps=28.64789f;
       return STORAGE_LOAD_SUCCESS;
     }
 

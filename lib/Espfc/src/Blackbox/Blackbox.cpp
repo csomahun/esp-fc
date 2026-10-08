@@ -128,7 +128,7 @@ int Blackbox::begin()
   cp->ez_landing_limit = 5;
 
   rcControlsConfigMutable()->deadband = _model.config.input.deadband;
-  rcControlsConfigMutable()->yaw_deadband = _model.config.input.deadband;
+  rcControlsConfigMutable()->yaw_deadband = _model.config.inputYawDeadband;
 
   gyroConfigMutable()->gyro_hardware_lpf = _model.config.gyroDlpf;
   gyroConfigMutable()->gyro_lpf1_type = _model.config.gyroFilter.type;
@@ -237,6 +237,9 @@ int FAST_CODE_ATTR Blackbox::update()
 
   Stats::Measure measure(_model.state.stats, COUNTER_BLACKBOX);
 
+  // Refresh before a new header: MSP edits need not reboot the board.
+  rcControlsConfigMutable()->deadband = _model.config.input.deadband;
+  rcControlsConfigMutable()->yaw_deadband = _model.config.inputYawDeadband;
   uint32_t startTime = micros();
   updateArmed();
   updateMode();
@@ -292,33 +295,7 @@ void FAST_CODE_ATTR Blackbox::updateData()
       motor[i] = PWM_TO_DSHOT(motor[i]);
     }
   }
-  if(_model.config.debugMode==DEBUG_I2C_HEALTH) {
-    int16_t fields[8];_model.sensorHealth.debug(micros(),_model.isActive(MODE_ARMED),fields);
-    for(unsigned i=0;i<8;++i)debug[i]=fields[i];
-  }
-  else if(_model.config.debugMode==DEBUG_FLOW_TIMING) {
-    const auto& v=_model.flowHoldControlTelemetry.velocity;
-    debug[0]=FlowLog::q(v.dt,100000);debug[1]=FlowLog::q(v.gyroDt,100000);
-    debug[2]=FlowLog::q(v.gyroDt-v.dt,1000000);debug[3]=FlowLog::q(v.gyroAgeUs*.001f);
-    debug[4]=int(v.rejection);debug[5]=FlowLog::q(_model.flowHoldControlTelemetry.cachedVelocityAgeMs);
-    debug[6]=int16_t(v.sequence&32767);debug[7]=int(v.timingValid)|(int(v.gyroTimingValid)<<1)|(int(v.rotationValid)<<2)|(int(v.valid)<<3)|(int(_model.flowHoldControlTelemetry.velocityValidForControl)<<4)|(int(_model.flowHoldControlTelemetry.correctionHeld)<<5);
-  }
-  else if(_model.config.debugMode==DEBUG_CONTROL_TIMING) {
-    int16_t fields[8];_model.controlTiming.fill(fields);
-    for(unsigned i=0;i<8;++i) debug[i]=fields[i];
-  }
-  else if(_model.config.debugMode==DEBUG_FLOW_ROLL) {
-    int16_t fields[8];_model.flowRollDiag.fill(fields);
-    for(unsigned i=0;i<8;++i)debug[i]=fields[i];
-  }
-  else if(_model.config.debugMode==DEBUG_PITCH_AUTHORITY) {
-    const auto& a=_model.mixerAuthority;
-    debug[0]=FlowLog::q(degrees(_model.state.desiredAngle.y),100);debug[1]=FlowLog::q(degrees(_model.state.angle.y),100);
-    debug[2]=FlowLog::q(degrees(_model.state.desiredRate[AXIS_PITCH]));debug[3]=FlowLog::q(degrees(_model.state.gyro.y));
-    debug[4]=FlowLog::q(a.requestedPitch,1000);debug[5]=FlowLog::q(a.appliedPitch,1000);debug[6]=FlowLog::q(a.shift,1000);
-    debug[7]=int(a.high)|(int(a.low)<<1)|(int(a.scale<.99999f)<<2)|(int(_model.isAirModeActive())<<3);
-  }
-  else if(_flowLog.mode) {
+  if(_flowLog.mode) {
     int16_t fields[8];
     FlowLog::fill(_flowLog.mode,_model.flowHoldControlTelemetry,degrees(_model.state.angle.x),degrees(_model.state.angle.y),_model.state.output[AXIS_ROLL],_model.state.output[AXIS_PITCH],fields);
     for(unsigned i=0;i<8;++i)debug[i]=fields[i];

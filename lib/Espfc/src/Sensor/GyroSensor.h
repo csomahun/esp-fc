@@ -31,8 +31,6 @@ class GyroSensor: public BaseSensor
 
   private:
     void calibrate();
-    uint32_t _filteredSequence=0, _readUs=0, _filterUs=0;
-    bool _readPrimed=false, _filterPrimed=false;
 
     Math::Sma<VectorFloat, 8> _sma;
     Math::Sma<VectorFloat, 8> _dyn_notch_sma;

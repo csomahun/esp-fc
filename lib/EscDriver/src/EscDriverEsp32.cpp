@@ -108,9 +108,8 @@ int EscDriverEsp32::attach(size_t channel, int pin, int pulse)
 
 int IRAM_ATTR EscDriverEsp32::write(size_t channel, int pulse)
 {
-  static_assert(ATOMIC_INT_LOCK_FREE == 2, "Motor command handoff must be lock-free in ISR");
   if (channel < 0 || channel >= ESC_CHANNEL_COUNT) return 0;
-  _channel[channel].pulse.store(pulse, std::memory_order_relaxed);
+  _channel[channel].pulse = pulse;
   return 1;
 }
 
@@ -294,11 +293,11 @@ void IRAM_ATTR EscDriverEsp32::transmitOne(uint32_t i)
   if (!_channel[i].attached()) return;
   if (_digital)
   {
-    writeDshotCommand(i, _channel[i].pulse.load(std::memory_order_relaxed));
+    writeDshotCommand(i, _channel[i].pulse);
   }
   else
   {
-    writeAnalogCommand(i, _channel[i].pulse.load(std::memory_order_relaxed));
+    writeAnalogCommand(i, _channel[i].pulse);
   }
   transmitCommand(i);
 }
@@ -311,11 +310,11 @@ void IRAM_ATTR EscDriverEsp32::transmitAll()
     if (!_channel[i].attached()) continue;
     if (_digital)
     {
-      writeDshotCommand(i, _channel[i].pulse.load(std::memory_order_relaxed));
+      writeDshotCommand(i, _channel[i].pulse);
     }
     else
     {
-      writeAnalogCommand(i, _channel[i].pulse.load(std::memory_order_relaxed));
+      writeAnalogCommand(i, _channel[i].pulse);
     }
   }
   for (size_t i = 0; i < ESC_CHANNEL_COUNT; i++)

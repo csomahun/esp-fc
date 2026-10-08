@@ -11,10 +11,8 @@ The existing manual and automatic paths now share these criteria:
 - 100 finite X/Y samples, from unique valid FLOW frames with reliable isolated
   timing and age below 250 ms. Batched/unreliable samples are excluded.
 - Welford means give bias_x/y; population standard deviations give stddev_x/y.
-- Both standard deviations must be finite. Optional `flow_zero_max_stddev`
-  rejects excessive spread when positive; its default 0 disables spread rejection.
-  The 100-count boundary now only labels valid calibrations GOOD versus NOISY.
-  See [reliability report](FLOW-RELIABILITY-AUTHORITY.md) for quality diagnostics.
+- Both standard deviations must be finite and <=100 raw counts. This is a
+  conservative software spread limit, not a sensor-specified motion detector.
 - Each attempt has an 8-second deadline. Invalid samples are skipped and counted;
   insufficient usable samples give timeout or timeout_invalid_samples.
 - Excessive spread gives sample_spread; nonfinite statistics fail separately.

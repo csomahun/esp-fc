@@ -57,9 +57,6 @@ class AccelLSM303DLHC: public AccelDevice
 
     int readAccel(VectorInt16& v) override
     {
-      uint8_t ready=0;
-      if(_bus->readByte(_addr,0x27,&ready)!=1)return 0;
-      if(!(ready&0x08))return -1; // no new XYZ sample, not an I2C read failure
       uint8_t data[6];
       if(_bus->readFast(_addr, 0x28 | 0x80, 6, data) != 6) return 0;
       v.x = decode(data[0], data[1]);

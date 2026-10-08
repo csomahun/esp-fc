@@ -1,6 +1,7 @@
 
 #include "Mixer.h"
 #include "Output/Mixers.h"
+#include "Output/MotorAllocation.h"
 #include "platform.h"
 
 namespace Espfc {
@@ -113,10 +114,24 @@ void FAST_CODE_ATTR Mixer::updateMixer(const MixerConfig& mixer, float * outputs
   float sources[MIXER_SOURCE_MAX];
   sources[MIXER_SOURCE_NULL]   = 0;
 
-  sources[MIXER_SOURCE_ROLL]   = _model.state.output[AXIS_ROLL];
-  sources[MIXER_SOURCE_PITCH]  = _model.state.output[AXIS_PITCH];
-  sources[MIXER_SOURCE_YAW]    = _model.state.output[AXIS_YAW] * (_model.config.yawReverse ? 1.f : -1.f);
-  sources[MIXER_SOURCE_THRUST] = _model.state.output[AXIS_THRUST];
+  // Extra mixer authority for Roll / Pitch.
+  // 1.00f = original behaviour
+  // 1.25f = +25% Roll correction authority
+  // 1.15f = +15% Pitch correction authority
+  constexpr float MIXER_ROLL_SCALE  = 1.25f;
+  constexpr float MIXER_PITCH_SCALE = 1.15f;
+
+  sources[MIXER_SOURCE_ROLL] =
+      _model.state.output[AXIS_ROLL] * MIXER_ROLL_SCALE;
+
+  sources[MIXER_SOURCE_PITCH] =
+      _model.state.output[AXIS_PITCH] * MIXER_PITCH_SCALE;
+
+  sources[MIXER_SOURCE_YAW] =
+      _model.state.output[AXIS_YAW] * (_model.config.yawReverse ? 1.f : -1.f);
+
+  sources[MIXER_SOURCE_THRUST] =
+      _model.state.output[AXIS_THRUST];
 
   sources[MIXER_SOURCE_RC_ROLL]   = _model.state.input[AXIS_ROLL];
   sources[MIXER_SOURCE_RC_PITCH]  = _model.state.input[AXIS_PITCH];
@@ -148,21 +163,19 @@ void FAST_CODE_ATTR Mixer::updateMixer(const MixerConfig& mixer, float * outputs
 
   // airmode logic
   float thrust = limitThrust(sources[MIXER_SOURCE_THRUST], (ThrottleLimitType)_model.config.output.throttleLimitType, _model.config.output.throttleLimitPercent);
-  auto& authority=_model.mixerAuthority;authority=Model::MixerAuthority();
-  authority.requestedPitch=sources[MIXER_SOURCE_PITCH];authority.requestedRoll=sources[MIXER_SOURCE_ROLL];authority.requestedYaw=sources[MIXER_SOURCE_YAW];authority.requestedThrust=thrust;
-  bool quad=_model.config.mixerType==FC_MIXER_QUADX&&mixer.count==4;
-  for(size_t i=0;i<mixer.count;++i)if(_model.config.output.channel[i].servo)quad=false;
-  if(quad) {
-    const int limit=_model.config.output.motorLimit;
-    const float lower=-1.f,upper=limit>0&&limit<100?limit*.02f-1.f:1.f;
-    float lo=outputs[0],hi=outputs[0];
-    for(size_t i=0;i<4;++i){lo=std::min(lo,outputs[i]);hi=std::max(hi,outputs[i]);}
-    authority.high=hi+thrust>upper;authority.low=lo+thrust<lower;
-    const float available=upper-lower,span=hi-lo;
-    if(span>available){authority.scale=available/span;for(size_t i=0;i<4;++i)outputs[i]*=authority.scale;lo*=authority.scale;hi*=authority.scale;}
-    // Exact feasible collective interval, including asymmetric yaw and motor limit.
-    const float minThrust=lower-lo,maxThrust=upper-hi;
-    thrust=minThrust>maxThrust?(minThrust+maxThrust)*.5f:Math::clamp(thrust,minThrust,maxThrust);
+  // Uniform collective allocation is valid for the built-in all-motor quads.
+  bool allocateQuad = _model.config.mixerAttitudePriority && (_model.config.mixerType == FC_MIXER_QUADX ||
+                       _model.config.mixerType == FC_MIXER_QUADX_1234) && mixer.count == 4;
+  for(size_t i = 0; i < mixer.count; ++i)
+    if(_model.config.output.channel[i].servo) allocateQuad = false;
+  const int motorLimit = _model.config.output.motorLimit;
+  const float upper = motorLimit > 0 && motorLimit < 100 ? motorLimit * 0.02f - 1.f : 1.f;
+  const float requestedThrust = thrust;
+  MotorAllocation allocation;
+  if(allocateQuad)
+  {
+    allocation = allocateMotors(outputs, mixer.count, thrust, -1.f, upper);
+    thrust = allocation.thrust;
   }
   else if(_model.isAirModeActive())
   {
@@ -187,8 +200,6 @@ void FAST_CODE_ATTR Mixer::updateMixer(const MixerConfig& mixer, float * outputs
     }
   }
 
-  authority.appliedThrust=thrust;authority.shift=thrust-authority.requestedThrust;
-
   // apply other channels
   entry = mixer.mixes;
   while(entry != end)
@@ -208,15 +219,36 @@ void FAST_CODE_ATTR Mixer::updateMixer(const MixerConfig& mixer, float * outputs
     entry++;
   }
 
-  bool saturated = false;
+  bool saturated = allocateQuad && allocation.scale < 1.f;
+  bool lowerContact = false, upperContact = false;
   for(size_t i = 0; i < mixer.count; i++)
   {
     const OutputChannelConfig& occ = _model.config.output.channel[i];
-    if(!occ.servo && outputs[i] >= 0.98f) saturated = true;
+    if(!occ.servo)
+    {
+      lowerContact |= outputs[i] <= -1.f + 1e-5f;
+      upperContact |= outputs[i] >= upper - 1e-5f;
+      // Collective shifting preserves authority, even at an endpoint.
+      // Keep the legacy anti-windup behavior for other mixer geometries.
+      if(!allocateQuad && outputs[i] >= 0.98f) saturated = true;
+    }
     outputs[i] = limitOutput(outputs[i], occ, _model.config.output.motorLimit);
   }
-  if(quad)authority.appliedPitch=(outputs[0]-outputs[1]+outputs[2]-outputs[3])*.25f;
   _model.setOutputSaturated(saturated);
+  if(_model.config.debugMode == DEBUG_MOTOR_ALLOCATION)
+  {
+    _model.state.debug[0] = allocationDebug(requestedThrust);
+    _model.state.debug[1] = allocationDebug(thrust);
+    _model.state.debug[2] = allocateQuad ? allocationDebug(allocation.span) : 0;
+    _model.state.debug[3] = allocateQuad ? allocationDebug(allocation.scale) : 0;
+    _model.state.debug[4] = allocationDebug(thrust - requestedThrust);
+    _model.state.debug[5] = allocationDebug(-1.f);
+    _model.state.debug[6] = allocationDebug(upper);
+    _model.state.debug[7] = (allocateQuad ? 1 : 0) | (saturated ? 2 : 0) |
+        (allocateQuad && fabsf(thrust - requestedThrust) > 1e-6f && !saturated ? 4 : 0) |
+        (lowerContact ? 8 : 0) | (upperContact ? 16 : 0) |
+        (_model.isActive(MODE_ARMED) ? 32 : 0) | (allocateQuad ? 64 : 0);
+  }
 }
 
 float FAST_CODE_ATTR Mixer::limitThrust(float thrust, ThrottleLimitType type, int8_t limit)
@@ -293,11 +325,7 @@ void FAST_CODE_ATTR Mixer::writeOutput(const MixerConfig& mixer, float * out)
     }
   }
 
-  if(_motor) {
-    _motor->apply();
-    _model.controlTiming.output(micros());
-    _model.controlTimingMailbox.publish(_model.controlTiming);
-  }
+  if(_motor) _motor->apply();
   if(_servo) _servo->apply();
 }
 
@@ -397,7 +425,6 @@ float inline Mixer::erpmToRpm(float erpm)
 
 bool Mixer::_stop(void)
 {
-  if(_model.sensorHealth.monitoring && !_model.sensorSafety(micros()))return true;
   if(!_model.isActive(MODE_ARMED)) return true;
   if(_model.isActive(FEATURE_MOTOR_STOP) && _model.isThrottleLow()) return true;
   return false;

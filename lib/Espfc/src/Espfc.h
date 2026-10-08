@@ -39,8 +39,7 @@ class Espfc
     Blackbox::Blackbox _blackbox;
     Buzzer _buzzer;
     SerialManager _serial;
-    std::atomic<bool> _ready{false};
-    uint32_t _loop_next=0,_safetyLast=0;
+    uint32_t _loop_next;
 };
 
 }

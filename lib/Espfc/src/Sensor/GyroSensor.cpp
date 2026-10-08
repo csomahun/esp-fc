@@ -64,13 +64,8 @@ int FAST_CODE_ATTR GyroSensor::read()
 
   Stats::Measure measure(_model.state.stats, COUNTER_GYRO_READ);
 
-  const int status=_gyro->readGyro(_model.state.gyroRaw);
-  if(status<=0){_model.sensorHealth.gyro.result(status,micros());return 0;}
+  if (!_gyro->readGyro(_model.state.gyroRaw)) return 0;
 
-  const uint32_t nowUs=micros(), readElapsed=nowUs-_readUs;
-  const float readDt=_readPrimed && readElapsed>0 && readElapsed<25000u
-    ? readElapsed*1e-6f : _model.state.gyroTimer.intervalf;
-  _readUs=nowUs; _readPrimed=true;
   VectorFloat input = static_cast<VectorFloat>(_model.state.gyroRaw) * _model.state.gyroScale;
 
   align(input, _model.config.gyroAlign);
@@ -78,14 +73,13 @@ int FAST_CODE_ATTR GyroSensor::read()
 
   if (_model.config.gyroFilter3.freq)
   {
-    _model.state.gyroSampled = Utils::applyFilterTimed(_model.state.gyroFilter3, input, readDt);
+    _model.state.gyroSampled = Utils::applyFilter(_model.state.gyroFilter3, input);
   }
   else
   {
     _model.state.gyroSampled = _sma.update(input);
   }
 
-  _model.sensorHealth.gyro.result(1,micros()); // publish only after sampled vector is ready
   return 1;
 }
 
@@ -93,16 +87,6 @@ int FAST_CODE_ATTR GyroSensor::filter()
 {
   if (!_model.gyroActive()) return 0;
 
-  if(_model.sensorHealth.monitoring) {
-    const uint32_t seq=_model.sensorHealth.gyro.samples.load();
-    if(!_model.sensorHealth.gyroFresh(micros())||seq==_filteredSequence)return 0;
-    _filteredSequence=seq;
-  }
-  const uint32_t sampleUs=_model.sensorHealth.gyro.lastUs.load();
-  const uint32_t elapsed=sampleUs-_filterUs;
-  const float filterDt=_filterPrimed && elapsed>0 && elapsed<25000u
-    ? elapsed*1e-6f : _model.state.loopTimer.intervalf;
-  _filterUs=sampleUs; _filterPrimed=true;
   Stats::Measure measure(_model.state.stats, COUNTER_GYRO_FILTER);
 
   _model.state.gyro = _model.state.gyroSampled;
@@ -119,7 +103,7 @@ int FAST_CODE_ATTR GyroSensor::filter()
 
   _model.setDebug(DEBUG_GYRO_SAMPLE, 0, lrintf(degrees(_model.state.gyro[_model.config.debugAxis])));
 
-  _model.state.gyro = Utils::applyFilterTimed(_model.state.gyroFilter2, _model.state.gyro, filterDt);
+  _model.state.gyro = Utils::applyFilter(_model.state.gyroFilter2, _model.state.gyro);
 
   _model.setDebug(DEBUG_GYRO_SAMPLE, 1, lrintf(degrees(_model.state.gyro[_model.config.debugAxis])));
 
@@ -129,16 +113,16 @@ int FAST_CODE_ATTR GyroSensor::filter()
     {
       for (size_t n = 0; n < _model.config.rpmFilterHarmonics; n++)
       {
-        _model.state.gyro = Utils::applyFilterTimed(_model.state.rpmFilter[m][n], _model.state.gyro, filterDt);
+        _model.state.gyro = Utils::applyFilter(_model.state.rpmFilter[m][n], _model.state.gyro);
       }
     }
   }
 
   _model.setDebug(DEBUG_GYRO_SAMPLE, 2, lrintf(degrees(_model.state.gyro[_model.config.debugAxis])));
 
-  _model.state.gyro = Utils::applyFilterTimed(_model.state.gyroNotch1Filter, _model.state.gyro, filterDt);
-  _model.state.gyro = Utils::applyFilterTimed(_model.state.gyroNotch2Filter, _model.state.gyro, filterDt);
-  _model.state.gyro = Utils::applyFilterTimed(_model.state.gyroFilter, _model.state.gyro, filterDt);
+  _model.state.gyro = Utils::applyFilter(_model.state.gyroNotch1Filter, _model.state.gyro);
+  _model.state.gyro = Utils::applyFilter(_model.state.gyroNotch2Filter, _model.state.gyro);
+  _model.state.gyro = Utils::applyFilter(_model.state.gyroFilter, _model.state.gyro);
 
   _model.setDebug(DEBUG_GYRO_SAMPLE, 3, lrintf(degrees(_model.state.gyro[_model.config.debugAxis])));
 
@@ -151,7 +135,7 @@ int FAST_CODE_ATTR GyroSensor::filter()
   {
     for (size_t p = 0; p < (size_t)_model.config.dynamicFilter.width; p++)
     {
-      _model.state.gyro = Utils::applyFilterTimed(_model.state.gyroDynNotchFilter[p], _model.state.gyro, filterDt);
+      _model.state.gyro = Utils::applyFilter(_model.state.gyroDynNotchFilter[p], _model.state.gyro);
     }
   }
 
@@ -162,12 +146,9 @@ int FAST_CODE_ATTR GyroSensor::filter()
 
   if (_model.accelActive())
   {
-    _model.state.gyroImu = Utils::applyFilterTimed(_model.state.gyroImuFilter, _model.state.gyro, filterDt);
+    _model.state.gyroImu = Utils::applyFilter(_model.state.gyroImuFilter, _model.state.gyro);
   }
 
-  _model.sensorHealth.filteredGyroUs.store(sampleUs);
-  _model.sensorHealth.filteredGyroSequence.store(_filteredSequence);
-  _model.controlTiming.freshGyro(micros(), _filteredSequence);
   return 1;
 }
 

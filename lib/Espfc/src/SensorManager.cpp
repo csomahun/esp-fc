@@ -6,11 +6,6 @@ SensorManager::SensorManager(Model& model): _model(model), _gyro(model), _accel(
 
 int SensorManager::begin()
 {
-  _model.sensorHealth.monitoring=true;
-  _model.sensorHealth.gyro.enabled=_model.gyroActive();
-  _model.sensorHealth.accel.enabled=_model.accelActive();
-  _model.sensorHealth.baro.enabled=_model.baroActive();
-  _model.sensorHealth.mag.enabled=_model.magActive();
   _gyro.begin();
   _accel.begin();
   _mag.begin();
@@ -23,9 +18,9 @@ int SensorManager::begin()
 
 int FAST_CODE_ATTR SensorManager::read()
 {
-  const bool fresh = _gyro.read() > 0;
+  _gyro.read();
 
-  if(_model.state.loopTimer.syncTo(_model.state.gyroTimer) && fresh)
+  if(_model.state.loopTimer.syncTo(_model.state.gyroTimer))
   {
     _model.state.appQueue.send(Event(EVENT_GYRO_READ));
   }
@@ -49,11 +44,6 @@ int FAST_CODE_ATTR SensorManager::read()
 int FAST_CODE_ATTR SensorManager::preLoop()
 {
   _gyro.filter();
-  const uint32_t seq=_model.sensorHealth.filteredGyroSequence.load();
-  if(seq&&seq!=_flowGyroSequence){_flowGyroSequence=seq;Diagnostic::FlowGyroPoint p;
-    p.us=_model.sensorHealth.filteredGyroUs.load();p.roll=_model.state.gyro.x;p.pitch=_model.state.gyro.y;
-    p.valid=_model.sensorHealth.gyroFresh(micros());_model.flowGyroQueue.push(p);}
-
   if(_model.state.gyroBiasSamples == 0)
   {
     _model.state.gyroBiasSamples = -1;
@@ -93,7 +83,7 @@ void SensorManager::publishMotionImu()
   sample.euler = _model.state.angle;
   sample.gyro = _model.state.gyro;
   // Other experimental fusion modes do not all maintain angleQ.
-  sample.valid = sample.valid && _model.sensorHealth.gyroFresh(micros()) && _model.sensorHealth.accelFresh(micros()) && (_model.config.fusion.mode == FUSION_MAHONY ||
+  sample.valid = sample.valid && (_model.config.fusion.mode == FUSION_MAHONY ||
                                   _model.config.fusion.mode == FUSION_MADGWICK);
   _model.motionImuMailbox.publish(sample);
 }

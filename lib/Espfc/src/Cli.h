@@ -1,6 +1,3 @@
-#ifdef ESPFC_BUILD_ID_AVAILABLE
-#include "ESPFCBuildIdentity.h"
-#endif
 #ifndef _ESPFC_CLI_H_
 #define _ESPFC_CLI_H_
 
@@ -15,7 +12,6 @@
 #include "FlowRotationCapture.h"
 #include "HeightCapture.h"
 #include "HeightDiagnostics.h"
-#include "HeightNativeReplay.h"
 #include "Utils/BufferedTx.h"
 #if defined(ESP32) && !defined(UNIT_TEST)
 #include <driver/uart.h>
@@ -395,7 +391,7 @@ class Cli
                                                   PSTR("ACRO_TRAINER"), PSTR("RC_SMOOTHING"), PSTR("RX_SIGNAL_LOSS"), PSTR("RC_SMOOTHING_RATE"), PSTR("ANTI_GRAVITY"), PSTR("DYN_LPF"), PSTR("RX_SPEKTRUM_SPI"), 
                                                   PSTR("DSHOT_RPM_TELEMETRY"), PSTR("RPM_FILTER"), PSTR("D_MIN"), PSTR("AC_CORRECTION"), PSTR("AC_ERROR"), PSTR("DUAL_GYRO_SCALED"), PSTR("DSHOT_RPM_ERRORS"), 
                                                   PSTR("CRSF_LINK_STATISTICS_UPLINK"), PSTR("CRSF_LINK_STATISTICS_PWR"), PSTR("CRSF_LINK_STATISTICS_DOWN"), PSTR("BARO"), PSTR("GPS_RESCUE_THROTTLE_PID"), 
-                                                  PSTR("DYN_IDLE"), PSTR("FF_LIMIT"), PSTR("FF_INTERPOLATED"), PSTR("BLACKBOX_OUTPUT"), PSTR("GYRO_SAMPLE"), PSTR("RX_TIMING"), PSTR("FLOW_PITCH"), PSTR("FLOW_LATERAL"), PSTR("FLOW_PI"), PSTR("FLOW_HEIGHT"), PSTR("FLOW_ROTATION"), PSTR("HEIGHT_ESTIMATOR"), PSTR("I2C_HEALTH"), PSTR("FLOW_TIMING"), PSTR("PITCH_AUTHORITY"), PSTR("FLOW_ROLL"), PSTR("CONTROL_TIMING"), NULL };
+                                                  PSTR("DYN_IDLE"), PSTR("FF_LIMIT"), PSTR("FF_INTERPOLATED"), PSTR("BLACKBOX_OUTPUT"), PSTR("GYRO_SAMPLE"), PSTR("RX_TIMING"), PSTR("FLOW_PITCH"), PSTR("FLOW_LATERAL"), PSTR("FLOW_PI"), PSTR("FLOW_HEIGHT"), PSTR("FLOW_ROTATION"), PSTR("HEIGHT_ESTIMATOR"), PSTR("MOTOR_ALLOCATION"), NULL };
       static const char* filterTypeChoices[] = { PSTR("PT1"), PSTR("BIQUAD"), PSTR("PT2"), PSTR("PT3"), PSTR("NOTCH"), PSTR("NOTCH_DF1"), PSTR("BPF"), PSTR("FO"), PSTR("FIR2"), PSTR("MEDIAN3"), PSTR("NONE"), NULL };
       static const char* alignChoices[]      = { PSTR("DEFAULT"), PSTR("CW0"), PSTR("CW90"), PSTR("CW180"), PSTR("CW270"), PSTR("CW0_FLIP"), PSTR("CW90_FLIP"), PSTR("CW180_FLIP"), PSTR("CW270_FLIP"), PSTR("CUSTOM"), NULL };
       static const char* mixerTypeChoices[]  = { PSTR("NONE"), PSTR("TRI"), PSTR("QUADP"), PSTR("QUADX"), PSTR("BI"),
@@ -494,9 +490,6 @@ class Cli
         Param(PSTR("height_baro_timeout_ms"), &_model.flowHoldConfig.heightSettings.lossMs),
         Param(PSTR("flow_scale_x"), &_model.flowHoldConfig.velocity.scaleX),
         Param(PSTR("flow_scale_y"), &_model.flowHoldConfig.velocity.scaleY),
-        Param(PSTR("flow_vel_yaw_max_dps"), &_model.flowHoldConfig.yawMaxRateDps),
-        Param(PSTR("flow_zero_max_stddev"), &_model.flowHoldConfig.zeroMaxStddev),
-        Param(PSTR("flow_height_fallback_m"), &_model.flowHoldConfig.heightFallback),
         Param(PSTR("flow_min_height"), &_model.flowHoldConfig.velocity.minHeight),
         Param(PSTR("flow_vel_correction_gain"), &_model.motion.config.correctionGain),
         Param(PSTR("flow_height_override_m"), &_model.flowHoldConfig.velocity.heightOverride),
@@ -575,6 +568,7 @@ class Cli
         Param(PSTR("input_yaw_limit"), &c.input.rateLimit[2]),
 
         Param(PSTR("input_deadband"), &c.input.deadband),
+        Param(PSTR("input_yaw_deadband"), &c.inputYawDeadband),
 
         Param(PSTR("input_min"), &c.input.minRc),
         Param(PSTR("input_mid"), &c.input.midRc),
@@ -684,6 +678,7 @@ class Cli
         Param(PSTR("pid_tpa_scale"), &c.tpaScale),
         Param(PSTR("pid_tpa_breakpoint"), &c.tpaBreakpoint),
 
+        Param(PSTR("mixer_attitude_priority"), &c.mixerAttitudePriority),
         Param(PSTR("mixer_sync"), &c.mixerSync),
         Param(PSTR("mixer_type"), &c.mixerType, mixerTypeChoices),
         Param(PSTR("mixer_yaw_reverse"), &c.yawReverse),
@@ -875,7 +870,6 @@ class Cli
 
     void updateMotionCalibration()
     {
-      if(_heightNativeReplay.busy()) return;
       if((_rotCapture.busy() || (_heightCapture.busy() || _heightDiagnostics.busy()) || _captureTx.size()) || _flowCapture.busy()) return; // No unsolicited output during capture/dump.
       if(_motionStream.pending()) return; // Keep completion text between CSV rows.
       auto& m = _model.motion;
@@ -962,23 +956,12 @@ class Cli
     // Called only for the selected output port, after sensors/flow scheduling.
     // Return true while transmitting a row; defer CLI RX for row integrity,
     // without waiting or affecting visits to other ports (including flow RX).
-    void recordHeightContext(uint32_t now) {_heightNativeReplay.context(now,_model.isActive(MODE_ARMED),_model.heightEstimator);}
-    void recordHeightImu(const Diagnostic::ImuSample& p,uint32_t now) {_heightNativeReplay.imu(p,now);}
-    void recordHeightPressure(const Diagnostic::HeightPressureSample& p,uint32_t now) {_heightNativeReplay.pressure(p,now);}
-    void recordHeightTick(uint32_t now) {_heightNativeReplay.tick(now);}
-    void verifyHeightReplay(uint32_t now) {_heightNativeReplay.verify(now,_model.heightEstimator);}
-    void serviceHeightReplay(uint32_t now) {
-      if(!_active)_heightNativeReplay.stop();
-      _heightNativeReplay.serviceTime(now,_model.isActive(MODE_ARMED),_model.heightEstimator);
-      if(_heightNativePort)_heightNativeReplay.pump(*_heightNativePort);
-      if(!_heightNativeReplay.busy())_heightNativePort=nullptr;
-    }
     void observeHeightPressure(const Diagnostic::HeightPressureSample& p,uint32_t now) {_heightDiagnostics.pressure(p,_model.heightEstimator,now,_model.isActive(MODE_ARMED));}
     void observeHeightImu(const Diagnostic::ImuSample& p,uint32_t now) {_heightDiagnostics.imu(p,_model.heightEstimator,now,_model.isActive(MODE_ARMED));}
     void updateFlowCapture(uint32_t nowUs)
     {
       if(!_active&&_heightDiagnostics.busy()){_heightDiagnostics.cancel();_heightDiagnosticsPort=nullptr;}
-      _heightDiagnostics.tick(nowUs,_model.isActive(MODE_ARMED),&_model.heightEstimator);
+      _heightDiagnostics.tick(nowUs,_model.isActive(MODE_ARMED));
       if(!_active && (_heightCapture.busy() || _heightDiagnostics.busy())){_heightCapture.cancel();_heightCapturePort=nullptr;}
       _heightCapture.tick(nowUs,_model.isActive(MODE_ARMED),_model.heightEstimator.state);
       if(!_active && (_rotCapture.busy() || (_heightCapture.busy() || _heightDiagnostics.busy()) || _captureTx.size())) {_rotCapture.cancel();_rotCapturePort=nullptr;}
@@ -1084,9 +1067,6 @@ class Cli
 
     bool process(const char c, CliCmd& cmd, Stream& stream)
     {
-      // Keep ASCII and configuration mutations out of the binary transaction.
-      // CTRL-C cancels with a binary footer; no CLI echo while draining.
-      if(_heightNativeReplay.busy()) {if(c==3)_heightNativeReplay.stop();return true;}
       // configurator handshake
       if(!_active && c == '#')
       {
@@ -1168,10 +1148,9 @@ class Cli
       if(strcmp_P(cmd.args[0], PSTR("help")) == 0)
       {
         static const char * helps[] = {
-          PSTR("available commands:"), PSTR(" i2c_health"),
+          PSTR("available commands:"),
           PSTR(" help"), PSTR(" dump"), PSTR(" get param"), PSTR(" set param value ..."), PSTR(" cal [gyro]"),
           PSTR(" defaults"), PSTR(" save"), PSTR(" reboot"), PSTR(" scaler"), PSTR(" mixer"),
-          PSTR(" build_info; control_timing_status; flow_roll_debug; flow_control_status; flow_timing_status; pitch_authority"),
           PSTR(" stats"), PSTR(" status"), PSTR(" devinfo"), PSTR(" version"), PSTR(" logs"),
           PSTR(" baro_debug (one diagnostic snapshot)"),
           PSTR(" flow_debug (one diagnostic snapshot)"),
@@ -1182,11 +1161,9 @@ class Cli
           PSTR(" flow_estimator_reset (reset diagnostic velocities)"),
           PSTR(" flow_estimator_debug (one motion snapshot)"),
           PSTR(" ir_debug; ir_status; ir_reset; ir_stream <seconds:1..3600>|status|off (hardware UART)"),
-          PSTR(" height_flow_filter_tau <seconds>; height_stationary_damping_tau <seconds>; height_stationary_position_tau <seconds>"),
           PSTR(" height_status; height_calibration_status; height_counters; height_compare; height_estimator_reset; height_reset_all"),
           PSTR(" height_baro_characterize <5..30>; height_accel_characterize <5..30>; height_observer_capture <1..10>; height_soak <1..60>; height_diagnostic_status; height_diagnostic_cancel"),
           PSTR(" height_analyze <relative_m>; height_step_analyze <low_m> <high_m>"),
-          PSTR(" height_native_capture <1..60> (binary host recorder; CTRL-C cancels)"),
           PSTR(" height_debug; flow_height_debug; height_calibrate_ground; height_capture <1..10>; height_capture_status; height_capture_cancel"),
           PSTR(" flow_translation_capture <1..10>; flow_translation_capture_status; flow_translation_capture_cancel; flow_translation_analyze X|Y <signed_m>; flow_velocity_preview"),
           PSTR(" flow_velocity_debug; flow_velocity_status; flow_log_status; flow_rot_capture <1..10>; flow_rot_capture_status; flow_rot_capture_cancel"),
@@ -1216,92 +1193,10 @@ class Cli
         s.println(F("Standard Blackbox: time, RC/throttle, desired rates, gyro, PID P/I/D/F, motors. Configure/save/reboot before logging."));
       }
       else if(strcmp_P(cmd.args[0], PSTR("flow_velocity_debug"))==0 || strcmp_P(cmd.args[0], PSTR("flow_velocity_status"))==0) {
-        char row[2000];_model.motion.controlVelocity.format(row,sizeof(row));s.print(row);
-        const auto preview=_model.motion.selectedControlHeight(micros(),true);
-        std::snprintf(row,sizeof(row),"armed_height_preview_valid=%d armed_height_preview_source=%u armed_height_preview_m=%.7g preview_only=1\n",int(preview.valid),unsigned(preview.source),double(preview.meters));s.print(row);
+        char row[1600];_model.motion.controlVelocity.format(row,sizeof(row));s.print(row);
         s.print(F("snapshot_age_ms="));s.println(uint32_t(micros()-_model.motion.controlVelocity.timestampUs)/1000u);
         const auto& t=_model.flowHoldTelemetry;
-        std::snprintf(row,sizeof(row),"new_velocity_sample_valid=%d cached_velocity_valid=%d cached_velocity_age_ms=%lu velocity_valid_for_control=%d correction_held_from_last_valid_sample=%d cached_velocity_lateral=%.7g cached_velocity_longitudinal=%.7g\n",int(t.newVelocitySampleValid),int(t.cachedVelocityValid),(unsigned long)t.cachedVelocityAgeMs,int(t.velocityValidForControl),int(t.correctionHeld),double(t.cachedLateral),double(t.cachedLongitudinal));s.print(row);
         std::snprintf(row,sizeof(row),"mode=%s target_lateral=0 target_longitudinal=0 P_lateral_deg=%.7g I_lateral_deg=%.7g P_longitudinal_deg=%.7g I_longitudinal_deg=%.7g roll_correction_deg=%.7g pitch_correction_deg=%.7g roll_active=%d pitch_active=%d preview_P_roll_deg=%.7g preview_P_pitch_deg=%.7g\n",t.controlMode?"VELOCITY_PI":"DIRECT",double(t.velocityPX),double(t.velocityIX),double(t.velocityPY),double(t.velocityIY),double(t.correction),double(t.pitchCorrection),int(t.active),int(t.pitchActive),double(t.previewRoll),double(t.previewPitch));s.print(row);
-      }
-      else if(!strcmp(cmd.args[0],"control_timing_status")) {
-        Diagnostic::ControlTiming d;
-        if(!_model.controlTimingMailbox.read(d)){s.println(F("CONTROL_TIMING snapshot busy; retry"));return;}
-        char row[600];
-        std::snprintf(row,sizeof(row),"timestamp_us=%lu snapshot_age_us=%lu gyro_fresh_this_cycle=%d gyro_reused_this_cycle=%d pid_executed_this_cycle=%d\n",(unsigned long)d.timestamp,(unsigned long)(micros()-d.timestamp),int(d.fresh),int(d.reused),int(d.pidExecuted));s.print(row);
-        std::snprintf(row,sizeof(row),"total_control_cycles=%llu total_fresh_gyro_samples=%llu total_cycles_without_fresh_gyro=%llu maximum_consecutive_cycles_without_fresh_gyro=%lu total_pid_updates=%llu total_pid_updates_without_fresh_gyro=%llu\n",(unsigned long long)d.cycles,(unsigned long long)d.freshSamples,(unsigned long long)d.withoutFresh,(unsigned long)d.maxConsecutive,(unsigned long long)d.pidUpdates,(unsigned long long)d.pidReused);s.print(row);
-        const Diagnostic::TimingInterval* intervals[]={&d.loop,&d.gyro,&d.pid,&d.motor};
-        const char* names[]={"loop","fresh_gyro","pid","motor_update"};
-        for(unsigned i=0;i<4;++i){const auto& v=*intervals[i];
-          std::snprintf(row,sizeof(row),"%s_dt_us=%lu min_us=%lu max_us=%lu average_us=%.3f intervals=%llu last_event_us=%lu\n",names[i],(unsigned long)v.dt,(unsigned long)(v.count?v.minimum:0),(unsigned long)v.maximum,v.average(),(unsigned long long)v.count,(unsigned long)v.last);s.print(row);}
-        std::snprintf(row,sizeof(row),"pid_dt_source=GYRO_SAMPLE_ELAPSED_NOMINAL_FIRST_OR_INVALID last_executed_pid_internal_dt_us=%.3f motor_update_kind=SOFTWARE_APPLY_NOT_ELECTRICAL_PULSE\n",double(d.configuredPidDt)*1000000.0);s.print(row);
-      }
-      else if(!strcmp(cmd.args[0],"flow_roll_debug")) {
-        Blackbox::FlowRollDiag d;
-        if(!_model.flowRollDiagMailbox.read(d)){s.println(F("FLOW_ROLL snapshot unavailable"));return;}
-        char row[1100];
-        std::snprintf(row,sizeof(row),"timestamp_us=%lu lateral_velocity_mps=%.7g flow_roll_correction_deg=%.7g base_desired_roll_deg=%.7g final_desired_roll_deg=%.7g measured_roll_deg=%.7g desired_roll_rate_dps=%.7g gyro_roll_rate_dps=%.7g velocity_valid=%d cached_velocity_valid=%d cached_velocity_age_ms=%lu correction_active=%d correction_held=%d rejection_reason=%s angle_active=%d airmode_selected=%d flow_hold_enable=%d control_mode=%s\n",(unsigned long)d.timestampUs,double(d.lateral),double(d.correction),double(d.base),double(d.final),double(d.measured),double(d.desiredRate),double(d.gyroRate),int(bool(d.flags&4)),int(bool(d.flags&8)),(unsigned long)d.cacheAgeMs,int(bool(d.flags&16)),int(bool(d.flags&128)),flowRejectName(d.rejection),int(bool(d.flags&32)),int(bool(d.flags&64)),int(bool(d.flags&1)),d.flags&2?"VELOCITY_PI":"DIRECT");s.print(row);
-      }
-      else if(!strcmp(cmd.args[0],"flow_control_status")) {
-        s.print(F("angle_active="));s.println(int(_model.isActive(MODE_ANGLE)));
-        s.print(F("airmode_selected="));s.println(int(_model.isSwitchActive(MODE_AIRMODE)));
-        s.print(F("mode_requirement="));s.println(_model.isActive(MODE_ANGLE)?F("ANGLE_OK"):F("ANGLE_REQUIRED: AIRMODE alone does not enable FLOW HOLD"));
-        s.print(F("pitch_inactive_reason="));s.println(_model.flowHoldTelemetry.pitchReason);
-        s.print(F("level_p="));s.println(_model.config.pid[FC_PID_LEVEL].P);
-        s.print(F("level_gain_per_s="));s.println(_model.state.outerPid[AXIS_PITCH].Kp);
-        s.print(F("pitch_rate_for_10deg_error_dps="));s.println(_model.state.outerPid[AXIS_PITCH].Kp*10.f);
-      }
-      else if(!strcmp(cmd.args[0],"build_info")) {
-        printVersion(s);s.println();s.print(F("compiled=" __DATE__ " " __TIME__));s.println();
-        s.print(F("config_schema="));s.println(CONFIG_STORAGE_VERSION);
-        s.println(F("feature_build=flow-reliability-interval-v1"));
-#ifdef ESPFC_BUILD_ID_AVAILABLE
-        s.println(F("git=" ESPFC_BUILD_GIT));s.println(F("source_id=" ESPFC_BUILD_SOURCE_ID));
-#endif
-      }
-      else if(!strcmp(cmd.args[0],"flow_timing_status")) {
-        const auto& m=_model.motion;const auto& v=m.lastRejectedVelocity;char row[1200];
-        s.print(F("current_rejection="));s.println(flowRejectName(m.controlVelocity.rejection));
-        s.print(F("yaw_rate_dps="));s.println(Math::toDeg(m.imu.gyro.z));
-        s.print(F("flow_vel_yaw_max_dps="));s.println(m.yawMaxRateDps);
-        s.print(F("attitude_guard="));s.println(flowRejectName(m.attitudeRejection()));
-        std::snprintf(row,sizeof(row),"velocity_frames_received=%lu velocity_frames_accepted=%lu velocity_frames_rejected=%lu gyro_queue_dropped=%lu\nlast_rejection_reason=%s flow_dt_s=%.7g gyro_dt_s=%.7g interval_mismatch_s=%.7g flow_timestamp_us=%lu gyro_window_start_us=%lu gyro_window_end_us=%lu gyro_age_us=%lu flow_age_ms=%lu\n",(unsigned long)m.velocityFramesReceived,(unsigned long)m.velocityFramesAccepted,(unsigned long)m.velocityFramesRejected,(unsigned long)_model.flowGyroQueue.dropped.load(),flowRejectName(v.rejection),double(v.dt),double(v.gyroDt),double(v.gyroDt-v.dt),(unsigned long)v.timestampUs,(unsigned long)v.gyroWindowStart,(unsigned long)v.gyroWindowEnd,(unsigned long)v.gyroAgeUs,(unsigned long)v.flowAgeMs);s.print(row);
-        for(unsigned i=1;i<unsigned(FlowReject::COUNT);++i){s.print(flowRejectName(FlowReject(i)));s.print('=');s.println((unsigned long)m.velocityRejections[i]);}
-      }
-      else if(!strcmp(cmd.args[0],"pitch_authority")) {
-        const auto& a=_model.mixerAuthority;const auto& t=_model.flowHoldTelemetry;char row[1400];
-        std::snprintf(row,sizeof(row),"pilot_pitch_deg=%.7g flow_pitch_deg=%.7g desired_pitch_deg=%.7g measured_pitch_deg=%.7g angle_error_deg=%.7g desired_rate_deg_s=%.7g gyro_pitch_deg_s=%.7g rate_error_deg_s=%.7g pitch_P=%.7g pitch_I=%.7g pitch_D=%.7g pitch_pid_output=%.7g mixer_pitch_requested=%.7g mixer_pitch_applied=%.7g mixer_roll=%.7g mixer_yaw=%.7g collective_requested=%.7g collective_applied=%.7g shift=%.7g scale=%.7g high_saturation=%d low_saturation=%d M1=%d M2=%d M3=%d M4=%d\n",double(t.basePitch),double(t.pitchCorrection),double(Math::toDeg(_model.state.desiredAngle.y)),double(Math::toDeg(_model.state.angle.y)),double(Math::toDeg(_model.state.desiredAngle.y-_model.state.angle.y)),double(Math::toDeg(_model.state.desiredRate[AXIS_PITCH])),double(Math::toDeg(_model.state.gyro.y)),double(Math::toDeg(_model.state.desiredRate[AXIS_PITCH]-_model.state.gyro.y)),double(_model.state.innerPid[AXIS_PITCH].pTerm),double(_model.state.innerPid[AXIS_PITCH].iTerm),double(_model.state.innerPid[AXIS_PITCH].dTerm),double(_model.state.output[AXIS_PITCH]),double(a.requestedPitch),double(a.appliedPitch),double(a.requestedRoll),double(a.requestedYaw),double(a.requestedThrust),double(a.appliedThrust),double(a.shift),double(a.scale),int(a.high),int(a.low),int(_model.state.outputUs[0]),int(_model.state.outputUs[1]),int(_model.state.outputUs[2]),int(_model.state.outputUs[3]));s.print(row);
-      }
-      else if(!strcmp(cmd.args[0],"i2c_health")) {
-        const uint32_t now=micros();const auto& h=_model.sensorHealth;const auto* b=h.bus;
-        auto value=[&s](const char* name,uint32_t v){s.print(name);s.print('=');s.println(static_cast<unsigned long>(v));};
-        value("bus_healthy",b&&b->healthy.load());
-        auto address=[&](const char* name,const Device::BusAwareDevice* d){if(d){s.print(name);s.print(F("_bus_address="));s.println(unsigned(d->getAddress()));}};
-        address("gyro",_model.state.gyroDev);address("accel",_model.state.accelDev);address("mag",_model.state.magDev);address("baro",_model.state.baroDev);
-        auto sensor=[&](const char* name,const SensorFreshness& f,uint32_t timeout){
-          s.print(name);s.print(F("_age_us="));if(!f.samples.load())s.println(F("N/A"));else s.println(static_cast<unsigned long>(f.age(now)));
-          s.print(name);s.print(F("_age_ms="));if(!f.samples.load())s.println(F("N/A"));else s.println(static_cast<unsigned long>(f.age(now)/1000));
-          s.print(name);s.print(F("_last_success_us="));s.println(static_cast<unsigned long>(f.lastUs.load()));
-          s.print(name);s.print(F("_fresh="));s.println(int(f.fresh(now,timeout)));
-          s.print(name);s.print(F("_failures_consecutive="));s.println(static_cast<unsigned long>(f.consecutive.load()));
-          s.print(name);s.print(F("_failures_total="));s.println(static_cast<unsigned long>(f.failures.load()));
-          s.print(name);s.print(F("_last_sample_failure_us="));s.println((unsigned long)f.lastFailureUs.load());
-          s.print(name);s.print(F("_not_ready="));s.println(static_cast<unsigned long>(f.notReady.load()));
-        };
-        sensor("gyro",h.gyro,SensorHealth::GYRO_US);sensor("accel",h.accel,SensorHealth::ACCEL_US);sensor("baro",h.baro,SensorHealth::BARO_US);sensor("mag",h.mag,SensorHealth::MAG_US);
-        value("total_i2c_failures",b?b->failures.load():0);value("recovery_attempts",b?b->attempts.load():0);value("recovery_successes",b?b->recovered.load():0);value("recovery_failures",b?b->recoveryFailed.load():0);
-        if(b)for(const auto& d:b->devices){if(d.address==255)continue;s.print(F("device_address="));s.println((unsigned long)d.address.load());value("last_success_us",d.lastSuccessUs);value("last_failure_us",d.lastFailureUs);value("consecutive_failures",d.consecutive);value("total_failures",d.failures);value("last_failure_type",d.lastError);value("last_failure_register",d.lastRegister);value("last_failure_operation_1read_2write",d.lastOperation);value("last_failure_stage_1pointer_2request_3drain",d.lastStage);value("last_failure_duration_us",d.lastDurationUs);value("transaction_timeouts",d.timeouts);}
-        value("last_error",b?b->lastError.load():0);value("last_error_address",b?b->lastAddress.load():0);value("last_error_register",b?b->lastRegister.load():0);
-        value("gyro_stale_failsafe",h.gyroFailsafe.load());value("accel_stale_failsafe",h.accelFailsafe.load());value("gyro_stale_trips",h.gyroTrips.load());value("accel_stale_trips",h.accelTrips.load());
-        s.println(F("error: 0=NONE 1=TX_BUFFER 2=ADDRESS_NACK 3=DATA_NACK 4=BUS_BUSY 5=CLOCK_TIMEOUT 6=SHORT_READ 7=IDENTITY_MISMATCH"));
-        for(uint32_t i=h.eventCount>16?h.eventCount-16:0;i<h.eventCount;++i){const auto& e=h.events[i%16];s.print(SensorHealth::eventName(e.type));s.print(F(" timestamp_us="));s.print(static_cast<unsigned long>(e.us));s.print(e.type==3?F(" attempt="):(e.type==4||e.type==5)?F(" error="):F(" age_us="));s.println(static_cast<unsigned long>(e.value));}
-      }
-      else if(!strcmp(cmd.args[0],"height_native_capture")) {
-        uint32_t seconds=0;
-        if(!Diagnostic::MotionStream::parseDuration(cmd.args[1],seconds)||seconds>60){s.println(F("Usage: height_native_capture <1..60>; dedicated binary host recorder required"));return;}
-        if(!_active||_heightDiagnostics.busy()||_heightCapture.busy()||_rotCapture.busy()||_flowCapture.busy()||_captureTx.size()||_motionStream.busy()||_irStream.busy()){s.println(F("Capture/stream busy"));return;}
-        if(!_heightNativeReplay.start(seconds,micros(),_model.isActive(MODE_ARMED),_model.heightEstimator)){s.println(F("Native capture requires disarmed valid height and baseline"));return;}
-        _heightNativePort=&s;s.println(F("HEIGHT NATIVE binary follows; CTRL-C cancels; no other CLI commands until footer"));
       }
       else if(!strcmp(cmd.args[0],"height_baro_characterize")||!strcmp(cmd.args[0],"height_accel_characterize")||!strcmp(cmd.args[0],"height_observer_capture")||!strcmp(cmd.args[0],"height_soak")) {
         uint32_t seconds=0;if(!Diagnostic::MotionStream::parseDuration(cmd.args[1],seconds)){s.println(F("Whole seconds required"));return;}
@@ -1312,18 +1207,11 @@ class Cli
       }
       else if(!strcmp(cmd.args[0],"height_diagnostic_cancel")){if(_heightDiagnosticsPort){_heightDiagnostics.cancel();_heightDiagnosticsPort=nullptr;_captureTx.reset();}s.println(F("Height diagnostic cancelled"));}
       else if(!strcmp(cmd.args[0],"height_diagnostic_status")){s.print(F("phase="));s.print(int(_heightDiagnostics.phase));s.print(F(" samples="));s.print(_heightDiagnostics.count);s.print(F(" dropped="));s.println(_heightDiagnostics.dropped);}
-      else if(!strcmp(cmd.args[0],"height_flow_filter_tau")||!strcmp(cmd.args[0],"height_stationary_damping_tau")||!strcmp(cmd.args[0],"height_stationary_position_tau")) {
-        if(_heightDiagnostics.busy()||_heightCapture.busy()||_rotCapture.busy()||_flowCapture.busy()){s.println(F("Capture busy"));return;}
-        auto& e=_model.heightEstimator;float value=0;const bool position=!strcmp(cmd.args[0],"height_stationary_position_tau");
-        if(_model.isActive(MODE_ARMED)||!Diagnostic::parseMotionNumber(cmd.args[1],value)||value<(position?.5f:.05f)||value>(position?10.f:2.f)){s.println(F("Disarmed only; tau seconds: 0.05..2, position 0.5..10"));return;}
-        if(!strcmp(cmd.args[0],"height_flow_filter_tau"))e.flowFilterTau=value;else if(position)e.stationaryPositionTau=value;else e.stationaryVelocityTau=value;
-        s.println(F("Runtime diagnostic tau updated; not saved; real-capture validation pending"));
-      }
       else if(!strcmp(cmd.args[0],"height_status")||!strcmp(cmd.args[0],"height_compare")||!strcmp(cmd.args[0],"height_calibration_status")||!strcmp(cmd.args[0],"height_counters")) {
-        const auto& e=_model.heightEstimator;const auto& h=e.state;const auto& c=e.counters;char row[2400];
+        const auto& e=_model.heightEstimator;const auto& h=e.state;const auto& c=e.counters;char row[1600];
         if(!strcmp(cmd.args[0],"height_calibration_status")) {
           const auto& g=e.ground.status;
-          g.format(row,sizeof(row),h.baseline,h.stationary,h.gyroStationary,h.accelStationary);
+          std::snprintf(row,sizeof(row),"state=%s baseline_valid=%d elapsed_time_s=%.7g samples=%lu pressure_mean=%.9g pressure_stddev=%.9g pressure_MAD=%.9g naive_standard_error=%.9g block_standard_error=%.9g current_0.5s_window_mean=%.9g previous_0.5s_window_mean=%.9g half_second_difference=%.9g current_1s_window_mean=%.9g previous_1s_window_mean=%.9g one_second_difference=%.9g first_second_half_difference=%.9g imu_stationary=%d gyro_stationary=%d accel_stationary=%d candidate_baseline_pressure=%.9g enough_samples=%d pressure_noise_ok=%d window_drift_ok=%d imu_stationary_ok=%d rejection_reason=%s last_rejection=%s\n",h.baseline?"ACCEPTED":g.reason,int(h.baseline),g.elapsedUs*1e-6,(unsigned long)g.samples,double(g.mean),double(g.sd),double(g.mad),double(g.naiveSE),double(g.blockSE),double(g.halfCurrent),double(g.halfPrevious),double(g.halfCurrent-g.halfPrevious),double(g.secondCurrent),double(g.secondPrevious),double(g.secondCurrent-g.secondPrevious),double(g.halvesDifference),int(h.stationary),int(h.gyroStationary),int(h.accelStationary),double(g.candidate),int(g.enough),int(g.noiseOK),int(g.driftOK),int(g.imuOK),g.reason,g.lastRejection);
         } else if(!strcmp(cmd.args[0],"height_counters")) {
           std::snprintf(row,sizeof(row),"baseline_acquired_count=%lu estimator_initialized_count=%lu fused_to_baro_fallback_count=%lu baro_fallback_to_fused_count=%lu height_invalid_count=%lu observer_recovery_count=%lu observer_divergence_count=%lu baro_outlier_count=%lu height_observer_math_error_count=%lu velocity_observer_math_error_count=%lu\n",(unsigned long)c.baselineAcquired,(unsigned long)c.initialized,(unsigned long)c.toFallback,(unsigned long)c.toFused,(unsigned long)c.invalid,(unsigned long)c.recovery,(unsigned long)c.divergence,(unsigned long)h.outliers,(unsigned long)c.heightMath,(unsigned long)c.velocityMath);
         } else if(!strcmp(cmd.args[0],"height_compare")) {
@@ -1331,8 +1219,6 @@ class Cli
         } else {
           std::snprintf(row,sizeof(row),"baseline=%s baro=%s age_ms=%lu accel=%s fusion=%s source=%s reason=%s\nrelative_height=%.7gm camera_height=%.7gm vertical_velocity=%.7gm/s\nbaro_filtered=%.7gm innovation=%.7gm accel_bias=%.7gm/s2 accel_after_bias=%.7gm/s2 stationary=%d\nairborne=%d flow_height_used=%.7gm\n",h.baseline?"VALID":"INVALID",h.baroValid?"VALID":"INVALID",(unsigned long)(uint32_t(micros()-h.baroUs)/1000),h.imuValid?"VALID":"INVALID",h.fusionValid?"VALID":"INVALID",h.source==2?"FUSED_BARO_IMU":h.source==3?"FILTERED_BARO_FALLBACK":"INVALID",h.reason,double(h.height),double(h.height+e.config.cameraOffset),double(h.velocity),double(h.filtered),double(h.filtered-h.height),double(h.accelBias),double(h.accelAfter),int(h.stationaryConfirmed),int(_model.flowHoldTelemetry.airborne),double(_model.motion.controlVelocity.height));
         }s.print(row);
-        e.formatGroundStatus(row,sizeof(row));s.print(row);
-        std::snprintf(row,sizeof(row),"raw_fused_height=%.9g flow_median_height=%.9g flow_filtered_relative_height=%.9g flow_camera_height=%.9g ground_confirmed=%d flow_filter_tau_s=%.4g stationary_velocity_tau_s=%.4g stationary_position_tau_s=%.4g\n",double(h.height),double(h.flowMedian),double(h.flowFiltered),double(h.flowFiltered+e.config.cameraOffset),int(h.groundConfirmed),double(e.flowFilterTau),double(e.stationaryVelocityTau),double(e.stationaryPositionTau));s.print(row);
       }
       else if(!strcmp(cmd.args[0],"height_estimator_reset")||!strcmp(cmd.args[0],"height_reset_all")) {
         if(_heightDiagnostics.busy()||_heightCapture.busy()||_rotCapture.busy()||_flowCapture.busy()){s.println(F("Capture busy"));return;}
@@ -1347,7 +1233,7 @@ class Cli
       }
       else if(!strcmp(cmd.args[0],"height_calibrate_ground")) {
         if((_heightCapture.busy() || _heightDiagnostics.busy())||_rotCapture.busy()||_flowCapture.busy()){s.println(F("Capture busy"));return;}
-        s.println(_model.heightEstimator.calibrate(_model.isActive(MODE_ARMED))?F("Ground calibration collecting: remain stationary for >=4 s; sliding window, 20 s retry; use height_calibration_status."):F("Ground calibration rejected: armed"));
+        s.println(_model.heightEstimator.calibrate(_model.isActive(MODE_ARMED))?F("Ground calibration collecting: remain stationary for 4-5 s; use height_calibration_status."):F("Ground calibration rejected: armed"));
       }
       else if(!strcmp(cmd.args[0],"height_debug")||!strcmp(cmd.args[0],"flow_height_debug")) {
         const auto& h=_model.heightEstimator.state;const auto& t=_model.flowHoldTelemetry;
@@ -1355,9 +1241,8 @@ class Cli
         std::snprintf(row,sizeof(row),"HEIGHT timestamp_us=%lu raw_pressure_pa=%.8g temperature_c=%.6g baro_raw_relative_height_m=%.7g baro_median_height_m=%.7g baro_filtered_height_m=%.7g baro_noise_mean_m=%.7g baro_noise_std_m=%.7g baro_innovation_m=%.7g innovation_rms_m=%.7g baro_trust=%.7g baro_valid=%d baro_outlier_count=%lu baro_age_ms=%lu accel_body_x=%.7g accel_body_y=%.7g accel_body_z=%.7g vertical_accel_raw_mps2=%.7g vertical_accel_filtered_mps2=%.7g vertical_accel_bias_mps2=%.7g estimated_height_m=%.7g estimated_vertical_velocity_mps=%.7g height_estimator_valid=%d height_source=%s reason=%s ground_baseline_valid=%d ground_pressure=%.8g ground_baseline_altitude_m=0 samples=%lu mean_pressure=%.8g pressure_stddev=%.7g result=%s airborne_gate_active=%d airborne_gate_reason=%s flow_height_used_m=%.7g flow_hold_active=%d\n",
           (unsigned long)h.timestampUs,double(h.pressure),double(h.temperature),double(h.raw),double(h.median),double(h.filtered),double(h.noiseMean),double(h.noiseStd),double(h.innovation),double(h.innovationRms),double(h.trust),int(h.baroValid),(unsigned long)h.outliers,(unsigned long)(uint32_t(micros()-h.baroUs)/1000),double(h.bodyX),double(h.bodyY),double(h.bodyZ),double(h.accelRaw),double(h.accelFiltered),double(h.accelBias),double(h.height),double(h.velocity),int(h.valid),h.source==2?"FUSED_BARO_IMU":h.source==3?"FILTERED_BARO_FALLBACK":"INVALID",h.reason,int(h.baseline),double(h.groundPressure),(unsigned long)h.groundSamples,double(h.groundMean),double(h.groundStd),h.groundResult,int(t.airborne),t.airborneReason,double(_model.motion.selectedHeight(micros()).meters),int(t.active||t.pitchActive));s.print(row);
         const auto& e=_model.heightEstimator;const auto& tr=e.trace;const auto& fv=_model.motion.controlVelocity;
-        e.formatGroundStatus(row,sizeof(row));s.print(row);
-        std::snprintf(row,sizeof(row),"HEIGHTOBSERVER ground_calibration_state=%s vertical_accel_before_bias_mps2=%.9g vertical_accel_after_bias_mps2=%.9g predicted_height=%.9g predicted_velocity=%.9g innovation=%.9g position_correction=%.9g velocity_correction=%.9g fusion_valid=%d event=%s height_observer_math_error_count=%lu velocity_observer_math_error_count=%lu\nFLOWHEIGHT relative_height_estimate_m=%.9g height_camera_ground_offset_m=%.9g calculated_camera_height_m=%.9g selected_height_source=%s FLOW_height_used_m=%.9g height_age_ms=%lu height_valid=%d airborne_gate_state=%d VELOCITY_PI_height_gate_state=%d equation=FLOW_camera_height=FLOW_filtered_relative_height+ground_offset\n",e.ground.status.reason,double(h.accelRaw),double(h.accelAfter),double(tr.predictedH),double(tr.predictedV),double(tr.innovation),double(tr.correctionH),double(tr.correctionV),int(h.fusionValid),tr.event,(unsigned long)e.counters.heightMath,(unsigned long)e.counters.velocityMath,double(h.height),double(e.config.cameraOffset),double(h.flowFiltered+e.config.cameraOffset),fv.heightSourceName(),double(fv.height),(unsigned long)(uint32_t(micros()-h.baroUs)/1000),int(fv.heightValid),int(t.airborne),int(t.activationAllowed&&fv.heightValid));s.print(row);
-        s.print(F("flow_height_source="));s.println(fv.heightSourceName());
+        std::snprintf(row,sizeof(row),"HEIGHTOBSERVER ground_calibration_state=%s vertical_accel_before_bias_mps2=%.9g vertical_accel_after_bias_mps2=%.9g predicted_height=%.9g predicted_velocity=%.9g innovation=%.9g position_correction=%.9g velocity_correction=%.9g fusion_valid=%d event=%s height_observer_math_error_count=%lu velocity_observer_math_error_count=%lu\nFLOWHEIGHT relative_height_estimate_m=%.9g height_camera_ground_offset_m=%.9g calculated_camera_height_m=%.9g selected_height_source=%s FLOW_height_used_m=%.9g height_age_ms=%lu height_valid=%d airborne_gate_state=%d VELOCITY_PI_height_gate_state=%d equation=camera_height=relative_height+ground_offset\n",e.ground.status.reason,double(h.accelRaw),double(h.accelAfter),double(tr.predictedH),double(tr.predictedV),double(tr.innovation),double(tr.correctionH),double(tr.correctionV),int(h.fusionValid),tr.event,(unsigned long)e.counters.heightMath,(unsigned long)e.counters.velocityMath,double(h.height),double(e.config.cameraOffset),double(h.height+e.config.cameraOffset),fv.heightSource==1?"OVERRIDE":fv.heightSource==2?"FUSED_BARO_IMU":fv.heightSource==3?"FILTERED_BARO_FALLBACK":"INVALID",double(fv.height),(unsigned long)(uint32_t(micros()-h.baroUs)/1000),int(fv.heightValid),int(t.airborne),int(t.airborne&&fv.heightValid));s.print(row);
+        s.print(F("flow_height_source="));s.println(_model.motion.heightOverrideActive()?"OVERRIDE":(h.source==2?"FUSED_BARO_IMU":h.source==3?"FILTERED_BARO_FALLBACK":"INVALID"));
       }
       else if(!strcmp(cmd.args[0],"height_capture")||!strcmp(cmd.args[0],"flow_height_capture")) {
         uint32_t seconds=0;
@@ -1526,14 +1411,9 @@ class Cli
         _motionCalibrationStream = &s;
         s.println(F("FLOW ZERO CALIBRATION STARTED: remain stationary over texture; 100 samples, 8 s timeout."));
       }
-      else if((strcmp_P(cmd.args[0], PSTR("flow_calibration_status")) == 0 || !strcmp(cmd.args[0],"flow_calibration_quality")))
+      else if(strcmp_P(cmd.args[0], PSTR("flow_calibration_status")) == 0)
       {
         const auto& m = _model.motion;
-        s.print(F("quality="));s.println(m.calibrationQuality());
-        s.print(F("stationary_assumption="));s.println(F("USER_MUST_KEEP_STATIONARY"));
-        s.print(F("spread_reject_threshold_0disabled="));s.println(m.zeroMaxStddev);
-        s.print(F("min_x="));s.println(m.zeroMinX);s.print(F("max_x="));s.println(m.zeroMaxX);s.print(F("min_y="));s.println(m.zeroMinY);s.print(F("max_y="));s.println(m.zeroMaxY);
-        s.print(F("duration_ms="));s.println((unsigned long)(m.zeroDurationUs/1000));
         s.print(F("startup_calibration_done="));s.println(int(m.startupCalibrationComplete()));
         s.print(F("retry_pending="));s.println(int(m.calibrationRetryPending()));
         s.print(F("failure_reason="));s.println(m.calibration==Diagnostic::MotionEstimator::FAILED?m.calibrationReason:"none");
@@ -1771,7 +1651,7 @@ class Cli
               { s.println(F("Invalid IR integer/range; see docs/IR-OBSTACLE.md.")); return; }
               _model.ir.reset(); _model.ir.resetRequested=true;
             }
-            else if(strncmp(cmd.args[1],"height_",7)==0 || strncmp(cmd.args[1], "flow_hold_", 10) == 0 || (strncmp(cmd.args[1],"flow_vel_",9)==0 && strcmp(cmd.args[1],"flow_vel_correction_gain")!=0) || strncmp(cmd.args[1],"flow_rot_",9)==0 || strcmp(cmd.args[1],"flow_scale_x")==0 || strcmp(cmd.args[1],"flow_scale_y")==0 || strcmp(cmd.args[1],"flow_min_height")==0 || strcmp(cmd.args[1],"flow_max_height")==0 || strcmp(cmd.args[1],"flow_height_override_m")==0 || strcmp(cmd.args[1],"flow_height_fallback_m")==0 || strcmp(cmd.args[1],"flow_zero_max_stddev")==0)
+            else if(strncmp(cmd.args[1],"height_",7)==0 || strncmp(cmd.args[1], "flow_hold_", 10) == 0 || (strncmp(cmd.args[1],"flow_vel_",9)==0 && strcmp(cmd.args[1],"flow_vel_correction_gain")!=0) || strncmp(cmd.args[1],"flow_rot_",9)==0 || strcmp(cmd.args[1],"flow_scale_x")==0 || strcmp(cmd.args[1],"flow_scale_y")==0 || strcmp(cmd.args[1],"flow_min_height")==0 || strcmp(cmd.args[1],"flow_max_height")==0 || strcmp(cmd.args[1],"flow_height_override_m")==0)
             {
               float value;
               if(cmd.args[2] && !strcmp(cmd.args[1],"flow_hold_control_mode") && !strcmp(cmd.args[2],"DIRECT")) value=0;
@@ -2345,8 +2225,6 @@ class Cli
     Stream * _motionCalibrationStream = nullptr;
     Stream * _motionStreamPort = nullptr;
     Diagnostic::MotionStream _motionStream;
-    Diagnostic::HeightNativeReplay _heightNativeReplay;
-    Stream* _heightNativePort=nullptr;
     Diagnostic::HeightDiagnostics _heightDiagnostics;
     Stream* _heightDiagnosticsPort=nullptr;
     Diagnostic::HeightCapture _heightCapture;

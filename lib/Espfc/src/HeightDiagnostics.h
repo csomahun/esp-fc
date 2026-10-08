@@ -14,29 +14,19 @@ public:
     if(armed||busy()||seconds<(m==BARO||m==ACCEL?5:1)||seconds>(m==BARO||m==ACCEL?30:m==SOAK?60:10))return false;
     mode=m;phase=CAPTURING;_start=now;_duration=seconds*1000000u;count=dropped=invalid=moving=_read=_stage=0;
     _haveImu=false;_total=0;_valid=0;_height=HeightStats();_velocity=HeightStats();_difference=HeightStats();
-    _startH=_endH=e.state.height;_startV=_endV=e.state.velocity;
-    _elapsed=_validTime=0;_wasValid=e.state.valid;
+    _startH=_endH=_startV=_endV=0;
     _counterStart=e.counters;_outlierStart=e.state.outliers;_counterEnd=e.counters;_outlierEnd=_outlierStart;
     for(auto& x:_accel)x=HeightStats();
     for(auto& b:_buckets)b=Bucket();
     return true;
   }
   void cancel(){phase=CANCELLED;count=0;}
-  void tick(uint32_t now,bool armed,const HeightEstimator* e=nullptr) {
-    if(!busy())return;
-    if(armed){phase=ABORTED;count=0;return;}
-    if(phase!=CAPTURING)return;
-    const uint32_t elapsed=std::min(uint32_t(now-_start),_duration);
-    if(_wasValid)_validTime+=elapsed-_elapsed;
-    _elapsed=elapsed;
-    if(e){_wasValid=e->state.valid;_endH=e->state.height;_endV=e->state.velocity;_counterEnd=e->counters;_outlierEnd=e->state.outliers;}
-    if(elapsed>=_duration)phase=DUMPING;
-  }
+  void tick(uint32_t now,bool armed){if(!busy())return;if(armed){phase=ABORTED;count=0;return;}if(phase==CAPTURING&&uint32_t(now-_start)>=_duration)phase=DUMPING;}
   void pressure(const HeightPressureSample& p,const HeightEstimator& e,uint32_t now,bool armed) {
-    tick(now,armed,&e);if(phase!=CAPTURING||mode==ACCEL)return;
+    tick(now,armed);if(phase!=CAPTURING||mode==ACCEL)return;
     ++_total;const auto& h=e.state;_counterEnd=e.counters;_outlierEnd=h.outliers;
     if(h.valid)++_valid;
-    _endH=h.height;_endV=h.velocity;
+    if(_total==1){_startH=h.height;_startV=h.velocity;}_endH=h.height;_endV=h.velocity;
     _height.add(h.height);_velocity.add(h.velocity);_difference.add(h.filtered-h.height);
     const unsigned second=(now-_start)/1000000u;
     if(second<BUCKETS){auto& b=_buckets[second];++b.n;b.valid+=h.valid;b.baro+=h.filtered;b.height+=h.height;b.velocity+=h.velocity;b.accel+=h.accelAfter;b.innovation+=h.filtered-h.height;b.noise+=h.noiseStd;}
@@ -47,7 +37,7 @@ public:
     } else {if(count==TRACE_CAPACITY){++dropped;return;}_traces[count++]=e.trace;}
   }
   void imu(const ImuSample& s,const HeightEstimator& e,uint32_t now,bool armed) {
-    tick(now,armed,&e);if(phase!=CAPTURING||mode!=ACCEL||(_haveImu&&s.sequence==_imuSequence))return;
+    tick(now,armed);if(phase!=CAPTURING||mode!=ACCEL||(_haveImu&&s.sequence==_imuSequence))return;
     _haveImu=true;_imuSequence=s.sequence;if(!e.state.imuValid){++invalid;return;}
     const auto& h=e.state;if(!h.stationary)++moving;
     const double values[]={s.accel.x,s.accel.y,s.accel.z,sqrt(double(s.accel.x)*s.accel.x+double(s.accel.y)*s.accel.y+double(s.accel.z)*s.accel.z),s.euler.x,s.euler.y,h.accelRaw,h.accelBias,h.accelAfter,h.accelFiltered,s.gyro.x,s.gyro.y,s.gyro.z};
@@ -68,13 +58,13 @@ public:
     const unsigned seconds=_duration/1000000u;
     if(_stage<seconds){const unsigned i=_stage++;const auto& b=_buckets[i];const double n=b.n?b.n:1;
       std::snprintf(out,size,"HEIGHTBUCKET second=%u samples=%u valid_samples=%u mean_baro_height=%.9g mean_fused_height=%.9g mean_vertical_velocity=%.9g mean_vertical_accel_after_bias=%.9g mean_innovation=%.9g baro_noise=%.9g\n",i,b.n,b.valid,b.baro/n,b.height/n,b.velocity/n,b.accel/n,b.innovation/n,b.noise/n);return true;}
-    std::snprintf(out,size,"HEIGHTSOAK duration_s=%u samples=%u dropped=%u valid_fraction=%.9g native_sample_valid_fraction=%.9g start_height=%.9g end_height=%.9g height_drift_m=%.9g height_drift_m_per_min=%.9g start_velocity=%.9g end_velocity=%.9g maximum_abs_height=%.9g maximum_abs_velocity=%.9g mean_baro_minus_fused=%.9g number_of_reinitializations=%lu number_of_invalidations=%lu number_of_baro_outliers=%lu recoveries=%lu divergence=%lu\n",seconds,count,dropped,_elapsed?double(_validTime)/_elapsed:0,_total?double(_valid)/_total:0,double(_startH),double(_endH),double(_endH-_startH),double(_endH-_startH)*60/seconds,double(_startV),double(_endV),fmax(fabs(_height.minimum),fabs(_height.maximum)),fmax(fabs(_velocity.minimum),fabs(_velocity.maximum)),_difference.mean,(unsigned long)(_counterEnd.initialized-_counterStart.initialized),(unsigned long)(_counterEnd.invalid-_counterStart.invalid),(unsigned long)(_outlierEnd-_outlierStart),(unsigned long)(_counterEnd.recovery-_counterStart.recovery),(unsigned long)(_counterEnd.divergence-_counterStart.divergence));phase=COMPLETE;return true;
+    std::snprintf(out,size,"HEIGHTSOAK duration_s=%u samples=%u dropped=%u valid_fraction=%.9g start_height=%.9g end_height=%.9g height_drift_m=%.9g height_drift_m_per_min=%.9g start_velocity=%.9g end_velocity=%.9g maximum_abs_height=%.9g maximum_abs_velocity=%.9g mean_baro_minus_fused=%.9g number_of_reinitializations=%lu number_of_invalidations=%lu number_of_baro_outliers=%lu recoveries=%lu divergence=%lu\n",seconds,count,dropped,_total?double(_valid)/_total:0,double(_startH),double(_endH),double(_endH-_startH),double(_endH-_startH)*60/seconds,double(_startV),double(_endV),fmax(fabs(_height.minimum),fabs(_height.maximum)),fmax(fabs(_velocity.minimum),fabs(_velocity.maximum)),_difference.mean,(unsigned long)(_counterEnd.initialized-_counterStart.initialized),(unsigned long)(_counterEnd.invalid-_counterStart.invalid),(unsigned long)(_outlierEnd-_outlierStart),(unsigned long)(_counterEnd.recovery-_counterStart.recovery),(unsigned long)(_counterEnd.divergence-_counterStart.divergence));phase=COMPLETE;return true;
   }
 private:
   struct Pressure {uint32_t timestamp;float pressure,temperature;};
   struct Bucket {unsigned n=0,valid=0;double baro=0,height=0,velocity=0,accel=0,innovation=0,noise=0;};
   Pressure _pressures[PRESSURE_CAPACITY];HeightObserverTrace _traces[TRACE_CAPACITY];float _scratch[PRESSURE_CAPACITY];Bucket _buckets[BUCKETS];HeightStats _windowValues[60],_accel[13],_height,_velocity,_difference;
-  uint32_t _start=0,_duration=0,_imuSequence=0,_elapsed=0,_validTime=0;bool _wasValid=false;unsigned _read=0,_stage=0,_total=0,_valid=0;bool _haveImu=false;
+  uint32_t _start=0,_duration=0,_imuSequence=0;unsigned _read=0,_stage=0,_total=0,_valid=0;bool _haveImu=false;
   float _startH=0,_endH=0,_startV=0,_endV=0;HeightCounters _counterStart,_counterEnd;uint32_t _outlierStart=0,_outlierEnd=0;
   bool baroRow(char* out,size_t size) {
     if(_read<count){const auto& p=_pressures[_read++];std::snprintf(out,size,"HEIGHTBARO timestamp_us=%lu pressure_pa=%.9g temperature_c=%.9g\n",(unsigned long)p.timestamp,double(p.pressure),double(p.temperature));return true;}

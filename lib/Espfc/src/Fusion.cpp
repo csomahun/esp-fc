@@ -7,8 +7,6 @@ Fusion::Fusion(Model& model): _model(model), _first(true) {}
 
 int Fusion::begin()
 {
-  _sampleSeen = false;
-  _sampleClockPrimed = false;
   _model.state.gyroPoseQ = Quaternion();
 
   _madgwick.begin(_model.state.accelTimer.rate);
@@ -32,37 +30,10 @@ void Fusion::restoreGain()
 
 int FAST_CODE_ATTR Fusion::update()
 {
-  const uint32_t now=micros();
-  if(!_model.sensorHealth.gyroFresh(now)||!_model.sensorHealth.accelFresh(now))
-  {
-    _sampleClockPrimed = false;
-    return 0;
-  }
   Stats::Measure measure(_model.state.stats, COUNTER_IMU_FUSION);
 
   if(_model.accelActive())
   {
-    if(_model.config.fusion.mode == FUSION_MAHONY || _model.config.fusion.mode == FUSION_MADGWICK)
-    {
-      // Queue notifications can repeat/coalesce. Integrate each observed sample
-      // once, using acquisition time rather than queue-processing time.
-      const uint32_t sequence = _model.sensorHealth.accel.samples.load();
-      if(_sampleSeen && sequence == _accelSequence) return 0;
-      const uint32_t sampleUs = _model.sensorHealth.accel.lastUs.load();
-      const uint32_t elapsedUs = sampleUs - _accelSampleUs;
-      float dt = _model.state.accelTimer.intervalf;
-      // Do not extrapolate the current rate across an outage. First/invalid
-      // intervals retain the nominal step; normal intervals include skipped samples.
-      if(_sampleClockPrimed && elapsedUs > 0 && elapsedUs < SensorHealth::GYRO_US)
-        dt = elapsedUs * 1e-6f;
-      _accelSequence = sequence;
-      _accelSampleUs = sampleUs;
-      _sampleSeen = true;
-      _sampleClockPrimed = true;
-      // begin changes only the integration timestep, preserving AHRS history/gains.
-      _mahony.begin(1.0f / dt);
-      _madgwick.begin(1.0f / dt);
-    }
     switch(_model.config.fusion.mode)
     {
       case FUSION_MADGWICK:
@@ -232,7 +203,7 @@ void Fusion::updatePoseFromAccelMag()
   _model.state.pose = _model.state.accel.accelToEuler();
   //_model.state.accelPose = _model.state.pose;
 
-  if(_model.magActive() && (!_model.sensorHealth.monitoring || _model.sensorHealth.mag.fresh(micros(),SensorHealth::MAG_US)))
+  if(_model.magActive())
   {
     // Quaternion q = _model.state.pose.eulerToQuaternion();
     // since Z is always 0, it can be optimized a bit
@@ -291,7 +262,7 @@ void Fusion::lerpFusion()
   _model.state.accelPose = _model.state.accel.accelToEuler();
   _model.state.accelPoseQ = _model.state.accelPose.eulerToQuaternion();
 
-  if(_model.magActive() && (!_model.sensorHealth.monitoring || _model.sensorHealth.mag.fresh(micros(),SensorHealth::MAG_US)))
+  if(_model.magActive())
   {
     // use yaw from mag
     VectorFloat mag = _model.state.mag.getRotated(_model.state.accelPoseQ);

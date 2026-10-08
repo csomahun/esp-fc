@@ -23,8 +23,6 @@ class Controller
     float calculateSetpointRate(int axis, float input);
 
   private:
-    uint32_t _gyroSequence=0, _pidSampleUs=0;
-    bool _pidClockPrimed=false;
     Model& _model;
     Rates _rates;
     Filter _speedFilter;

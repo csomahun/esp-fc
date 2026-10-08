@@ -182,7 +182,7 @@ enum DebugMode {
   DEBUG_BLACKBOX_OUTPUT,
   DEBUG_GYRO_SAMPLE,
   DEBUG_RX_TIMING,
-  DEBUG_FLOW_PITCH, DEBUG_FLOW_LATERAL, DEBUG_FLOW_PI, DEBUG_FLOW_HEIGHT, DEBUG_FLOW_ROTATION, DEBUG_HEIGHT_ESTIMATOR, DEBUG_I2C_HEALTH, DEBUG_FLOW_TIMING, DEBUG_PITCH_AUTHORITY, DEBUG_FLOW_ROLL, DEBUG_CONTROL_TIMING,
+  DEBUG_FLOW_PITCH, DEBUG_FLOW_LATERAL, DEBUG_FLOW_PI, DEBUG_FLOW_HEIGHT, DEBUG_FLOW_ROTATION, DEBUG_HEIGHT_ESTIMATOR, DEBUG_MOTOR_ALLOCATION,
   DEBUG_COUNT
 };
 
@@ -641,9 +641,14 @@ class ModelConfig
     FlowHoldSettings flowHold;
     FlowVelocitySettings flowVelocity; // v3 append; v1 and v2 prefixes unchanged
     HeightSettings heightSettings; // v4 append; entire v3 prefix unchanged
-    float flowHeightFallback=.30f; // v5 append
-    float flowZeroMaxStddev=0; // v6: optional calibration spread rejection
-    float flowYawMaxRateDps=28.64789f; // v7: FLOW yaw validity guard, degrees/second
+
+    // Append-only schema 8; schemas 5..7 belonged to the later, reverted branch.
+    uint8_t inputYawDeadband = 3; // same as historical generic default
+    uint8_t deadbandReserved[3] = {0, 0, 0};
+
+    // Schema 9: preserve the entire schema 8 prefix, including padding.
+    bool mixerAttitudePriority = true;
+    uint8_t mixerPriorityReserved[3] = {0, 0, 0};
 
     ModelConfig()
     {

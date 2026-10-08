@@ -1,0 +1,101 @@
+diff --git a/test/all_native.ini b/test/all_native.ini
+index 92d93e7..a57d068 100644
+--- a/test/all_native.ini
++++ b/test/all_native.ini
+@@ -22,6 +22,7 @@ build_flags =
+   -Ilib/betaflight/src
+   -Ilib/printf/src
+ extra_scripts = pre:test/motor_mapping_sources.py
++  pre:test/rmt_analog_sources.py
+   pre:test/imu_sources.py
+   pre:test/all_native_sources.py
+ test_filter = test_*
+diff --git a/test/test_motor_mapping/test_motor_mapping.cpp b/test/test_motor_mapping/test_motor_mapping.cpp
+index 63bc507..c6f36af 100644
+--- a/test/test_motor_mapping/test_motor_mapping.cpp
++++ b/test/test_motor_mapping/test_motor_mapping.cpp
+@@ -92,10 +92,84 @@ void quadx_to_driver_channels() {
+     TEST_ASSERT_EQUAL(pins[i],model.state.escMotor->pin(i));
+   }
+ }
++void pwm_416_config_and_stop_semantics() {
++  model.config.output.protocol=ESC_PROTOCOL_PWM;
++  model.config.output.async=true;
++  model.config.output.rate=416;
++  model.config.output.minCommand=1000;
++  model.config.output.minThrottle=1130;
++  model.config.output.maxThrottle=2000;
++  model.config.output.servoRate=0;
++  model.state.gyroClock=800;
++  model.config.loopSync=1;
++  model.sanitize();
++  TEST_ASSERT_EQUAL(416,model.config.output.rate);
++  TEST_ASSERT_EQUAL(800,model.state.loopRate);
++  TEST_ASSERT_EQUAL(2000,model.config.output.maxThrottle);
++  Output::Mixer mixer(model); mixer.begin();
++  for(int i=0;i<4;++i) model.state.outputDisarmed[i]=1000;
++  float out[OUTPUT_CHANNELS]={};
++  const float inputs[]={-2,-1,1,2};
++  for(float input:inputs) {
++    for(int i=0;i<4;++i) out[i]=input;
++    model.state.modeMask=1<<MODE_ARMED;
++    model.config.featureMask &= ~FEATURE_MOTOR_STOP;
++    mixer.writeOutput(model.state.currentMixer,out);
++    for(int i=0;i<4;++i) {
++      TEST_ASSERT_EQUAL(input<0?1130:2000,model.state.escMotor->testPulses[i]);
++      TEST_ASSERT_EQUAL(pins[i],model.state.escMotor->pin(i));
++    }
++  }
++  // Disarmed, and armed MOTOR_STOP at low throttle, both select min_command.
++  for(int armed=0;armed<=1;++armed) {
++    model.state.modeMask=armed ? 1<<MODE_ARMED : 0;
++    model.config.featureMask |= FEATURE_MOTOR_STOP;
++    model.state.inputUs[AXIS_THRUST]=1000;
++    mixer.writeOutput(model.state.currentMixer,out);
++    for(int i=0;i<4;++i) TEST_ASSERT_EQUAL(1000,model.state.escMotor->testPulses[i]);
++  }
++  // Explicit configurable bench cap, no implicit change to the normal endpoint.
++  model.config.output.maxThrottle=1920;
++  mixer.begin();
++  model.state.inputUs[AXIS_THRUST]=1500;
++  mixer.writeOutput(model.state.currentMixer,out);
++  for(int i=0;i<4;++i) TEST_ASSERT_EQUAL(1920,model.state.escMotor->testPulses[i]);
++}
++void disarm_blocks_pitch_roll_yaw_for_all_modes() {
++  model.config.output.protocol=ESC_PROTOCOL_PWM;
++  model.config.output.async=true;
++  model.config.output.rate=416;
++  model.config.output.servoRate=0;
++  for(int i=0;i<4;++i) model.state.outputDisarmed[i]=1000;
++  Output::Mixer mixer(model); mixer.begin();
++  // Represent large controller demands, including pitch driving the front pair.
++  for(int mode : {0,1<<MODE_ANGLE,1<<MODE_AIRMODE,(1<<MODE_ANGLE)|(1<<MODE_AIRMODE)}) {
++    for(int axis=0;axis<3;++axis) for(float demand : {-0.65f,0.65f}) {
++      for(int a=0;a<4;++a) model.state.output[a]=0;
++      model.state.output[axis]=demand;
++      float out[OUTPUT_CHANNELS]={};
++      model.state.modeMask=mode|(1<<MODE_ARMED);
++      mixer.updateMixer(model.state.currentMixer,out);
++      mixer.writeOutput(model.state.currentMixer,out);
++      model.state.modeMask=mode; // leave ANGLE/AIRMODE selected, clear only ARM
++      for(int cycle=0;cycle<20;++cycle) {
++        mixer.updateMixer(model.state.currentMixer,out);
++        mixer.writeOutput(model.state.currentMixer,out);
++        for(int i=0;i<4;++i) {
++          TEST_ASSERT_EQUAL(1000,model.state.outputUs[i]);
++          TEST_ASSERT_EQUAL(1000,model.state.escMotor->testPulses[i]);
++          TEST_ASSERT_EQUAL(pins[i],model.state.escMotor->pin(i));
++        }
++      }
++    }
++  }
++}
+ int main() {
+   UNITY_BEGIN();
+   RUN_TEST(fresh_s3_defaults);
+   RUN_TEST(storage_defaults_and_saved_precedence);
+   RUN_TEST(quadx_to_driver_channels);
++  RUN_TEST(pwm_416_config_and_stop_semantics);
++  RUN_TEST(disarm_blocks_pitch_roll_yaw_for_all_modes);
+   return UNITY_END();
+ }

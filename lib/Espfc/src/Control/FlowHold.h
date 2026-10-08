@@ -33,7 +33,6 @@ struct FlowHoldConfig: FlowHoldSettings
 {
   FlowVelocitySettings velocity;
   HeightSettings heightSettings;
-  float heightFallback=.30f,zeroMaxStddev=0,yawMaxRateDps=28.64789f;
   uint32_t revision = 0;
   bool set(const char * name, float v)
   {
@@ -52,9 +51,6 @@ struct FlowHoldConfig: FlowHoldSettings
     else if(!strcmp(name, "flow_hold_invert_y")) { if(v != 0 && v != 1) return false; invertY = int32_t(v); }
     else if(!strcmp(name, "flow_hold_max_roll_deg")) { if(v < 0 || v > 5) return false; maxRoll = v; }
     else if(!strcmp(name, "flow_hold_stick_deadband")) { if(v < 0 || v > 0.2f) return false; stickDeadband = v; }
-    else if(!strcmp(name,"flow_height_fallback_m")) {if(v<.05f||v>1.f)return false;heightFallback=v;}
-    else if(!strcmp(name,"flow_zero_max_stddev")) {if(v<0||v>32768)return false;zeroMaxStddev=v;}
-    else if(!strcmp(name,"flow_vel_yaw_max_dps")) {if(v<1||v>360)return false;yawMaxRateDps=v;}
     else if(!heightSettings.set(name,v)&&!velocity.set(name,v)) return false;
     ++revision;
     return true;
@@ -74,7 +70,6 @@ struct FlowHoldInput
 };
 struct FlowHoldGates
 {
-  bool airmode = false;
   bool armed = false, angleMode = false, receiver = false, throttle = false, attitude = false;
   float pilotRoll = 0, baseRollDeg = 0;
   float pilotPitch = 0, basePitchDeg = 0;
@@ -88,11 +83,7 @@ struct FlowHoldTelemetry
 {
   FlowVelocitySample velocity;
   HeightTelemetry height;
-  bool airmodeActive=false, airborneGateBypassed=false, activationAllowed=false;
   bool airborne=false; const char* airborneReason="disarmed";
-  bool newVelocitySampleValid=false,cachedVelocityValid=false,velocityValidForControl=false,correctionHeld=false;
-  float cachedLateral=0,cachedLongitudinal=0;
-  uint32_t cachedVelocityAgeMs=UINT32_MAX;
   bool calibrated=false; int32_t controlMode=0;
   float velocityPX=0, velocityIX=0, velocityPY=0, velocityIY=0;
   uint32_t timestampUs = 0, flowAgeMs = 0;
@@ -111,10 +102,9 @@ struct FlowHoldTelemetry
   int format(char * out, size_t size, uint32_t now) const
   {
     return std::snprintf(out, size,
-      "FLOWHOLD,airmode_active=%d,normal_airborne_gate=%d,airborne_gate_bypassed=%d,flow_activation_allowed=%d,camera_height_used=%.7g,flow_roll_active=%d,flow_pitch_active=%d,control_mode=%s,velocity_valid=%d,P_lateral_deg=%.6g,I_lateral_deg=%.6g,P_longitudinal_deg=%.6g,I_longitudinal_deg=%.6g,timestamp_ms=%lu,snapshot_age_ms=%lu,enabled=%d,active=%d,reason_inactive=%s,flow_valid=%d,flow_age_ms=%lu,raw_x=%.6g,corrected_x=%.6g,deadbanded_x=%.6g,filtered_x=%.6g,kp_x=%.6g,unclamped_roll_correction_deg=%.6g,roll_correction_deg=%.6g,max_roll_deg=%.6g,pilot_roll_input=%.6g,pilot_roll_inside_deadband=%d,base_roll_setpoint_deg=%.6g,final_roll_setpoint_deg=%.6g,imu_valid=%d,armed=%d,"
+      "FLOWHOLD,control_mode=%s,velocity_valid=%d,P_lateral_deg=%.6g,I_lateral_deg=%.6g,P_longitudinal_deg=%.6g,I_longitudinal_deg=%.6g,timestamp_ms=%lu,snapshot_age_ms=%lu,enabled=%d,active=%d,reason_inactive=%s,flow_valid=%d,flow_age_ms=%lu,raw_x=%.6g,corrected_x=%.6g,deadbanded_x=%.6g,filtered_x=%.6g,kp_x=%.6g,unclamped_roll_correction_deg=%.6g,roll_correction_deg=%.6g,max_roll_deg=%.6g,pilot_roll_input=%.6g,pilot_roll_inside_deadband=%d,base_roll_setpoint_deg=%.6g,final_roll_setpoint_deg=%.6g,imu_valid=%d,armed=%d,"
       "raw_y=%.6g,bias_x=%.6g,bias_y=%.6g,corrected_y=%.6g,deadbanded_y=%.6g,filtered_y=%.6g,kp_y=%.6g,mapped_lateral=%.6g,mapped_longitudinal=%.6g,swap_xy=%d,invert_x=%d,invert_y=%d,"
       "unclamped_pitch_correction_deg=%.6g,pitch_correction_deg=%.6g,max_pitch_deg=%.6g,roll_active=%d,pitch_active=%d,pitch_reason=%s,roll_stick_centered=%d,pitch_stick_centered=%d,pilot_pitch_input=%.6g,base_pitch_setpoint_deg=%.6g,final_pitch_setpoint_deg=%.6g,preview_valid=%d,preview_reason=%s,preview_roll_deg=%.6g,preview_pitch_deg=%.6g\n",
-      int(airmodeActive),int(airborne),int(airborneGateBypassed),int(activationAllowed),double(velocity.height),int(active),int(pitchActive),
       controlMode?"VELOCITY_PI":"DIRECT",int(velocity.valid),double(velocityPX),double(velocityIX),double(velocityPY),double(velocityIY),
       (unsigned long)(timestampUs/1000), (unsigned long)(uint32_t(now-timestampUs)/1000), int(enabled), int(active), reason, int(flowValid), (unsigned long)flowAgeMs,
       double(rawX), double(correctedX), double(deadbandedX), double(filteredX), double(kp), double(unclamped), double(correction), double(maxRoll), double(pilotRoll), int(inside), double(baseRoll), double(finalRoll), int(imuValid), int(armed),
@@ -187,7 +177,6 @@ public:
     telemetry = FlowHoldTelemetry();
     auto& t = telemetry;
     t.height=in.height;
-    t.airmodeActive=g.airmode; t.airborneGateBypassed=g.airmode && c.velocity.mode==1;
     t.airborne=_airborne.update(in.height,c.heightSettings,g.armed,now);t.airborneReason=_airborne.reason;
     t.velocity=in.velocity; t.calibrated=in.calibrated; t.controlMode=c.velocity.mode;
     t.timestampUs = now; t.enabled = c.enable; t.flowAgeMs = uint32_t(now-in.flowUs)/1000;
@@ -210,42 +199,25 @@ public:
     else if(!t.imuValid) sensorReason = "imu_invalid";
     else if(!in.calibrated) sensorReason = "bias_uncalibrated";
     else if(!in.flowValid || !std::isfinite(x) || !std::isfinite(y)) sensorReason = "flow_invalid";
-    else if(c.velocity.mode==1 ? uint32_t(now-in.flowUs)>uint32_t(c.timeoutMs)*1000u : uint32_t(now-in.flowUs)>=uint32_t(c.timeoutMs)*1000u) sensorReason = "flow_stale";
+    else if(uint32_t(now-in.flowUs) >= uint32_t(c.timeoutMs)*1000u) sensorReason = "flow_stale";
     const char * reason = sensorReason;
     if(!c.enable) reason = "disabled";
     else if(!g.armed) reason = "disarmed";
     else if(!g.angleMode) reason = "not_angle";
     else if(!g.receiver) reason = "receiver_failsafe";
-    else if(!g.throttle && !(g.airmode && c.velocity.mode==1)) reason = "low_throttle";
+    else if(!g.throttle) reason = "low_throttle";
     if(c.velocity.mode==1) {
-      const auto& incoming=in.velocity; const auto& vc=c.velocity;
+      const auto& v=in.velocity; const auto& vc=c.velocity;
       const bool changed=_velocityRevision!=c.revision;
-      if(changed) { _piX.reset(incoming.sequence); _piY.reset(incoming.sequence); _velocityRevision=c.revision;_haveCachedVelocity=false; }
+      if(changed) { _piX.reset(v.sequence); _piY.reset(v.sequence); _velocityRevision=c.revision; }
       const char* velocityReason=sensorReason;
-      if(!velocityReason && (!incoming.valid || !incoming.heightValid || incoming.revision!=c.revision || uint32_t(now-incoming.timestampUs)>uint32_t(c.timeoutMs)*1000u)) velocityReason="velocity_invalid";
-      if(!velocityReason && (!incoming.timingValid||!incoming.gyroTimingValid)) velocityReason="velocity_timing_invalid";
-      if(!velocityReason && vc.rotEnable&&!incoming.rotationValid) velocityReason="rotation_invalid";
-      if(!velocityReason && (!std::isfinite(incoming.height)||incoming.height<=0||!std::isfinite(incoming.lateral)||!std::isfinite(incoming.longitudinal)))velocityReason="velocity_invalid";
-      const bool newFrame=!_haveVelocityFrame||incoming.sequence!=_lastVelocityFrame;
-      _haveVelocityFrame=true;_lastVelocityFrame=incoming.sequence;
-      t.newVelocitySampleValid=newFrame&&!velocityReason;
-      if(!velocityReason && (!_haveCachedVelocity||incoming.sequence!=_cachedVelocity.sequence)) {
-        _cachedVelocity=incoming;_haveCachedVelocity=true;
-      }
-      t.cachedLateral=_cachedVelocity.lateral;t.cachedLongitudinal=_cachedVelocity.longitudinal;
-      t.cachedVelocityAgeMs=_haveCachedVelocity?uint32_t(now-_cachedVelocity.timestampUs)/1000u:UINT32_MAX;
-      t.cachedVelocityValid=_haveCachedVelocity&&uint32_t(now-_cachedVelocity.timestampUs)<=uint32_t(c.timeoutMs)*1000u;
-      // Preview remains an observation of the incoming frame. Armed control holds
-      // only the last accepted frame; bad frames never refresh its timestamp.
-      const auto& v=g.armed?_cachedVelocity:incoming;
-      if(!reason && (!incoming.heightValid||!std::isfinite(incoming.height)||incoming.height<=0))reason="height_invalid";
-      if(!reason && !(g.armed?t.cachedVelocityValid:!velocityReason))reason="velocity_cache_expired";
-      if(!reason && (!std::isfinite(v.height)||v.height<=0||(!g.airmode&&v.height<c.velocity.minHeight)))reason="height_invalid";
-      if(!reason&&!g.airmode&&!t.airborne)reason=t.airborneReason;
-      t.activationAllowed=!reason;t.velocityValidForControl=!reason;
+      if(!velocityReason && (!v.valid || !v.heightValid || v.revision!=c.revision || uint32_t(now-v.timestampUs)>=uint32_t(c.timeoutMs)*1000u)) velocityReason="velocity_invalid";
+      if(!velocityReason && (!v.timingValid||!v.gyroTimingValid)) velocityReason="velocity_timing_invalid";
+      if(!velocityReason && vc.rotEnable&&!v.rotationValid) velocityReason="rotation_invalid";
+      if(!reason) reason=velocityReason;
+      if(!reason&&!t.airborne)reason=t.airborneReason;
       _piX.update(v.lateral,v.dt,v.sequence,vc.kpX,vc.kiX,vc.iLimitX,vc.maxRoll,!reason&&t.inside&&!changed);
       _piY.update(v.longitudinal,v.dt,v.sequence,vc.kpY,vc.kiY,vc.iLimitY,vc.maxPitch,!reason&&t.pitchInside&&!changed);
-      t.correctionHeld=!t.newVelocitySampleValid&&(_piX.active||_piY.active);
       t.active=_piX.active;t.pitchActive=_piY.active;
       t.reason=reason?reason:(!t.inside?"pilot_override":(t.active?"none":"waiting_velocity_or_gain"));
       t.pitchReason=reason?reason:(!t.pitchInside?"pilot_override":(t.pitchActive?"none":"waiting_velocity_or_gain"));
@@ -259,8 +231,6 @@ public:
       if(t.previewValid) {if(t.inside)t.previewRoll=fmaxf(-vc.maxRoll,fminf(vc.maxRoll,-vc.kpX*v.lateral));if(t.pitchInside)t.previewPitch=fmaxf(-vc.maxPitch,fminf(vc.maxPitch,-vc.kpY*v.longitudinal));}
       return {t.correction,t.pitchCorrection};
     }
-    _haveCachedVelocity=false;_haveVelocityFrame=false;
-    t.activationAllowed=!reason;
     _piX.reset(in.velocity.sequence);_piY.reset(in.velocity.sequence);_velocityRevision=~c.revision;
     const float limitX = c.swapXY ? c.maxPitch : c.maxRoll;
     const float limitY = c.swapXY ? c.maxRoll : c.maxPitch;
@@ -293,8 +263,6 @@ private:
   static bool centered(float input, float deadband) { return std::isfinite(input) && fabsf(input) <= deadband; }
   static float preprocess(float corrected) { return corrected; } // DIRECT intentionally preserves the v2 path.
   FlowHoldAxis _x, _y, _previewX, _previewY;
-  FlowVelocitySample _cachedVelocity;
-  bool _haveCachedVelocity=false,_haveVelocityFrame=false;uint32_t _lastVelocityFrame=0;
   FlowVelocityPi _piX,_piY;
   HeightAirborneGate _airborne;
   uint32_t _velocityRevision=0xffffffffu;

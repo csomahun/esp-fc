@@ -5,7 +5,6 @@
 
 #include "EscDriver.h"
 #include <driver/rmt.h>
-#include <atomic>
 #include "Timer.h"
 
 class EscDriverEsp32: public EscDriverBase
@@ -69,8 +68,7 @@ class EscDriverEsp32: public EscDriverBase
         int32_t pulse_min;
         int32_t pulse_max;
         int32_t pulse_space;
-        // Written by control task, read by the asynchronous RMT ISR.
-        std::atomic<int32_t> pulse{1000};
+        int32_t pulse;
         uint16_t divider;
         uint16_t dshot_t0h;
         uint16_t dshot_t0l;

@@ -16,16 +16,11 @@ struct FlowLog {
     return (age<<8)|uint16_t(t.flowValid)|(uint16_t(t.calibrated)<<1)|(uint16_t(v.valid)<<2)|
       (uint16_t(v.rotationValid)<<3)|(uint16_t(v.heightValid)<<4)|(uint16_t(active)<<5)|(uint16_t(saturated)<<6)|(uint16_t(!centered)<<7);
   }
-  static uint16_t persistenceFlags(const FlowHoldTelemetry& t,bool pitch) {
-    const uint32_t age10=t.cachedVelocityAgeMs/10>15?15:t.cachedVelocityAgeMs/10;
-    return (flags(t,pitch)&255)|(uint16_t(t.newVelocitySampleValid)<<8)|(uint16_t(t.cachedVelocityValid)<<9)|
-      (uint16_t(t.velocityValidForControl)<<10)|(uint16_t(t.correctionHeld)<<11)|(age10<<12);
-  }
   static const char* mapping(int mode) {
     switch(mode) {
       case HEIGHT_ESTIMATOR:return "0=raw_height_mm 1=filtered_height_mm 2=fused_height_mm 3=vertical_velocity_mm_s 4=vertical_accel_mm_s2 5=source_valid_baro_airborne_armed_flags 6=longitudinal_mm_s 7=pitch_correction_millideg";
-      case PITCH:return "0=source_raw_counts 1=source_bias_counts 2=source_rotation_counts 3=longitudinal_mm_s 4=pitch_correction_millideg 5=base_pitch_centideg 6=measured_pitch_centideg 7=raw_flags_low8_new8_cache9_control10_held11_cache_age_10ms_high4";
-      case LATERAL:return "0=source_raw_counts 1=source_bias_counts 2=source_rotation_counts 3=lateral_mm_s 4=roll_correction_millideg 5=base_roll_centideg 6=measured_roll_centideg 7=raw_flags_low8_new8_cache9_control10_held11_cache_age_10ms_high4";
+      case PITCH:return "0=source_raw_counts 1=source_bias_counts 2=source_rotation_counts 3=longitudinal_mm_s 4=pitch_correction_millideg 5=base_pitch_centideg 6=measured_pitch_centideg 7=flags_age";
+      case LATERAL:return "0=source_raw_counts 1=source_bias_counts 2=source_rotation_counts 3=lateral_mm_s 4=roll_correction_millideg 5=base_roll_centideg 6=measured_roll_centideg 7=flags_age";
       case PI_TERMS:return "0=roll_P_millideg 1=roll_I_millideg 2=pitch_P_millideg 3=pitch_I_millideg 4=roll_output_x1000 5=pitch_output_x1000 6=flags_age_roll 7=flags_age_pitch";
       case HEIGHT:return "0=height_cm 1=flow_dt_0.1ms 2=raw_lateral_mm_s 3=raw_longitudinal_mm_s 4=height_source 5=gyro_dt_0.1ms 6=gyro_timing_valid 7=flags_age";
       case ROTATION:return "0=raw_x 1=raw_y 2=corrected_x 3=corrected_y 4=delta_roll_0.1mrad 5=delta_pitch_0.1mrad 6=flow_dt_0.1ms 7=flags_age";
@@ -44,8 +39,8 @@ struct FlowLog {
       const bool p=mode==PITCH;
       const bool sourceY=p?!t.swapXY:bool(t.swapXY);
       out[0]=q(sourceY?t.rawY:t.rawX);out[1]=q(sourceY?t.biasY:t.biasX);out[2]=q(sourceY?v.rotY:v.rotX);
-      out[3]=q(t.velocityValidForControl?(p?t.cachedLongitudinal:t.cachedLateral):(p?v.longitudinal:v.lateral),1000);out[4]=q(p?t.pitchCorrection:t.correction,1000);
-      out[5]=q(p?t.basePitch:t.baseRoll,100);out[6]=q(p?pitch:roll,100);out[7]=int16_t(persistenceFlags(t,p));
+      out[3]=q(p?v.longitudinal:v.lateral,1000);out[4]=q(p?t.pitchCorrection:t.correction,1000);
+      out[5]=q(p?t.basePitch:t.baseRoll,100);out[6]=q(p?pitch:roll,100);out[7]=int16_t(flags(t,p));
     } else if(mode==PI_TERMS) {
       out[0]=q(t.velocityPX,1000);out[1]=q(t.velocityIX,1000);out[2]=q(t.velocityPY,1000);out[3]=q(t.velocityIY,1000);
       out[4]=q(rollOutput,1000);out[5]=q(pitchOutput,1000);out[6]=int16_t(flags(t,false));out[7]=int16_t(flags(t,true));

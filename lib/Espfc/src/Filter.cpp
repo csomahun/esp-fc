@@ -316,24 +316,6 @@ float FAST_CODE_ATTR Filter::update(float v)
   }
 }
 
-// Update discretization without resetting signal history or stored tuning.
-float FAST_CODE_ATTR Filter::updateTimed(float v, float dt)
-{
-  if(!(dt>0.f) || !std::isfinite(dt)) return update(v);
-  const float r=1.f/dt, f=std::min(float(_conf.freq),0.45f*r);
-  switch(_conf.type) {
-    case FILTER_PT1: _state.pt1.init(r,_conf.freq); break;
-    case FILTER_PT2: _state.pt2.init(r,_conf.freq); break;
-    case FILTER_PT3: _state.pt3.init(r,_conf.freq); break;
-    case FILTER_FO: _state.fo.init(r,f); break;
-    case FILTER_BIQUAD: _state.bq.init(BIQUAD_FILTER_LPF,r,f,_timingQ); break;
-    case FILTER_NOTCH: case FILTER_NOTCH_DF1: _state.bq.init(BIQUAD_FILTER_NOTCH,r,f,_timingQ); break;
-    case FILTER_BPF: _state.bq.init(BIQUAD_FILTER_BPF,r,f,_timingQ); break;
-    default: break;
-  }
-  return update(v);
-}
-
 void Filter::reset()
 {
   switch(_conf.type)
@@ -398,7 +380,6 @@ void FAST_CODE_ATTR Filter::reconfigure(const FilterConfig& config, int rate, fl
 {
   _rate = rate;
   _conf = config.sanitize(_rate);
-  _timingQ=q;
   setWeight(weight);
   switch(_conf.type)
   {
@@ -438,7 +419,6 @@ void FAST_CODE_ATTR Filter::reconfigure(const FilterConfig& config, int rate, fl
 
 void FAST_CODE_ATTR Filter::reconfigure(const Filter& filter)
 {
-  _timingQ = filter._timingQ;
   _rate = filter._rate;
   _conf = filter._conf;
   _output_weight = filter._output_weight;

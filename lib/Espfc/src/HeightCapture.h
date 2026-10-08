@@ -8,7 +8,7 @@ public:
   static constexpr unsigned CAPACITY=100;
   enum State {IDLE,CAPTURING,DUMPING,COMPLETE,CANCELLED,ABORTED};
   State state=IDLE;unsigned count=0,dropped=0;
-  struct Sample {uint32_t time;float pressure,raw,median,filtered,accel,height,velocity,flowFiltered;bool baroValid,valid;};
+  struct Sample {uint32_t time;float pressure,raw,median,filtered,accel,height,velocity;bool baroValid,valid;};
   bool busy()const{return state==CAPTURING||state==DUMPING;}
   bool start(uint32_t now,unsigned seconds,bool armed) {
     if(armed||busy()||seconds<1||seconds>10)return false;
@@ -23,11 +23,11 @@ public:
     if(int32_t(now-_next)<0)return;
     const unsigned skipped=(now-_next)/100000;dropped+=skipped;_next+=(skipped+1)*100000;
     if(count==CAPACITY){++dropped;return;}
-    _samples[count++]={now,h.pressure,h.raw,h.median,h.filtered,h.accelFiltered,h.height,h.velocity,h.flowFiltered,h.baroValid,h.valid};
+    _samples[count++]={now,h.pressure,h.raw,h.median,h.filtered,h.accelFiltered,h.height,h.velocity,h.baroValid,h.valid};
   }
   bool row(char* out,size_t size) {
     if(state!=DUMPING)return false;
-    if(_read<count){const auto& s=_samples[_read++];std::snprintf(out,size,"HEIGHT,timestamp_us=%lu,pressure_pa=%.7g,raw_m=%.7g,median_m=%.7g,filtered_m=%.7g,vertical_accel_mps2=%.7g,height_m=%.7g,vertical_velocity_mps=%.7g,flow_filtered_relative_m=%.7g,baro_valid=%d,valid=%d\n",(unsigned long)s.time,double(s.pressure),double(s.raw),double(s.median),double(s.filtered),double(s.accel),double(s.height),double(s.velocity),double(s.flowFiltered),int(s.baroValid),int(s.valid));}
+    if(_read<count){const auto& s=_samples[_read++];std::snprintf(out,size,"HEIGHT,timestamp_us=%lu,pressure_pa=%.7g,raw_m=%.7g,median_m=%.7g,filtered_m=%.7g,vertical_accel_mps2=%.7g,height_m=%.7g,vertical_velocity_mps=%.7g,baro_valid=%d,valid=%d\n",(unsigned long)s.time,double(s.pressure),double(s.raw),double(s.median),double(s.filtered),double(s.accel),double(s.height),double(s.velocity),int(s.baroValid),int(s.valid));}
     else {
       double sh=0,qh=0,sb=0,qb=0,sv=0,qv=0;float lo=0,hi=0;unsigned n=0,nb=0;
       for(unsigned i=0;i<count;++i){const auto& s=_samples[i];if(s.valid){if(!n)lo=hi=s.height;lo=fminf(lo,s.height);hi=fmaxf(hi,s.height);++n;sh+=s.height;qh+=double(s.height)*s.height;sv+=s.velocity;qv+=double(s.velocity)*s.velocity;}if(s.baroValid){++nb;sb+=s.filtered;qb+=double(s.filtered)*s.filtered;}}

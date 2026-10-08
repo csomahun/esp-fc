@@ -6,12 +6,9 @@
 #include <EscDriver.h>
 #include "Debug_Espfc.h"
 #include "ModelConfig.h"
-#include "Blackbox/FlowRollDiag.h"
-#include "Control/ControlTiming.h"
 #include "ModelState.h"
 #include "Storage.h"
 #include "Logger.h"
-#include "SensorHealth.h"
 #include "Math/Utils.h"
 #include "MotionEstimator.h"
 #include "HeightEstimator.h"
@@ -24,13 +21,6 @@ namespace Espfc {
 class Model
 {
   public:
-    SensorHealth sensorHealth;
-    bool sensorSafety(uint32_t now) {
-      sensorHealth.latch(now,isActive(MODE_ARMED),isActive(MODE_ANGLE));
-      if(sensorHealth.safe(now,isActive(MODE_ANGLE)))return true;
-      if(isActive(MODE_ARMED))disarm(DISARM_REASON_FAILSAFE,false);
-      return false;
-    }
     Model()
     {
       initialize();
@@ -86,12 +76,12 @@ class Model
       state.modeMaskSwitch = mask;
     }
 
-    void disarm(DisarmReason r,bool notify=true)
+    void disarm(DisarmReason r)
     {
       state.disarmReason = r;
       clearMode(MODE_ARMED);
       clearMode(MODE_AIRMODE);
-      if(notify)state.appQueue.send(Event(EVENT_DISARM)); // control-core safety is already awake; preserve SPSC queue ownership
+      state.appQueue.send(Event(EVENT_DISARM));
     }
 
     /**
@@ -599,12 +589,6 @@ class Model
       flowHoldConfig.velocity=config.flowVelocity;
       if(!config.heightSettings.valid()){config.heightSettings=HeightSettings();config.flowHold.enable=0;flowHoldConfig.enable=0;}
       flowHoldConfig.heightSettings=config.heightSettings;
-      if(!std::isfinite(config.flowHeightFallback)||config.flowHeightFallback<.05f||config.flowHeightFallback>1.f)config.flowHeightFallback=.30f;
-      flowHoldConfig.heightFallback=config.flowHeightFallback;
-      if(!std::isfinite(config.flowZeroMaxStddev)||config.flowZeroMaxStddev<0||config.flowZeroMaxStddev>32768)config.flowZeroMaxStddev=0;
-      flowHoldConfig.zeroMaxStddev=config.flowZeroMaxStddev;
-      if(!std::isfinite(config.flowYawMaxRateDps)||config.flowYawMaxRateDps<1||config.flowYawMaxRateDps>360)config.flowYawMaxRateDps=28.64789f;
-      flowHoldConfig.yawMaxRateDps=config.flowYawMaxRateDps;
       ++flowHoldConfig.revision;
       // load current sensor calibration
       for(size_t i = 0; i <= AXIS_YAW; i++)
@@ -621,9 +605,6 @@ class Model
       config.flowHold = static_cast<const FlowHoldSettings&>(flowHoldConfig);
       config.flowVelocity=flowHoldConfig.velocity;
       config.heightSettings=flowHoldConfig.heightSettings;
-      config.flowHeightFallback=flowHoldConfig.heightFallback;
-      config.flowZeroMaxStddev=flowHoldConfig.zeroMaxStddev;
-      config.flowYawMaxRateDps=flowHoldConfig.yawMaxRateDps;
       // store current sensor calibration
       for(size_t i = 0; i < 3; i++)
       {
@@ -646,13 +627,7 @@ class Model
     Diagnostic::Mailbox<FlowHoldTelemetry> flowHoldTelemetryMailbox;
     FlowHoldTelemetry flowHoldTelemetry;
     Diagnostic::Mailbox<Blackbox::FlowLogStatus> flowLogStatus;
-    Diagnostic::ControlTiming controlTiming;
-    Diagnostic::Mailbox<Diagnostic::ControlTiming> controlTimingMailbox;
-    Blackbox::FlowRollDiag flowRollDiag;
-    Diagnostic::Mailbox<Blackbox::FlowRollDiag> flowRollDiagMailbox;
     FlowHoldTelemetry flowHoldControlTelemetry; // controller + Blackbox task only
-    struct MixerAuthority {float requestedPitch=0,appliedPitch=0,requestedRoll=0,requestedYaw=0,requestedThrust=0,appliedThrust=0,shift=0,scale=1;bool high=false,low=false;} mixerAuthority;
-    Diagnostic::FlowGyroQueue flowGyroQueue;
     Diagnostic::Mailbox<Diagnostic::ImuSample> motionAccelMailbox, motionImuMailbox;
     Diagnostic::HeightSample motionHeight;
     Logger logger;

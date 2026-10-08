@@ -12,12 +12,10 @@
 #define ESPFC_INPUT_PIN 6 // ppm
 
 #define ESPFC_OUTPUT_COUNT 4
-// QUADX: right rear, right front, left rear, left front.
-// Saved pin_output_N values retain precedence over these defaults.
-#define ESPFC_OUTPUT_0 12
-#define ESPFC_OUTPUT_1 13
-#define ESPFC_OUTPUT_2 21
-#define ESPFC_OUTPUT_3 14
+#define ESPFC_OUTPUT_0 39
+#define ESPFC_OUTPUT_1 40
+#define ESPFC_OUTPUT_2 41
+#define ESPFC_OUTPUT_3 42
 
 #define ESPFC_SERIAL_0
 #define ESPFC_SERIAL_0_DEV Serial0

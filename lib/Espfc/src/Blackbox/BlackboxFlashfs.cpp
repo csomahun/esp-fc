@@ -95,14 +95,17 @@ int flashfsInit(void)
 
 bool IRAM_ATTR flashfsFlushAsync(bool force)
 {
+    if(!flashfsLogStarted()) flashfsLogBegin();
+
     auto buffer = reinterpret_cast<BufferType*>(flashfs.buffer);
     const size_t size = buffer->size();
-    if(!force && size < FLASHFS_FLUSH_BUFFER_SIZE) return false;
     if(flashfs.partition && size > 0)
     {
-        if(!flashfsLogStarted()) flashfsLogBegin();
+        //uint32_t newAddress = force ? (flashfs.address + size) : Espfc::Math::alignAddressToWrite(flashfs.address, size, FLASHFS_FLUSH_BUFFER_SIZE);
+        //size_t toWrite = newAddress - flashfs.address;
         uint8_t tmp[FLASHFS_FLUSH_BUFFER_SIZE];
-        while(buffer->size() && (force || buffer->size() >= FLASHFS_FLUSH_BUFFER_SIZE))
+        size_t chunks = (size / FLASHFS_FLUSH_BUFFER_SIZE) + 1;
+        while(chunks--)
         {
             size_t len = buffer->pop(tmp, FLASHFS_FLUSH_BUFFER_SIZE);
             flashfsWriteAbs(flashfs.address, tmp, len);

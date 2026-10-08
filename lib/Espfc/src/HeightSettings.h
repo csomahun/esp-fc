@@ -41,7 +41,6 @@ struct HeightTelemetry {
   float pressure=0,temperature=0,raw=0,median=0,filtered=0,baroVelocity=0; // derivative for diagnostics only
   float noiseMean=0,noiseStd=0,innovation=0,innovationRms=0,trust=1;
   float bodyX=0,bodyY=0,bodyZ=0,accelRaw=0,accelFiltered=0,accelBias=0;
-  float flowFiltered=0,flowMedian=0;bool groundConfirmed=false;
   float accelAfter=0;bool stationaryConfirmed=false,fusionValid=false,gyroStationary=false,accelStationary=false;
   float height=0,velocity=0,groundPressure=0,groundMean=0,groundStd=0;
   uint32_t groundSamples=0;

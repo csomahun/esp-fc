@@ -79,31 +79,7 @@ class Hardware
       detectAccel();
       detectMag();
       detectBaro();
-#if defined(ESPFC_I2C_0)
-      i2cBus.health.resetRuntime();
-#endif
       return 1;
-    }
-
-    void serviceI2C(uint32_t now)
-    {
-      auto& h=_model.sensorHealth;h.observe(now);
-#if defined(ESPFC_I2C_0) && defined(ESPFC_I2C_0_SOFT)
-      auto& b=i2cBus.health;
-      b.rearmRecoveryBudget(h.gyroFresh(now));
-      if(!b.recoveryDue(now,_model.isActive(MODE_ARMED)))return;
-      b.startRecovery(now);h.event(3,now,b.attempts.load());
-      bool ok=i2cBus.recover();
-      // Verify the gyro's identity after releasing the lines; do not run its
-      // blocking initialization or change sensor/control configuration here.
-      if(ok && _model.state.gyroDev && _model.state.gyroDev->getBus()->getType()==BUS_I2C)
-      {
-        const uint32_t before=b.failures.load();
-        ok=_model.state.gyroDev->testConnection();
-        if(!ok&&b.failures.load()==before)b.lastError=7; // transport succeeded, identity did not
-      }
-      b.finishRecovery(ok);h.event(ok?4:5,micros(),ok?0:b.lastError.load());
-#endif
     }
 
     void onI2CError()
@@ -120,7 +96,6 @@ class Hardware
 #endif
 #if defined(ESPFC_I2C_0)
       int i2cResult = i2cBus.begin(_model.config.pin[PIN_I2C_0_SDA], _model.config.pin[PIN_I2C_0_SCL], _model.config.i2cSpeed * 1000ul);
-      _model.sensorHealth.bus=&i2cBus.health;
       i2cBus.onError = std::bind(&Hardware::onI2CError, this);
       _model.logger.info().log(F("I2C SETUP")).log(_model.config.pin[PIN_I2C_0_SDA]).log(_model.config.pin[PIN_I2C_0_SCL]).log(_model.config.i2cSpeed).logln(i2cResult);
 #endif

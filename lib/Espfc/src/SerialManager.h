@@ -24,8 +24,6 @@ class SerialManager
     static Device::SerialDevice * getSerialPortById(SerialPort portId);
 
   private:
-    Device::FlowSample _pendingFlow;bool _havePendingFlow=false,_pendingReliable=false;uint32_t _pendingSequence=0;
-    void processPendingFlow(uint32_t now);
     void next()
     {
       _current++;

@@ -79,8 +79,6 @@ void EspTwoWire::begin(uint8_t address){
   begin();
 }
 
-bool EspTwoWire::recover(){flush();const bool ok=esp_twi_recover();_lastError=ok?0:(esp_twi_status()==I2C_SDA_HELD_LOW?4:5);return ok;}
-
 uint8_t EspTwoWire::status(){
 	return esp_twi_status();
 }
@@ -101,8 +99,7 @@ size_t IRAM_ATTR EspTwoWire::requestFrom(uint8_t address, size_t size, bool send
   if(size > ESPWIRE_BUFFER_LENGTH){
     size = ESPWIRE_BUFFER_LENGTH;
   }
-  _lastError=esp_twi_readFrom(address, rxBuffer, size, sendStop);
-  size_t read = _lastError == 0 ? size : 0;
+  size_t read = (esp_twi_readFrom(address, rxBuffer, size, sendStop) == 0) ? size : 0;
   rxBufferIndex = 0;
   rxBufferLength = read;
   return read;
@@ -140,7 +137,6 @@ uint8_t IRAM_ATTR EspTwoWire::endTransmission(uint8_t sendStop){
   txBufferIndex = 0;
   txBufferLength = 0;
   transmitting = 0;
-  _lastError=ret;
   return ret;
 }
 

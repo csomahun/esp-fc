@@ -31,8 +31,6 @@
 uint16_t esp_twi_dcount = 18;
 static unsigned char esp_twi_sda, esp_twi_scl;
 static uint32_t esp_twi_clockStretchLimit;
-static uint32_t transactionStart;
-static bool transactionFailed;
 
 #if defined(ESP8266)
   #define SDA_LOW()   (GPES = (1 << esp_twi_sda)) //Enable SDA (becomes output and since GPO is 0 for the pin, it will pull the line low)
@@ -64,17 +62,6 @@ static bool transactionFailed;
   #define SCL_LOW()   (pinMode(esp_twi_scl, OUTPUT))
   #define SCL_HIGH()  (pinMode(esp_twi_scl, INPUT_PULLUP))
   #define SCL_READ()  (digitalRead(esp_twi_scl))
-#elif defined(ESPFC_TWI_FAULT_TEST) && defined(UNIT_TEST)
-  extern void twiTestSda(bool released);
-  extern void twiTestScl(bool released);
-  extern bool twiTestReadSda();
-  extern bool twiTestReadScl();
-  #define SDA_LOW() twiTestSda(false)
-  #define SDA_HIGH() twiTestSda(true)
-  #define SCL_LOW() twiTestScl(false)
-  #define SCL_HIGH() twiTestScl(true)
-  #define SDA_READ() twiTestReadSda()
-  #define SCL_READ() twiTestReadScl()
 #elif defined(UNIT_TEST)
   #define SDA_LOW()   //Enable SDA (becomes output and since GPO is 0 for the pin, it will pull the line low)
   #define SDA_HIGH()  //Disable SDA (becomes input and since it has pullup it will go high)
@@ -225,21 +212,10 @@ static inline IRAM_ATTR void esp_twi_delay(unsigned int v)
   }
 }
 
-// A clock-stretch failure is a transfer failure, never an ACK/data bit.
-static IRAM_ATTR bool esp_twi_wait_scl() {
-  if(transactionFailed)return false;
-  const uint32_t start=micros();uint32_t spins=0;
-  while(!SCL_READ()) {
-    if(uint32_t(micros()-start)>=230u || ++spins>=esp_twi_clockStretchLimit || uint32_t(micros()-transactionStart)>=2000u) {transactionFailed=true;return false;}
-  }
-  if(uint32_t(micros()-transactionStart)>=2000u){transactionFailed=true;return false;}
-  return true;
-}
-static IRAM_ATTR uint8_t esp_twi_end_error(uint8_t error){SDA_HIGH();SCL_HIGH();return transactionFailed?5:error;}
 static IRAM_ATTR bool esp_twi_write_start(void) {
   SCL_HIGH();
   SDA_HIGH();
-  if (!esp_twi_wait_scl() || SDA_READ() == 0) return false;
+  if (SDA_READ() == 0) return false;
   esp_twi_delay(esp_twi_dcount);
   SDA_LOW();
   esp_twi_delay(esp_twi_dcount);
@@ -247,11 +223,12 @@ static IRAM_ATTR bool esp_twi_write_start(void) {
 }
 
 static IRAM_ATTR bool esp_twi_write_stop(void){
+  uint32_t i = 0;
   SCL_LOW();
   SDA_LOW();
   esp_twi_delay(esp_twi_dcount);
   SCL_HIGH();
-  if(!esp_twi_wait_scl())return false;
+  while (SCL_READ() == 0 && (i++) < esp_twi_clockStretchLimit); // Clock stretching
   esp_twi_delay(esp_twi_dcount);
   SDA_HIGH();
   esp_twi_delay(esp_twi_dcount);
@@ -259,22 +236,24 @@ static IRAM_ATTR bool esp_twi_write_stop(void){
 }
 
 static IRAM_ATTR bool esp_twi_write_bit(bool bit) {
+  uint32_t i = 0;
   SCL_LOW();
   if (bit) SDA_HIGH();
   else SDA_LOW();
   esp_twi_delay(esp_twi_dcount); //esp_twi_delay(esp_twi_dcount+1);
   SCL_HIGH();
-  if(!esp_twi_wait_scl())return false;
+  while (SCL_READ() == 0 && (i++) < esp_twi_clockStretchLimit);// Clock stretching
   esp_twi_delay(esp_twi_dcount);
   return true;
 }
 
 static IRAM_ATTR bool esp_twi_read_bit(void) {
+  uint32_t i = 0;
   SCL_LOW();
   SDA_HIGH();
   esp_twi_delay(esp_twi_dcount); //esp_twi_delay(esp_twi_dcount+2);
   SCL_HIGH();
-  if(!esp_twi_wait_scl())return false;
+  while (SCL_READ() == 0 && (i++) < esp_twi_clockStretchLimit);// Clock stretching
   bool bit = SDA_READ();
   esp_twi_delay(esp_twi_dcount);
   return bit;
@@ -283,11 +262,10 @@ static IRAM_ATTR bool esp_twi_read_bit(void) {
 static IRAM_ATTR bool esp_twi_write_byte(unsigned char byte) {
   unsigned char bit;
   for (bit = 0; bit < 8; bit++) {
-    if(!esp_twi_write_bit(byte & 0x80))return false;
+    esp_twi_write_bit(byte & 0x80);
     byte <<= 1;
   }
-  const bool nack=esp_twi_read_bit();
-  return !transactionFailed&&!nack;
+  return !esp_twi_read_bit();//NACK/ACK
 }
 
 static IRAM_ATTR unsigned char esp_twi_read_byte(bool nack) {
@@ -300,50 +278,59 @@ static IRAM_ATTR unsigned char esp_twi_read_byte(bool nack) {
 
 unsigned char IRAM_ATTR esp_twi_writeTo(unsigned char address, unsigned char * buf, unsigned int len, unsigned char sendStop){
   unsigned int i;
-  transactionStart=micros();transactionFailed=false;
-  if(!esp_twi_write_start()) return esp_twi_end_error(4);//line busy
+  if(!esp_twi_write_start()) return 4;//line busy
   if(!esp_twi_write_byte(((address << 1) | 0) & 0xFF)) {
     if (sendStop) esp_twi_write_stop();
-    return esp_twi_end_error(2); //received NACK on transmit of address
+    return 2; //received NACK on transmit of address
   }
   for(i=0; i<len; i++) {
     if(!esp_twi_write_byte(buf[i])) {
       if (sendStop) esp_twi_write_stop();
-      return esp_twi_end_error(3);//received NACK on transmit of data
+      return 3;//received NACK on transmit of data
     }
   }
   if(sendStop) esp_twi_write_stop();
-  if(transactionFailed)return esp_twi_end_error(5);
-  if(sendStop && (!SDA_READ()||!SCL_READ()))return esp_twi_end_error(4);
+  i = 0;
+  while(SDA_READ() == 0 && (i++) < 10){
+    SCL_LOW();
+    esp_twi_delay(esp_twi_dcount);
+    SCL_HIGH();
+    esp_twi_delay(esp_twi_dcount);
+  }
   return 0;
 }
 
 unsigned char IRAM_ATTR esp_twi_readFrom(unsigned char address, unsigned char* buf, unsigned int len, unsigned char sendStop){
   unsigned int i;
-  transactionStart=micros();transactionFailed=false;
-  if(!esp_twi_write_start()) return esp_twi_end_error(4);//line busy
+  if(!esp_twi_write_start()) return 4;//line busy
   if(!esp_twi_write_byte(((address << 1) | 1) & 0xFF)) {
     if (sendStop) esp_twi_write_stop();
-    return esp_twi_end_error(2);//received NACK on transmit of address
+    return 2;//received NACK on transmit of address
   }
-  if(!len)return esp_twi_end_error(6);
-  for(i=0; i<(len-1); i++) {buf[i]=esp_twi_read_byte(false);if(transactionFailed)return esp_twi_end_error(5);}
+  for(i=0; i<(len-1); i++) buf[i] = esp_twi_read_byte(false);
   buf[len-1] = esp_twi_read_byte(true);
   if(sendStop) esp_twi_write_stop();
-  if(transactionFailed)return esp_twi_end_error(5);
-  if(sendStop && (!SDA_READ()||!SCL_READ()))return esp_twi_end_error(4);
+  i = 0;
+  while(SDA_READ() == 0 && (i++) < 10){
+    SCL_LOW();
+    esp_twi_delay(esp_twi_dcount);
+    SCL_HIGH();
+    esp_twi_delay(esp_twi_dcount);
+  }
   return 0;
 }
 
-// Read-only health inspection; the old status loop never decremented its count.
-uint8_t esp_twi_status(){return !SCL_READ()?I2C_SCL_HELD_LOW:!SDA_READ()?I2C_SDA_HELD_LOW:I2C_OK;}
-bool esp_twi_recover(){
-  transactionStart=micros();transactionFailed=false;SDA_HIGH();SCL_HIGH();
-  if(!esp_twi_wait_scl())return esp_twi_end_error(5)==0;
-  for(unsigned i=0;i<9&&!SDA_READ();++i){
-    SCL_LOW();delayMicroseconds(5);SCL_HIGH();if(!esp_twi_wait_scl()){esp_twi_end_error(5);return false;}delayMicroseconds(5);
-  }
-  const bool stopped=esp_twi_write_stop();
-  const bool ok=stopped&&!transactionFailed&&SDA_READ()&&SCL_READ();
-  SDA_HIGH();SCL_HIGH();return ok;
+uint8_t esp_twi_status(){
+    if (SCL_READ()==0)     return I2C_SCL_HELD_LOW;       		//SCL held low by another device, no procedure available to recover
+    int clockCount = 20;
+
+    while (SDA_READ()==0 && clockCount>0){                      //if SDA low, read the bits slaves have to sent to a max
+        esp_twi_read_bit();
+        if (SCL_READ()==0) return I2C_SCL_HELD_LOW_AFTER_READ;  //I2C bus error. SCL held low beyond slave clock stretch time
+    }
+
+    if (SDA_READ()==0)     return I2C_SDA_HELD_LOW;       		//I2C bus error. SDA line held low by slave/another_master after n bits.
+
+    if(!esp_twi_write_start()) return I2C_SDA_HELD_LOW_AFTER_INIT;  //line busy. SDA again held low by another device. 2nd master?
+    else                   return I2C_OK;       				//all ok
 }

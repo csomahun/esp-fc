@@ -41,7 +41,7 @@ Espfc::Espfc espfc;
 
     bool IRAM_ATTR gyroTimerIsr(void* args)
     {
-      BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+      BaseType_t xHigherPriorityTaskWoken;
       vTaskNotifyGiveFromISR(gyroTaskHandle, &xHigherPriorityTaskWoken);
       return xHigherPriorityTaskWoken == pdTRUE;
     }

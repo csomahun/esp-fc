@@ -165,51 +165,26 @@ int SerialManager::begin()
   return 1;
 }
 
-void SerialManager::processPendingFlow(uint32_t now) {
-  if(!_havePendingFlow)return;
-  if(!_model.motion.gyroWindow.brackets(_pendingFlow.timestampUs)&&uint32_t(now-_pendingFlow.timestampUs)<10000)return;
-  auto height=_model.heightEstimator.flowHeight(now);
-  _model.motion.onFlow(_pendingFlow,_pendingSequence,height,now,_pendingReliable);
-  _cli.onFlowDiagnosticFrame(now,_pendingReliable);_havePendingFlow=false;
-}
-
 int FAST_CODE_ATTR SerialManager::update()
 {
   Stats::Measure measure(_model.state.stats, COUNTER_SERIAL);
   _ir.update();
   const auto& fh=_model.flowHoldConfig;
-  _model.motion.configureVelocity(fh.velocity,fh.revision,fh.swapXY,fh.invertX,fh.invertY,_model.isSwitchActive(MODE_AIRMODE),_model.isActive(MODE_ARMED),fh.heightFallback);
-  _model.motion.zeroMaxStddev=fh.zeroMaxStddev;
-  _model.motion.yawMaxRateDps=fh.yawMaxRateDps;
-  _model.motion.externalGyro=true;
-  Diagnostic::FlowGyroPoint gyroPoint;
-  while(_model.flowGyroQueue.pop(gyroPoint))_model.motion.gyroWindow.add(gyroPoint);
+  _model.motion.configureVelocity(fh.velocity,fh.revision,fh.swapXY,fh.invertX,fh.invertY);
   uint32_t motionNow = micros();
   _model.heightEstimator.config=fh.heightSettings;
-  _cli.recordHeightContext(motionNow);
   _model.heightEstimator.context(_model.isActive(MODE_ARMED),motionNow);
   Diagnostic::ImuSample motionImu;
   if(_model.motionImuMailbox.read(motionImu)) {
     _model.motion.predict(motionImu, motionNow);
-    const uint32_t heightNow=micros();
-    _cli.recordHeightImu(motionImu,heightNow);
-    _model.heightEstimator.imu(motionImu,heightNow);
+    _model.heightEstimator.imu(motionImu,micros());
     _cli.observeHeightImu(motionImu,micros());
   }
   Diagnostic::HeightPressureSample pressure;
-  if(_model.heightPressureMailbox.read(pressure)) {
-    const uint32_t heightNow=micros();
-    _cli.recordHeightPressure(pressure,heightNow);
-    if(_model.heightEstimator.pressure(pressure,heightNow)) {
-      _cli.verifyHeightReplay(heightNow);
-      _cli.observeHeightPressure(pressure,micros());
-    }
-  }
+  if(_model.heightPressureMailbox.read(pressure)&&_model.heightEstimator.pressure(pressure,micros()))_cli.observeHeightPressure(pressure,micros());
   motionNow=micros();
-  _cli.recordHeightTick(motionNow);
   _model.heightEstimator.tick(motionNow);
   _model.motion.height=_model.heightEstimator.flowHeight(motionNow);
-  processPendingFlow(motionNow);
   _model.motion.tick(motionNow);
   _model.motion.serviceStartupCalibration(motionNow, _model.isActive(MODE_ARMED));
   // Runtime configuration and sensor diagnostics belong to this task; the
@@ -233,7 +208,6 @@ int FAST_CODE_ATTR SerialManager::update()
   _model.flowHoldTelemetryMailbox.read(_model.flowHoldTelemetry);
   // Timestamp after mailbox read: the other core may have published a newer
   // controller snapshot since motionNow was taken at the start of this visit.
-  _cli.serviceHeightReplay(micros());
   _cli.updateFlowCapture(micros());
   _cli.updateMotionCalibration();
 
@@ -247,11 +221,9 @@ int FAST_CODE_ATTR SerialManager::update()
   if(_model.state.flow.active && _model.state.flow.serialIndex == static_cast<int>(_current))
   {
     if(stream) _flow.update(*stream, micros(), [this](const Device::FlowSample& sample, uint32_t sequence, bool timingReliable) {
-      if(_havePendingFlow){ // A second frame before coverage is a real missing interval.
-        _model.motion.onFlow(_pendingFlow,_pendingSequence,_model.heightEstimator.flowHeight(micros()),micros(),false);
-      }
-      _pendingFlow=sample;_pendingSequence=sequence;_pendingReliable=timingReliable;_havePendingFlow=true;
-      processPendingFlow(micros());
+      auto height = _model.heightEstimator.flowHeight(sample.timestampUs);
+      _model.motion.onFlow(sample, sequence, height, sample.timestampUs, timingReliable);
+      _cli.onFlowDiagnosticFrame(sample.timestampUs, timingReliable);
     });
     next();
     return 1;

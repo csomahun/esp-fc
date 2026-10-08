@@ -35,19 +35,10 @@ class EscDriverBase
 #if defined(UNIT_TEST)
     int begin(const EscConfig& conf) { return 1; }
     void end() {}
-    int attach(size_t channel, int pin, int pulse) {
-      if(channel >= 4) return 0;
-      testPins[channel] = pin; testPulses[channel] = pulse; return 1;
-    }
-    int write(size_t channel, int pulse) {
-      if(channel >= 4) return 0;
-      testPulses[channel] = pulse; return 1;
-    }
+    int attach(size_t channel, int pin, int pulse) { return 1; }
+    int write(size_t channel, int pulse) { return 1; }
     void apply() {}
-    int pin(size_t channel) const { return channel < 4 ? testPins[channel] : -1; }
-    // Host-only recording boundary; no ESP32 driver behavior is substituted in firmware.
-    int testPins[4] = {-1, -1, -1, -1};
-    int testPulses[4] = {};
+    int pin(size_t channel) const { return -1; }
     uint32_t telemetry(size_t channel) const { return 0; }
 #endif
 

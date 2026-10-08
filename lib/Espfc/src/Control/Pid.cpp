@@ -27,30 +27,26 @@ float FAST_CODE_ATTR Pid::update(float setpoint, float measurement)
   
   // P-term
   pTerm = Kp * error * pScale;
-  pTerm = ptermFilter.updateTimed(pTerm, dt);
+  pTerm = ptermFilter.update(pTerm);
 
   // I-term
   iTermError = error;
   if(Ki > 0.f && iScale > 0.f)
   {
-    // Keep the relax filter current even while motor authority is limited.
-    if(itermRelax)
-    {
-      const bool increasing = (iTerm > 0 && iTermError > 0) || (iTerm < 0 && iTermError < 0);
-      const bool incrementOnly = itermRelax == ITERM_RELAX_RP_INC || itermRelax == ITERM_RELAX_RPY_INC;
-      itermRelaxBase = setpoint - itermRelaxFilter.updateTimed(setpoint, dt);
-      itermRelaxFactor = std::max(0.0f, 1.0f - std::abs(Math::toDeg(itermRelaxBase)) * 0.025f);
-      if(!incrementOnly || increasing) iTermError *= itermRelaxFactor;
-    }
-    const float delta = Ki * iScale * iTermError * dt;
     if(!outputSaturated)
-      iTerm = Math::clamp(iTerm + delta, -iLimit, iLimit);
-    else if(iTerm > 0.f && delta < 0.f)
-      iTerm = std::max(0.f, iTerm + delta);
-    else if(iTerm < 0.f && delta > 0.f)
-      iTerm = std::min(0.f, iTerm + delta);
-    // Saturation permits unwinding existing bias, never growth or crossing zero.
-
+    {
+      // I-term relax
+      if(itermRelax)
+      {
+        const bool increasing = (iTerm > 0 && iTermError > 0) || (iTerm < 0 && iTermError < 0);
+        const bool incrementOnly = itermRelax == ITERM_RELAX_RP_INC || itermRelax == ITERM_RELAX_RPY_INC;
+        itermRelaxBase = setpoint - itermRelaxFilter.update(setpoint);
+        itermRelaxFactor = std::max(0.0f, 1.0f - std::abs(Math::toDeg(itermRelaxBase)) * 0.025f); // (itermRelaxBase / 40)
+        if(!incrementOnly || increasing) iTermError *= itermRelaxFactor;
+      }
+      iTerm += Ki * iScale * iTermError * dt;
+      iTerm = Math::clamp(iTerm, -iLimit, iLimit);
+    }
   }
   else
   {
@@ -61,10 +57,10 @@ float FAST_CODE_ATTR Pid::update(float setpoint, float measurement)
   if(Kd > 0.f && dScale > 0.f)
   {
     //dTerm = (Kd * dScale * (((error - prevError) * dGamma) + (prevMeasurement - measure) * (1.f - dGamma)) / dt);
-    dTerm = Kd * dScale * ((prevMeasurement - measurement) / dt);
-    dTerm = dtermNotchFilter.updateTimed(dTerm, dt);
-    dTerm = dtermFilter.updateTimed(dTerm, dt);
-    dTerm = dtermFilter2.updateTimed(dTerm, dt);
+    dTerm = Kd * dScale * ((prevMeasurement - measurement) * rate);
+    dTerm = dtermNotchFilter.update(dTerm);
+    dTerm = dtermFilter.update(dTerm);
+    dTerm = dtermFilter2.update(dTerm);
   }
   else
   {
@@ -74,8 +70,8 @@ float FAST_CODE_ATTR Pid::update(float setpoint, float measurement)
   // F-term
   if(Kf > 0.f && fScale > 0.f)
   {
-    fTerm = Kf * fScale * (setpoint - prevSetpoint) / dt;
-    fTerm = ftermFilter.updateTimed(fTerm, dt);
+    fTerm = Kf * fScale * (setpoint - prevSetpoint) * rate;
+    fTerm = ftermFilter.update(fTerm);
   }
   else
   {

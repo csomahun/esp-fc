@@ -37,7 +37,6 @@ class Pid
   public:
     Pid();
     void begin();
-    void setElapsed(float seconds) { dt = seconds; }
     float update(float setpoint, float measure);
 
     float rate;
