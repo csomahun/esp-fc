@@ -127,8 +127,8 @@ void FAST_CODE_ATTR Mixer::updateMixer(const MixerConfig& mixer, float * outputs
   sources[MIXER_SOURCE_PITCH] =
       _model.state.output[AXIS_PITCH] * MIXER_PITCH_SCALE;
 
-  sources[MIXER_SOURCE_YAW] =
-      _model.state.output[AXIS_YAW] * (_model.config.yawReverse ? 1.f : -1.f);
+  const float requestedYaw=YawTrim::request(_model.state.output[AXIS_YAW],_model.config.yawStaticTrim,_model.isActive(MODE_ARMED));
+  sources[MIXER_SOURCE_YAW] = requestedYaw * (_model.config.yawReverse ? 1.f : -1.f);
 
   sources[MIXER_SOURCE_THRUST] =
       _model.state.output[AXIS_THRUST];
@@ -220,7 +220,7 @@ void FAST_CODE_ATTR Mixer::updateMixer(const MixerConfig& mixer, float * outputs
   }
 
   bool saturated = allocateQuad && allocation.scale < 1.f;
-  bool lowerContact = false, upperContact = false;
+  bool lowerContact = false, upperContact = false, clipped = false;
   for(size_t i = 0; i < mixer.count; i++)
   {
     const OutputChannelConfig& occ = _model.config.output.channel[i];
@@ -232,9 +232,32 @@ void FAST_CODE_ATTR Mixer::updateMixer(const MixerConfig& mixer, float * outputs
       // Keep the legacy anti-windup behavior for other mixer geometries.
       if(!allocateQuad && outputs[i] >= 0.98f) saturated = true;
     }
+    const float beforeLimit=outputs[i];
     outputs[i] = limitOutput(outputs[i], occ, _model.config.output.motorLimit);
+    clipped |= beforeLimit!=outputs[i] || (!occ.servo && (outputs[i]<-1.f || outputs[i]>1.f));
   }
   _model.setOutputSaturated(saturated);
+  auto& yt=_model.yawTrimControlStatus;
+  yt.configured=_model.config.yawStaticTrim;yt.pid=_model.state.output[AXIS_YAW];yt.requested=requestedYaw;
+  const auto& yawPid=_model.state.innerPid[AXIS_YAW];yt.p=yawPid.pTerm;yt.i=yawPid.iTerm;yt.d=yawPid.dTerm;
+  yt.setpoint=_model.state.desiredRate[AXIS_YAW];yt.gyro=_model.state.gyro[AXIS_YAW];
+  yt.flags=YawTrimStatus::SAMPLED | (_model.isActive(MODE_ARMED)?YawTrimStatus::ARMED:0) |
+    (allocateQuad?YawTrimStatus::PRIORITY:0) | (saturated?YawTrimStatus::SATURATED:0) |
+    (fabsf(thrust-requestedThrust)>1e-6f?YawTrimStatus::SHIFTED:0) |
+    (lowerContact?YawTrimStatus::LOWER:0) | (upperContact?YawTrimStatus::UPPER:0) |
+    (clipped?YawTrimStatus::CLIPPED:0) | (!YawTrim::valid(yt.configured)?YawTrimStatus::INVALID_TRIM:0);
+  bool known=(mixer.count==4)&&(_model.config.mixerType==FC_MIXER_QUADX||_model.config.mixerType==FC_MIXER_QUADX_1234);
+  for(unsigned i=0;i<mixer.count;++i)if(_model.config.output.channel[i].servo)known=false;
+  yt.applied=0;
+  if(known) {
+    yt.flags|=YawTrimStatus::APPLIED_KNOWN;
+    // Orthogonal built-in quad yaw projection, after all normalized clipping.
+    for(unsigned i=0;i<4;++i) {
+      const float sign=_model.config.mixerType==FC_MIXER_QUADX ? ((i==0||i==3)?-1.f:1.f) : ((i==0||i==2)?-1.f:1.f);
+      yt.applied+=Math::clamp(outputs[i],-1.f,1.f)*sign*0.25f;
+    }
+    yt.applied*=(_model.config.yawReverse?1.f:-1.f);
+  }
   if(_model.config.debugMode == DEBUG_MOTOR_ALLOCATION)
   {
     _model.state.debug[0] = allocationDebug(requestedThrust);
@@ -312,6 +335,12 @@ void FAST_CODE_ATTR Mixer::writeOutput(const MixerConfig& mixer, float * out)
     }
   }
 
+  if(_model.config.debugMode == DEBUG_MOTOR_OUTPUT) {
+    for(unsigned i=0;i<4;++i) {
+      _model.state.debug[i]=_model.state.outputUs[i];
+      _model.state.debug[i+4]=0; // zero means no motor-driver write
+    }
+  }
   for(size_t i = 0; i < OUTPUT_CHANNELS; i++)
   {
     const OutputChannelConfig& och = _model.config.output.channel[i];
@@ -321,9 +350,19 @@ void FAST_CODE_ATTR Mixer::writeOutput(const MixerConfig& mixer, float * out)
     }
     else
     {
-      if(_motor) _motor->write(i, _model.state.outputUs[i]);
+      if(_motor) {
+        if(_model.config.debugMode == DEBUG_MOTOR_OUTPUT && i<4) _model.state.debug[i+4]=_model.state.outputUs[i];
+        _motor->write(i, _model.state.outputUs[i]);
+      }
     }
   }
+
+  auto& yt=_model.yawTrimControlStatus;
+  if(stop){yt.flags|=YawTrimStatus::STOPPED;yt.applied=0;}
+  yt.timestampUs=micros();
+  for(unsigned i=0;i<4;++i)yt.motors[i]=_model.state.outputUs[i];
+  _model.yawTrimMailbox.publish(yt);
+  if(_model.config.debugMode==DEBUG_YAW_TRIM)yt.encode(_model.state.debug);
 
   if(_motor) _motor->apply();
   if(_servo) _servo->apply();

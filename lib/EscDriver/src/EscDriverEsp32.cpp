@@ -1,6 +1,7 @@
 #if defined(ESP32) && !defined(ESP32C3)
 
 #include <Arduino.h>
+#include <cstdio>
 #include "EscDriverEsp32.h"
 #include "Debug_Espfc.h"
 #include "soc/rmt_periph.h"
@@ -124,6 +125,17 @@ int EscDriverEsp32::pin(size_t channel) const
 {
   if (channel < 0 || channel >= ESC_CHANNEL_COUNT) return -1;
   return _channel[channel].pin;
+}
+
+int EscDriverEsp32::describeConfiguration(size_t channel, char* out, size_t size) const
+{
+  if(channel >= ESC_CHANNEL_COUNT || _channel[channel].pin == -1)
+    return std::snprintf(out,size,"channel=%u unattached\n",unsigned(channel));
+  const Slot& s = _channel[channel];
+  return std::snprintf(out,size,
+    "channel=%u pin=%d protocol=%d async=%d rate_hz=%ld interval_us=%ld divider=%u tick_ns=%.3f period_ticks=%ld pulse_1000_ticks=%ld pulse_2000_ticks=%ld source=DRIVER_INITIALIZED_CONFIG_NOT_PIN_MEASUREMENT\n",
+    unsigned(channel),int(s.pin),int(_protocol),int(_async),long(_rate),long(_interval),unsigned(s.divider),
+    double(s.divider)*DURATION_CLOCK/2.0,long(s.pulse_space),long(s.pulse_min),long(s.pulse_max));
 }
 
 uint32_t IRAM_ATTR EscDriverEsp32::telemetry(size_t channel) const

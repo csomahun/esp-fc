@@ -1,0 +1,1195 @@
+HEAD.txt
+fe36de3d227246ff13bc77b07b37f2c020992ce8
+
+
+restore-provenance.txt
+Recovered tree: 6ee75dc3ec34a58f476c4df4725fc83e66a92064
+Loose object local mtime: 2026-10-01 23:57:16 Europe/Budapest
+Latest discovered pre-Oct02 root tree; not a dated commit or proof of installed firmware.
+Original HEAD: fe36de3d227246ff13bc77b07b37f2c020992ce8
+Full current tracked and untracked nonignored files preserved in working-tree.zip.
+
+
+working-tree.zip
+.github/workflows/platformio.yml
+.gitignore
+LICENSE
+README.md
+bin/bbread.py
+bin/recv.sh
+boards/esp32s3_flash_16MB.json
+build_identity.py
+docker-compose.yml
+docker/Dockerfile
+docs/ATTITUDE-TIMING-REVIEW.md
+docs/BARO-ALTITUDE-TRACE.md
+docs/BMP180-LSM303DLHC-MAG.md
+docs/CONTROL-TIMING-FIX.md
+docs/CONTROL-TIMING.md
+docs/DISARM-MOTOR-AUDIT.md
+docs/FLIGHT-130642-REVIEW.md
+docs/FLIGHT-141152-RATE-TRACE.md
+docs/FLIGHT-205642-REVIEW.md
+docs/FLIGHT-LOG-REVIEW-20261003.md
+docs/FLOW-AIRMODE-ACTIVATION.md
+docs/FLOW-CALIBRATION-STREAM.md
+docs/FLOW-GUARD-RECOVERY.md
+docs/FLOW-HEIGHT-FALLBACK.md
+docs/FLOW-HEIGHT-SMOOTHING.md
+docs/FLOW-HOLD-CAPTURE.md
+docs/FLOW-HOLD-PERSISTENCE.md
+docs/FLOW-HOLD-V1.md
+docs/FLOW-HOLD-V2.md
+docs/FLOW-MOTION-PHASE2.md
+docs/FLOW-PACKET-DIAGNOSTICS.md
+docs/FLOW-RELIABILITY-AUTHORITY.md
+docs/FLOW-ROLL.md
+docs/FLOW-STARTUP-CALIBRATION.md
+docs/FLOW-TRANSLATION-VALIDATION.md
+docs/FLOW-UART-PHASE1.md
+docs/FLOW-VELOCITY-HOLD.md
+docs/FLOW-VELOCITY-PERSISTENCE.md
+docs/HEIGHT-ESTIMATOR.md
+docs/HEIGHT-GROUND-CALIBRATION.md
+docs/HEIGHT-OBSERVER-FIX.md
+docs/HEIGHT-REAL-REPLAY.md
+docs/HEIGHT-STARTUP-GROUND.md
+docs/I2C-SENSOR-SAFETY.md
+docs/IR-OBSTACLE.md
+docs/ITERM-RECOVERY.md
+docs/L3G4200D.md
+docs/LSM303DLHC.md
+docs/MOTOR-MAPPING-AUDIT.md
+docs/MOTOR-OUTPUT-AUDIT.md
+docs/OCT03-CHANGE-HISTORY.md
+docs/PWM-416-AUDIT.md
+docs/RATE-MOTOR-CHAIN-AUDIT.md
+docs/RATE-OSCILLATION-ANALYSIS.md
+docs/calculations.ods
+docs/cli.md
+docs/config/pwm-416.cli
+docs/connections.md
+docs/development.md
+docs/dshot_gcr_dump.txt
+docs/esp-fc-esp32-i2c.fzz
+docs/esp-fc-esp32-spi.fzz
+docs/esp-fc-esp8266-i2c.fzz
+docs/flight-log-review-20261003.json
+docs/height_20_50_20_filtered.csv
+docs/height_20_50_20_metrics.json
+docs/images/bfc/bfc_cli_pins.png
+docs/images/bfc/bfc_configuration.png
+docs/images/bfc/bfc_options.png
+docs/images/esp-fc-esp32_i2c_wiring.png
+docs/images/esp-fc-esp32_spi_wiring.png
+docs/images/espfc_flashing.png
+docs/images/espfc_receiver.png
+docs/images/espfc_wemos_d1_mini_schematic.png
+docs/images/espfc_wemos_d1_mini_wiring.png
+docs/images/espfc_wemos_mini32_wiring.png
+docs/images/espfc_wifi_ap_connect.png
+docs/images/espfc_wifi_ap_enable.png
+docs/images/espfc_wiring_combined.png
+docs/images/esptool-js-flash-connect.png
+docs/images/esptool-js-flash-flashed.png
+docs/pyDrone_dump.txt
+docs/rate-motor-205642.json
+docs/setup.md
+docs/wireless.md
+docs/wiring.md
+include/.gitkeep
+lib/AHRS/library.json
+lib/AHRS/src/Madgwick.cpp
+lib/AHRS/src/Madgwick.h
+lib/AHRS/src/Mahony.cpp
+lib/AHRS/src/Mahony.h
+lib/AHRS/src/helper_3dmath.h
+lib/EscDriver/library.json
+lib/EscDriver/src/EscDriver.h
+lib/EscDriver/src/EscDriverEsp32.cpp
+lib/EscDriver/src/EscDriverEsp32.h
+lib/EscDriver/src/EscDriverEsp32c3.cpp
+lib/EscDriver/src/EscDriverEsp32c3.h
+lib/EscDriver/src/EscDriverEsp8266.cpp
+lib/EscDriver/src/EscDriverEsp8266.h
+lib/EscDriver/src/EscDriverRP2040.cpp
+lib/EscDriver/src/EscDriverRP2040.h
+lib/EspWire/library.json
+lib/EspWire/src/EspWire.cpp
+lib/EspWire/src/EspWire.h
+lib/EspWire/src/esp_twi.cpp
+lib/EspWire/src/esp_twi.h
+lib/EspWire/src/keywords.txt
+lib/EspWire/src/library.properties
+lib/Espfc/library.json
+lib/Espfc/src/Actuator.h
+lib/Espfc/src/Blackbox/Blackbox.cpp
+lib/Espfc/src/Blackbox/Blackbox.h
+lib/Espfc/src/Blackbox/BlackboxBridge.cpp
+lib/Espfc/src/Blackbox/BlackboxBridge.h
+lib/Espfc/src/Blackbox/BlackboxFlashfs.cpp
+lib/Espfc/src/Blackbox/BlackboxSerialBuffer.h
+lib/Espfc/src/Blackbox/FlowLog.h
+lib/Espfc/src/Blackbox/FlowRollDiag.h
+lib/Espfc/src/Buzzer.h
+lib/Espfc/src/Cli.h
+lib/Espfc/src/Control/ControlTiming.h
+lib/Espfc/src/Control/FlowHold.h
+lib/Espfc/src/Control/FlowVelocity.h
+lib/Espfc/src/Control/Pid.cpp
+lib/Espfc/src/Control/Pid.h
+lib/Espfc/src/Control/Rates.cpp
+lib/Espfc/src/Control/Rates.h
+lib/Espfc/src/Controller.cpp
+lib/Espfc/src/Controller.h
+lib/Espfc/src/Debug_Espfc.cpp
+lib/Espfc/src/Debug_Espfc.h
+lib/Espfc/src/Device/AccelDevice.h
+lib/Espfc/src/Device/AccelLSM303DLHC.h
+lib/Espfc/src/Device/BaroBMP085.h
+lib/Espfc/src/Device/BaroBMP280.h
+lib/Espfc/src/Device/BaroDevice.h
+lib/Espfc/src/Device/BaroSPL06.h
+lib/Espfc/src/Device/BusAwareDevice.h
+lib/Espfc/src/Device/BusDevice.h
+lib/Espfc/src/Device/BusI2C.cpp
+lib/Espfc/src/Device/BusI2C.h
+lib/Espfc/src/Device/BusSPI.cpp
+lib/Espfc/src/Device/BusSPI.h
+lib/Espfc/src/Device/BusSlave.cpp
+lib/Espfc/src/Device/BusSlave.h
+lib/Espfc/src/Device/FlashDevice.h
+lib/Espfc/src/Device/FlowUart.h
+lib/Espfc/src/Device/GyroBMI160.h
+lib/Espfc/src/Device/GyroDevice.h
+lib/Espfc/src/Device/GyroICM20602.h
+lib/Espfc/src/Device/GyroL3G4200D.h
+lib/Espfc/src/Device/GyroLSM6DSO.h
+lib/Espfc/src/Device/GyroMPU6050.h
+lib/Espfc/src/Device/GyroMPU6500.h
+lib/Espfc/src/Device/GyroMPU9250.h
+lib/Espfc/src/Device/I2cTransaction.h
+lib/Espfc/src/Device/InputCRSF.cpp
+lib/Espfc/src/Device/InputCRSF.h
+lib/Espfc/src/Device/InputDevice.h
+lib/Espfc/src/Device/InputEspNow.cpp
+lib/Espfc/src/Device/InputEspNow.h
+lib/Espfc/src/Device/InputIBUS.cpp
+lib/Espfc/src/Device/InputIBUS.hpp
+lib/Espfc/src/Device/InputPPM.cpp
+lib/Espfc/src/Device/InputPPM.h
+lib/Espfc/src/Device/InputSBUS.cpp
+lib/Espfc/src/Device/InputSBUS.h
+lib/Espfc/src/Device/MagAK8963.h
+lib/Espfc/src/Device/MagDevice.h
+lib/Espfc/src/Device/MagHMC5338L.h
+lib/Espfc/src/Device/MagLSM303DLHC.h
+lib/Espfc/src/Device/MagQMC5338L.h
+lib/Espfc/src/Device/SerialDevice.h
+lib/Espfc/src/Device/SerialDeviceAdapter.h
+lib/Espfc/src/Espfc.cpp
+lib/Espfc/src/Espfc.h
+lib/Espfc/src/Filter.cpp
+lib/Espfc/src/Filter.h
+lib/Espfc/src/FlowGyroWindow.h
+lib/Espfc/src/FlowHoldCapture.h
+lib/Espfc/src/FlowPacketWindow.h
+lib/Espfc/src/FlowRotationCapture.h
+lib/Espfc/src/Fusion.cpp
+lib/Espfc/src/Fusion.h
+lib/Espfc/src/Hal/Gpio.cpp
+lib/Espfc/src/Hal/Gpio.h
+lib/Espfc/src/Hal/Pgm.h
+lib/Espfc/src/Hardware.h
+lib/Espfc/src/HeightCapture.h
+lib/Espfc/src/HeightDiagnostics.h
+lib/Espfc/src/HeightEstimator.h
+lib/Espfc/src/HeightNativeReplay.h
+lib/Espfc/src/HeightReplayCodec.h
+lib/Espfc/src/HeightSettings.h
+lib/Espfc/src/HeightStatistics.h
+lib/Espfc/src/Input.cpp
+lib/Espfc/src/Input.h
+lib/Espfc/src/IrObstacle.h
+lib/Espfc/src/Logger.h
+lib/Espfc/src/Math/Bits.h
+lib/Espfc/src/Math/Crc.cpp
+lib/Espfc/src/Math/Crc.h
+lib/Espfc/src/Math/FFTAnalyzer.h
+lib/Espfc/src/Math/FreqAnalyzer.h
+lib/Espfc/src/Math/Sma.h
+lib/Espfc/src/Math/Utils.h
+lib/Espfc/src/Model.h
+lib/Espfc/src/ModelConfig.h
+lib/Espfc/src/ModelState.h
+lib/Espfc/src/MotionEstimator.h
+lib/Espfc/src/MotionStream.h
+lib/Espfc/src/Msp/Msp.h
+lib/Espfc/src/Msp/MspParser.h
+lib/Espfc/src/Msp/MspProcessor.h
+lib/Espfc/src/Output/Mixer.cpp
+lib/Espfc/src/Output/Mixer.h
+lib/Espfc/src/Output/Mixers.h
+lib/Espfc/src/Output/OutputIBUS.hpp
+lib/Espfc/src/Rc/Crsf.cpp
+lib/Espfc/src/Rc/Crsf.h
+lib/Espfc/src/Sensor/AccelSensor.h
+lib/Espfc/src/Sensor/BaroSensor.h
+lib/Espfc/src/Sensor/BaseSensor.cpp
+lib/Espfc/src/Sensor/BaseSensor.h
+lib/Espfc/src/Sensor/GyroSensor.cpp
+lib/Espfc/src/Sensor/GyroSensor.h
+lib/Espfc/src/Sensor/IrObstacleInput.cpp
+lib/Espfc/src/Sensor/IrObstacleInput.h
+lib/Espfc/src/Sensor/MagSensor.h
+lib/Espfc/src/Sensor/VoltageSensor.h
+lib/Espfc/src/SensorHealth.h
+lib/Espfc/src/SensorManager.cpp
+lib/Espfc/src/SensorManager.h
+lib/Espfc/src/SerialManager.cpp
+lib/Espfc/src/SerialManager.h
+lib/Espfc/src/Stats.h
+lib/Espfc/src/Storage.h
+lib/Espfc/src/Target/Queue.cpp
+lib/Espfc/src/Target/Queue.h
+lib/Espfc/src/Target/QueueAtomic.cpp
+lib/Espfc/src/Target/QueueAtomic.h
+lib/Espfc/src/Target/QueueFreeRTOS.cpp
+lib/Espfc/src/Target/QueueRP2040.cpp
+lib/Espfc/src/Target/Target.h
+lib/Espfc/src/Target/TargetESP32.h
+lib/Espfc/src/Target/TargetESP32c3.h
+lib/Espfc/src/Target/TargetESP32s2.h
+lib/Espfc/src/Target/TargetESP32s3.h
+lib/Espfc/src/Target/TargetESP8266.h
+lib/Espfc/src/Target/TargetEsp32Common.h
+lib/Espfc/src/Target/TargetRP2040.h
+lib/Espfc/src/Target/TargetUnitTest.h
+lib/Espfc/src/Telemetry.h
+lib/Espfc/src/Timer.cpp
+lib/Espfc/src/Timer.h
+lib/Espfc/src/Utils/BufferedTx.h
+lib/Espfc/src/Utils/FilterHelper.cpp
+lib/Espfc/src/Utils/FilterHelper.h
+lib/Espfc/src/Utils/MemoryHelper.h
+lib/Espfc/src/Utils/RingBuf.h
+lib/Espfc/src/Wireless.h
+lib/Kalman/src/Kalman.cpp
+lib/Kalman/src/Kalman.h
+lib/betaflight/library.json
+lib/betaflight/src/blackbox/blackbox.c
+lib/betaflight/src/blackbox/blackbox.h
+lib/betaflight/src/blackbox/blackbox_encoding.c
+lib/betaflight/src/blackbox/blackbox_encoding.h
+lib/betaflight/src/blackbox/blackbox_fielddefs.h
+lib/betaflight/src/blackbox/blackbox_io.c
+lib/betaflight/src/blackbox/blackbox_io.h
+lib/betaflight/src/build/build_config.h
+lib/betaflight/src/build/debug.h
+lib/betaflight/src/build/version.h
+lib/betaflight/src/cli/settings.h
+lib/betaflight/src/common/axis.h
+lib/betaflight/src/common/encoding.h
+lib/betaflight/src/common/maths.h
+lib/betaflight/src/common/printf.h
+lib/betaflight/src/common/time.h
+lib/betaflight/src/common/utils.h
+lib/betaflight/src/config/config.h
+lib/betaflight/src/config/feature.h
+lib/betaflight/src/config/parameter_group.h
+lib/betaflight/src/config/parameter_group_ids.h
+lib/betaflight/src/drivers/buf_writer.h
+lib/betaflight/src/drivers/compass/compass.h
+lib/betaflight/src/drivers/dshot.h
+lib/betaflight/src/drivers/io.h
+lib/betaflight/src/drivers/io_types.h
+lib/betaflight/src/drivers/light_led.h
+lib/betaflight/src/drivers/sdcard.h
+lib/betaflight/src/drivers/sensor.h
+lib/betaflight/src/drivers/serial.h
+lib/betaflight/src/drivers/time.h
+lib/betaflight/src/drivers/timer.h
+lib/betaflight/src/extract_headers.sh
+lib/betaflight/src/fc/board_info.h
+lib/betaflight/src/fc/config.h
+lib/betaflight/src/fc/controlrate_profile.h
+lib/betaflight/src/fc/parameter_names.h
+lib/betaflight/src/fc/rc.h
+lib/betaflight/src/fc/rc_controls.h
+lib/betaflight/src/fc/rc_modes.h
+lib/betaflight/src/fc/runtime_config.h
+lib/betaflight/src/flight/failsafe.h
+lib/betaflight/src/flight/gps_rescue.h
+lib/betaflight/src/flight/mixer.h
+lib/betaflight/src/flight/navigation.h
+lib/betaflight/src/flight/pid.h
+lib/betaflight/src/flight/position.h
+lib/betaflight/src/flight/rpm_filter.h
+lib/betaflight/src/flight/servos.h
+lib/betaflight/src/io/asyncfatfs/asyncfatfs.h
+lib/betaflight/src/io/beeper.h
+lib/betaflight/src/io/flashfs.h
+lib/betaflight/src/io/gps.h
+lib/betaflight/src/io/serial.h
+lib/betaflight/src/io/serial_4way.c
+lib/betaflight/src/io/serial_4way.h
+lib/betaflight/src/io/serial_4way_avrootloader.c
+lib/betaflight/src/io/serial_4way_avrootloader.h
+lib/betaflight/src/io/serial_4way_impl.h
+lib/betaflight/src/io/serial_4way_stk500v2.c
+lib/betaflight/src/io/serial_4way_stk500v2.h
+lib/betaflight/src/msp/msp_protocol.h
+lib/betaflight/src/msp/msp_protocol_v2_betaflight.h
+lib/betaflight/src/msp/msp_protocol_v2_common.h
+lib/betaflight/src/msp/msp_serial.h
+lib/betaflight/src/pg/motor.h
+lib/betaflight/src/pg/pg.h
+lib/betaflight/src/pg/pg_ids.h
+lib/betaflight/src/pg/rx.h
+lib/betaflight/src/platform.c
+lib/betaflight/src/platform.h
+lib/betaflight/src/platform_cpp.cpp
+lib/betaflight/src/rx/rx.h
+lib/betaflight/src/sensors/acceleration.h
+lib/betaflight/src/sensors/barometer.h
+lib/betaflight/src/sensors/battery.h
+lib/betaflight/src/sensors/compass.h
+lib/betaflight/src/sensors/gyro.h
+lib/betaflight/src/sensors/rangefinder.h
+lib/betaflight/src/sensors/sonar.h
+lib/printf/src/printf.c
+lib/printf/src/printf.h
+lib/readme.txt
+merge_firmware.py
+partitions_4M_nota.csv
+platformio.ini
+src/main.cpp
+test/all_native.ini
+test/all_native_sources.py
+test/data/height_20_50_20_real.txt
+test/host/__pycache__/test_height_native_integrity.cpython-313.pyc
+test/host/__pycache__/test_height_real_analysis.cpython-313.pyc
+test/host/__pycache__/test_rate_motor_chain.cpython-313.pyc
+test/host/legacy_hooks.cpp
+test/host/test_height_native_integrity.py
+test/host/test_height_real_analysis.py
+test/host/test_rate_motor_chain.py
+test/imu.ini
+test/imu_sources.py
+test/motor_mapping_sources.py
+test/rmt_analog_sources.py
+test/test_accel_lsm303dlhc/test_accel_lsm303dlhc.cpp
+test/test_baro_mag/test_baro_mag.cpp
+test/test_control_timing/test_control_timing.cpp
+test/test_esc/test_esc.cpp
+test/test_fc/test_fc.cpp
+test/test_flow_hold/mixer_host.cpp
+test/test_flow_hold/test_flow_hold.cpp
+test/test_flow_uart/test_flow_uart.cpp
+test/test_flow_velocity/test_flow_velocity.cpp
+test/test_gyro_l3g4200d/test_gyro_l3g4200d.cpp
+test/test_height_estimator/LegacyHeightEstimator.h
+test/test_height_estimator/test_height_estimator.cpp
+test/test_i2c_health/test_i2c_health.cpp
+test/test_i2c_health/twi_fault_test.cpp
+test/test_input_crsf/test_input_crsf.cpp
+test/test_ir_obstacle/test_ir_obstacle.cpp
+test/test_math/test_math.cpp
+test/test_motion_estimator/test_motion_estimator.cpp
+test/test_motor_mapping/mixer_host.cpp
+test/test_motor_mapping/test_motor_mapping.cpp
+test/test_msp/test_msp.cpp
+test/test_rmt_analog/test_rmt_analog.cpp
+tools/__pycache__/analyze_height_fixture.cpython-313.pyc
+tools/__pycache__/audit_rate_motor_chain.cpython-313.pyc
+tools/__pycache__/capture_height_native.cpython-313.pyc
+tools/__pycache__/height_step_compare.cpython-313.pyc
+tools/__pycache__/review_oct03_logs.cpython-313.pyc
+tools/analyze_height_fixture.py
+tools/analyze_rate_oscillation.py
+tools/audit_rate_motor_chain.py
+tools/capture_blackbox.py
+tools/capture_height_native.py
+tools/height_native_replay.cpp
+tools/height_replay.cpp
+tools/height_replay.py
+tools/height_step_compare.py
+tools/replay/HeightEstimatorBeforeFlowSmoothing.h
+tools/review_oct03_logs.py
+
+
+ARCHIVED CONTENT docs/DISARM-MOTOR-AUDIT.md
+# Disarmed front motors: source audit, 2026-10-06
+
+User reports physical M2/M4 (front, GPIO13/14) starting when tilted while
+disarmed. CLI simultaneously reports all outputUs=1000. Supplied source_id
+275fa0f705d77fea matches the local S3 build identity. Pins show SPI disabled;
+PWM/async1/416 Hz, minCommand1000, minThrottle1130, maxThrottle2000,
+servoRate0, DShot telemetry0, all four outputs marked motors.
+
+## Findings
+
+IMU processing and PID calculation continue while disarmed, intentionally.
+The output gate is in Output/Mixer.cpp: `_stop()` returns true when MODE_ARMED
+is false, independently of ANGLE/AIRMODE. `writeOutput()` then takes
+outputDisarmed[i] instead of the calculated mixer output for every motor.
+It records that in outputUs[i] and passes that same array to driver write(i).
+Changing minThrottle has no effect on that branch; minCommand is relevant.
+
+Model.h initializes outputDisarmed to minCommand. The other writer is
+MspProcessor.h::MSP_SET_MOTOR (Configurator motor test), which can intentionally
+override it. Such an override also appears in outputUs/motors; it is not a
+hidden second PID writer. It is not supported by the supplied all-1000 readout.
+
+EscDriverEsp32::write stores each command atomically. Async apply is a no-op.
+The RMT TX-end callback loads that slot, encodes the pulse and restarts the same
+channel. It has no reference to IMU, attitude, pitch, AIRMODE or arming state.
+A pulse already scheduled can finish before the next command takes effect;
+this is not an explanation for repeated tilt-dependent starts seconds later.
+All four slots use the same encoder. M2/M4 use RMT channels1/3; there is no
+front-motor-specific disarmed branch.
+
+At command1000 the audited encoder schedules HIGH999.9 us, LOW1403.1 us,
+then idle LOW until interrupt-driven restart. The driver is therefore NOT
+electrically silent when disarmed. The proprietary motor controllers must
+interpret that waveform as stop for this configuration to stop them.
+
+No second active GPIO13/14 writer was found:
+
+- SPI begin returns before target initialization with any bus pin=-1.
+- Servo rate0 prevents servo driver begin/attach. All outputs are motors.
+- UART uses43/44 and RX7; I2C17/18; buzzer5; ADC1/4; IR input9.
+- `motorInitEscDevice` in betaflight/platform_cpp.cpp registers metadata; it
+  does not generate a second motor signal. motorDisable ends the driver.
+- ESP32-S3 builds src/main.cpp and library drivers. Other platform drivers are
+  compile-guarded; an unrelated IDE tab is not an additional sketch entry point.
+- Single-core and multicore mixer paths are compile alternatives. In the S3
+  multicore path normal and sensor-safety fallback writes execute in updateOther,
+  not as a separate parallel IMU-to-motor bypass.
+
+The RMT implementation bypasses SDK write synchronization and relies on TX-end
+ISR rearming; no pin measurement was performed. Low-level peripheral faults,
+interrupt jitter, power/reference problems and controller interpretation remain
+unexcluded. Source inspection and host tests cannot prove actual GPIO voltage
+or pulse shape. The fact that both affected motors are in front is insufficient
+to distinguish a pitch command from wiring/mechanical/controller effects.
+
+## I-term detail
+
+Controller::resetIterm clears inner/outer I before the PID updates whenever
+disarmed. A subsequent PID update in that same iteration can add one increment;
+the next processed iteration clears it again. Thus small nonzero logged I values
+while disarmed are not evidence of an accumulator surviving multiple disarmed
+iterations. Duplicate-sample early returns can leave a snapshot unchanged; this
+is not new integration. Mixer disarm gating still excludes the PID output.
+
+## Verification added
+
+- test_motor_mapping: actual Mixer transitions from armed to disarmed with
+  large positive/negative R/P/Y demands, across all ANGLE/AIRMODE combinations;
+  twenty repeated updates each keep outputUs and driver-boundary commands1000,
+  with unchanged pins. No assumption that PID demands are zero.
+- test_rmt_analog: actual extracted driver encoder/handoff methods start from
+  commands[1500,1800,1500,1800] and accept1000 on all channels; twenty callbacks
+  each encode999.9/1403.1 us and retain command1000.
+- Both suites: **10/10 passed**. Log `.pio/disarm-audit-tests.log`.
+- Production code unchanged; no new firmware build/flash needed for test-only
+  additions. No claim that these host tests reproduce peripheral interrupts.
+
+No confirmed disarm gate bypass or duplicate motor signal generator was found.
+The next discriminating observation is actual GPIO13/14 pulse timing relative
+to motor-controller ground during the reported tilt, compared with GPIO12/21,
+with props removed. Do not randomly suppress all pulses or change minCommand:
+the custom controllers' no-signal behavior is not established. No flight test
+or further gain/mapping change is justified by the current disarm observation.
+
+
+
+ARCHIVED CONTENT docs/PWM-416-AUDIT.md
+# Original motor-controller waveform: PWM at 416 Hz
+
+2026-10-06. Audited local revision `fe36de3`, including the actual ESP32-S3
+driver, configuration sanitization, mixer, CLI, MSP and installed SDK headers.
+The supplied September measurements are user-reported hardware evidence, not
+new measurements made during this audit.
+
+## Decision
+
+Use the existing **PWM protocol, asynchronous, rate 416** for the next bench
+comparison. No new protocol, LEDC/MCPWM backend or flight-control rewrite is
+needed to obtain the approximately 1000..2000 us pulse family at approximately
+416 Hz. The 1000/1130 correspondence to 41.6/47% is real arithmetic, and makes
+this a substantially better waveform match than the previously used OneShot125.
+It does not establish that protocol mismatch caused the flight instability.
+
+**Exact autonomous carrier caveat:** this RMT backend is not a free-running PWM
+timer. Each complete HIGH/LOW sequence is hardware timed, but the next sequence
+is started by the TX-end ISR. It therefore cannot guarantee an exact, uninterrupted
+416 Hz carrier under arbitrary CPU/interrupt load. Configuration alone matches
+the nominal waveform approximately, not every physical edge exactly. Measure
+the gap/jitter before deciding whether a different hardware implementation is
+necessary. Do not interpret a passing host test as that electrical measurement.
+
+No production source, default, saved setting, mapping, gains, PID dt, filters,
+gyro configuration, estimator, FLOW or mixer behavior changed in this audit.
+The opt-in CLI file is not applied automatically or embedded in the build.
+
+## Source trace
+
+- `lib/EscDriver/src/EscDriver.h`: S3 selects `EscDriverEsp32`, four channels.
+- `lib/Espfc/src/Cli.h`: actual local names are `output_motor_protocol`,
+  `output_motor_async`, `output_motor_rate`, `output_min_command`,
+  `output_min_throttle`, `output_max_throttle`. Do not paste stock Betaflight
+  `motor_pwm_rate`/`min_throttle` names into this firmware's CLI.
+- `lib/Espfc/src/Msp/MspProcessor.h`: MSP advanced config reads/writes
+  `config.output.rate`; this is the Configurator motor PWM frequency field.
+- `lib/Espfc/src/Model.h::sanitize`: async PWM permits 50..480 Hz; OneShot125
+  50..2000; BRUSHED forces async and permits 50..8000. **416 is honored**.
+  Synchronous PWM can change loopSync when loopRate >500. Keep async=1 to
+  avoid that path and preserve the configured 800 Hz control rate.
+- `lib/Espfc/src/Output/Mixer.cpp::begin`: passes protocol/rate/async through;
+  attaches channel i to pin_output_i, initially with command 1000.
+- `EscDriverEsp32::begin`: clamps driver rate to 50..8000, computes integer
+  `interval = 1000000 / rate`, forces async for BRUSHED.
+- `initChannel`: programs RMT divider and per-channel pulse range; selects
+  `RMT_DEFAULT_CONFIG_TX`, with carrier modulation OFF, loop mode OFF and idle
+  output LOW. The separate RMT infrared carrier setting is not this PWM rate.
+- `writeAnalogCommand`: clamps command, maps to ticks, encodes HIGH then
+  LOW=(period-HIGH), followed by termination. `Slot::setDuration` splits each
+  duration into two 15-bit halves. `transmitCommand` starts that sequence.
+- `write`: atomic latest command per channel. Async `apply()` does nothing;
+  `txDoneCallback -> transmitOne -> writeAnalogCommand -> transmitCommand`
+  loads the latest value for the next full pulse. Multiple PID writes during a
+  period coalesce. A write after the callback's load waits another period.
+  A value is not applied halfway through the current HIGH pulse.
+
+The four channels are individually restarted, not a phase-locked/atomic four-
+channel bank. This audit neither changes nor claims to fix that. Software motor
+update telemetry measures mixer/apply calls, NOT electrical pulse repetitions.
+Configured 800 Hz is nominal: earlier observed PID rates were nearer 610 Hz.
+Neither value sets the asynchronous output repetition rate.
+
+## Waveform calculations
+
+Installed S3 SDK RMT default source is 80 MHz APB with flags=0. Driver divider:
+PWM=24 (0.3 us/tick), OneShot125=4 (0.05 us/tick), BRUSHED=8 (0.1 us/tick).
+At 416 Hz the integer interval is **2403 us**, not 2403.846 us. PWM encodes
+8010 ticks. Its HIGH endpoints round to 3333/6667 ticks, then integer mapping
+truncates intermediate results. Requested integer microseconds are approximate,
+with sub-microsecond quantization. All 416 Hz test durations fit the two 15-bit
+halves without overflow. No LEDC resolution is involved in this implementation.
+
+Below: exact **programmed** HIGH/LOW times from the encoder. For each row on
+hardware add an unknown restart gap `g >= 0` to LOW and total period:
+`frequency=1e6/(programmed_period+g)`;
+`duty=100*HIGH/(programmed_period+g)`.
+The restart gap can vary with load; no measured actual frequency is claimed.
+
+### PWM, async=1, rate=416
+
+Programmed period 2403.0 us; no-gap repetition 416.1465 Hz.
+
+| Command | HIGH us | LOW us | Duty, no gap |
+|---|---:|---:|---:|
+| 1000 | 999.9 | 1403.1 | 41.610% |
+| 1130 | 1129.8 | 1273.2 | 47.016% |
+| 1500 | 1500.0 | 903.0 | 62.422% |
+| 1920 | 1920.0 | 483.0 | 79.900% |
+| 1923 | 1923.0 | 480.0 | 80.025% |
+| 2000 | 2000.1 | 402.9 | 83.233% |
+
+At mathematically exact 416 Hz, 1000 us is 41.600%, 1130 us is 47.008%,
+and 1923 us is 79.9968%. The integer-period implementation makes 1923 slightly
+above 80% before restart latency. **Use 1920, not 1923, as the initial ceiling.**
+
+### OneShot125, async=1, rate=2000 (last supplied flight settings)
+
+The 20261004_205642 base CSV header confirms `unsynced_fast_pwm=1`,
+`fast_pwm_protocol=1`, `motor_pwm_rate=2000`. These describe the logged build;
+read current CLI settings before assuming they remain installed today.
+Programmed period 500 us; no-gap repetition 2000 Hz.
+
+| Command | HIGH us | LOW us | Duty, no gap |
+|---|---:|---:|---:|
+| 1000 | 125.00 | 375.00 | 25.00% |
+| 1130 | 141.25 | 358.75 | 28.25% |
+| 1500 | 187.50 | 312.50 | 37.50% |
+| 1920 | 240.00 | 260.00 | 48.00% |
+| 1923 | 240.35 | 259.65 | 48.07% |
+| 2000 | 250.00 | 250.00 | 50.00% |
+
+Both pulse widths and repetition differ strongly from the original observations.
+Motor rotation alone does not establish correct command interpretation.
+
+### BRUSHED, rate=416 (async forced)
+
+It maps command 1000..2000 to approximately **0..100%**, not to 1000..2000 us.
+For zero-length segments the existing Slot encoder emits two LOW ticks;
+therefore the endpoints are not an ideal constant HIGH/LOW symmetric model.
+
+| Command | HIGH us | LOW us | Period us | Duty, no gap | Frequency, no gap |
+|---|---:|---:|---:|---:|---:|
+| 1000 | 0 | 2403.2 | 2403.2 | 0% | 416.112 Hz |
+| 1130 | 312.3 | 2090.7 | 2403.0 | 12.996% | 416.147 Hz |
+| 1500 | 1201.5 | 1201.5 | 2403.0 | 50% | 416.147 Hz |
+| 1920 | 2210.7 | 192.3 | 2403.0 | 91.998% | 416.147 Hz |
+| 1923 | 2217.9 | 185.1 | 2403.0 | 92.297% | 416.147 Hz |
+| 2000 | 2403.0 | 0.2 | 2403.2 | 99.992% | 416.112 Hz |
+
+It is compiled for S3 through the same RMT driver, but these command semantics
+do not match this aircraft. Remapping all throttle endpoints to compensate
+would be a larger and less clear change than selecting PWM.
+
+## Disarm, motor stop and limits
+
+Driver PWM/OneShot command clamp is **800..2200**, not the configured armed
+minimum/maximum. BRUSHED clamps 1000..2000. Mixer `writeOutput` separately
+clamps normalized armed output -1..1 and maps it to minThrottle..maxThrottle.
+
+With the stated settings and no active motor-test override:
+
+| State | Command | PWM 416 | OneShot125 2000 | BRUSHED 416 |
+|---|---:|---|---|---|
+| Disarmed | 1000 | ~1000 us HIGH | 125 us HIGH | LOW |
+| Armed, MOTOR_STOP and low throttle | 1000 | same | same | same |
+| Armed minimum, MOTOR_STOP off | 1130 | ~1130 us HIGH | 141.25 us HIGH | ~13% duty |
+| Armed maximum | 2000 | ~83.23% duty | ~50% duty | ~100% duty |
+
+Disarm does not turn PWM pulses off. It keeps the custom board's expected
+arming/no-rotation command. Startup attach also uses 1000. Protocol DISABLED
+is a different setting, not the ordinary disarmed state.
+
+**MSP motor-test sliders write outputDisarmed directly.** They bypass the armed
+maxThrottle limit; even a configured 1920 maximum does not constrain those
+sliders. Keep every slider <=1920 explicitly. The `motors` CLI command only
+reports values; it does not run a test. Do not perform a stock ESC full-throttle
+calibration on these undocumented boards.
+
+## Configuration and bench procedure
+
+No firmware replacement is needed merely to select this already-existing PWM
+implementation, provided the installed firmware matches this audited path.
+The requested S3 build is supplied for verification; NOTHING FLASHED.
+
+With all props removed, save a copy of these read-only outputs first:
+
+```text
+build_info
+get output_
+get pin_output_
+get mixer_type
+get mixer_yaw_reverse
+```
+
+The protocol-only opt-in file `docs/config/pwm-416.cli` contains exactly:
+
+```text
+set output_motor_protocol PWM
+set output_motor_async 1
+set output_motor_rate 416
+save
+reboot
+```
+
+Use the existing endpoints min_command=1000/min_throttle=1130 only after checking
+the readback. They are not overwritten by the profile. Likewise QUADX, pins
+12/13/21/14, yawReverse, SPI/I2C, gains and all other configuration are untouched.
+After reboot repeat `get output_`, `motors`, `status`, `control_timing_status`.
+Expect PWM/1/416; nominal control/gyro rates should be unchanged.
+
+For an **explicit temporary armed-output bench cap**, separately apply:
+
+```text
+set output_max_throttle 1920
+save
+reboot
+```
+
+This is an opt-in bench limit, not an automatic firmware default, a universal
+maximum or a guarantee of safe operation. It changes the armed mixer range;
+record it and use the same range in any A/B comparison. Motor-test sliders still
+need manual limiting. No initial test should command 2000 in PWM mode.
+
+Check no rotation at 1000; increase each motor individually in small steps toward
+1130, then a modest value such as 1200, returning to 1000 each time. Record each
+motor's start/stop value and any restart or irregularity. Stop if a motor spins
+at 1000 or behaves unexpectedly. Do not sweep to the ceiling merely because it
+is documented. No props-on indoor test, repaired propeller test, or PID retuning
+is part of this validation.
+
+For electrical validation capture yellow relative to its black reference on
+each channel at 1000,1130,1500 and, only after lower points pass, up to1920:
+HIGH/LOW, rising-edge period min/max/mean over many periods, missing pulses and
+logic HIGH/LOW voltage, with firmware/motor-test command recorded. Repeat with
+normal logging load. A multimeter cannot verify pulse timing. Without a scope
+or suitable logic analyzer, startup observations remain partial evidence and
+do not verify carrier jitter or loaded thrust response. Command-to-rotation
+delay requires a synchronized speed/optical measurement too.
+
+The former logged comparison profile remains available: ONESHOT125/async1/rate2000.
+Restore actual saved previous values rather than assuming that header describes
+every installed configuration. Changing both protocol and its repetition rate
+is intentional waveform selection; no changes to the control loop are needed.
+
+## External checks
+
+- [Upstream ESP-FC driver](https://raw.githubusercontent.com/rtlopez/esp-fc/master/lib/EscDriver/src/EscDriverEsp32.cpp)
+  uses the same analog mapping and TX-end restart architecture. Local command
+  handoff is atomic; the inspected upstream copy uses a plain pulse field.
+- [Upstream setup guide](https://github.com/rtlopez/esp-fc/blob/master/docs/setup.md)
+  documents separated motor PWM rate and a 480 Hz PWM limit, and describes
+  BRUSHED as FET-drive output. Its generic ESC protocol/calibration advice does
+  not identify these proprietary boards' input requirements.
+- Local upstream history commit `ee129aee8fd8598fc4ce0948b633aa863802c99e`
+  (2024-04-08, async driver fix) replaced Arduino `map()` in ISR with `_map()`;
+  this is not an introduction of LEDC or hardware-loop PWM.
+- [Espressif RMT 4.4.6 documentation](https://docs.espressif.com/projects/esp-idf/en/v4.4.6/esp32s3/api-reference/peripherals/rmt.html)
+  describes duration/level items, 80 MHz APB clock and separate loop enable.
+  The installed SDK header confirms `loop_en=false` in the default TX config.
+- [Espressif LEDC 4.4.6 documentation](https://docs.espressif.com/projects/esp-idf/en/v4.4.6/esp32s3/api-reference/peripherals/ledc.html)
+  supports timer-generated PWM and next-cycle duty updates; S3 uses low-speed
+  mode. Those semantics must not be attributed to this RMT implementation.
+- [Espressif MCPWM 4.4.6 documentation](https://docs.espressif.com/projects/esp-idf/en/v4.4.6/esp32s3/api-reference/peripherals/mcpwm.html)
+  offers frequency and duty-in-us control. It is a possible future backend if
+  measured RMT restart gaps are unacceptable, not a change made in this audit.
+- Targeted upstream issue/discussion searches found no verified report matching
+  these proprietary boards and the measured 416 Hz thresholds. Other projects'
+  brushed-motor failures are not evidence of this aircraft's root cause.
+
+## Validation and changed files
+
+- `test/rmt_analog_sources.py`: host adapter extracts the actual driver class,
+  Slot encoder and numeric/handoff methods, replacing only peripheral boundaries
+  with recording functions. No copied independent waveform implementation.
+- `test/test_rmt_analog/test_rmt_analog.cpp`: expected tick-level PWM/OneShot
+  tables on all four channels, BRUSHED endpoint quirks, command clamping,
+  latest-value async handoff and synchronous apply distinction.
+- `test/test_motor_mapping/test_motor_mapping.cpp`: added actual Mixer tests
+  for PWM config sanitization preserving 800 Hz, unchanged S3 pins, armed
+  endpoints/clamps, disarm/MOTOR_STOP and explicit1920 cap. Existing full
+  motor mapping/storage precedence tests remain.
+- `test/all_native.ini`: enables the new source adapter.
+- `docs/config/pwm-416.cli`: optional protocol-only settings.
+- This report.
+
+Tests establish numerical encoding and software behavior, not GPIO electrical
+levels, physical pin wiring, interrupt timing, or motor-controller acceptance.
+No production C++ changes were required.
+
+Validation completed:
+
+- `pio test -c test/all_native.ini -e native`: **382/382 passed, 18 suites**.
+  Log: `.pio/pwm-416-native.log`.
+- `pio run -e esp32s3`: **SUCCESS**; RAM257224/327680 bytes,
+  flash1064173/6553600 bytes. Log: `.pio/pwm-416-build.log`.
+- Artifact: `.pio/build/esp32s3/firmware.bin`.
+- `git diff --check`: no whitespace errors.
+- **NOTHING FLASHED. No physical settings applied. No hardware waveform measured.**
+
+
+recovered-oct01-tree.zip
+.github/
+.github/workflows/
+.github/workflows/platformio.yml
+.gitignore
+LICENSE
+README.md
+bin/
+bin/bbread.py
+bin/recv.sh
+boards/
+boards/esp32s3_flash_16MB.json
+docker-compose.yml
+docker/
+docker/Dockerfile
+docs/
+docs/BARO-ALTITUDE-TRACE.md
+docs/BMP180-LSM303DLHC-MAG.md
+docs/FLOW-CALIBRATION-STREAM.md
+docs/FLOW-HOLD-CAPTURE.md
+docs/FLOW-HOLD-PERSISTENCE.md
+docs/FLOW-HOLD-V1.md
+docs/FLOW-HOLD-V2.md
+docs/FLOW-MOTION-PHASE2.md
+docs/FLOW-PACKET-DIAGNOSTICS.md
+docs/FLOW-STARTUP-CALIBRATION.md
+docs/FLOW-TRANSLATION-VALIDATION.md
+docs/FLOW-UART-PHASE1.md
+docs/FLOW-VELOCITY-HOLD.md
+docs/HEIGHT-ESTIMATOR.md
+docs/IR-OBSTACLE.md
+docs/L3G4200D.md
+docs/LSM303DLHC.md
+docs/calculations.ods
+docs/cli.md
+docs/connections.md
+docs/development.md
+docs/dshot_gcr_dump.txt
+docs/esp-fc-esp32-i2c.fzz
+docs/esp-fc-esp32-spi.fzz
+docs/esp-fc-esp8266-i2c.fzz
+docs/images/
+docs/images/bfc/
+docs/images/bfc/bfc_cli_pins.png
+docs/images/bfc/bfc_configuration.png
+docs/images/bfc/bfc_options.png
+docs/images/esp-fc-esp32_i2c_wiring.png
+docs/images/esp-fc-esp32_spi_wiring.png
+docs/images/espfc_flashing.png
+docs/images/espfc_receiver.png
+docs/images/espfc_wemos_d1_mini_schematic.png
+docs/images/espfc_wemos_d1_mini_wiring.png
+docs/images/espfc_wemos_mini32_wiring.png
+docs/images/espfc_wifi_ap_connect.png
+docs/images/espfc_wifi_ap_enable.png
+docs/images/espfc_wiring_combined.png
+docs/images/esptool-js-flash-connect.png
+docs/images/esptool-js-flash-flashed.png
+docs/pyDrone_dump.txt
+docs/setup.md
+docs/wireless.md
+docs/wiring.md
+include/
+include/.gitkeep
+lib/
+lib/AHRS/
+lib/AHRS/library.json
+lib/AHRS/src/
+lib/AHRS/src/Madgwick.cpp
+lib/AHRS/src/Madgwick.h
+lib/AHRS/src/Mahony.cpp
+lib/AHRS/src/Mahony.h
+lib/AHRS/src/helper_3dmath.h
+lib/EscDriver/
+lib/EscDriver/library.json
+lib/EscDriver/src/
+lib/EscDriver/src/EscDriver.h
+lib/EscDriver/src/EscDriverEsp32.cpp
+lib/EscDriver/src/EscDriverEsp32.h
+lib/EscDriver/src/EscDriverEsp32c3.cpp
+lib/EscDriver/src/EscDriverEsp32c3.h
+lib/EscDriver/src/EscDriverEsp8266.cpp
+lib/EscDriver/src/EscDriverEsp8266.h
+lib/EscDriver/src/EscDriverRP2040.cpp
+lib/EscDriver/src/EscDriverRP2040.h
+lib/EspWire/
+lib/EspWire/library.json
+lib/EspWire/src/
+lib/EspWire/src/EspWire.cpp
+lib/EspWire/src/EspWire.h
+lib/EspWire/src/esp_twi.cpp
+lib/EspWire/src/esp_twi.h
+lib/EspWire/src/keywords.txt
+lib/EspWire/src/library.properties
+lib/Espfc/
+lib/Espfc/library.json
+lib/Espfc/src/
+lib/Espfc/src/Actuator.h
+lib/Espfc/src/Blackbox/
+lib/Espfc/src/Blackbox/Blackbox.cpp
+lib/Espfc/src/Blackbox/Blackbox.h
+lib/Espfc/src/Blackbox/BlackboxBridge.cpp
+lib/Espfc/src/Blackbox/BlackboxBridge.h
+lib/Espfc/src/Blackbox/BlackboxFlashfs.cpp
+lib/Espfc/src/Blackbox/BlackboxSerialBuffer.h
+lib/Espfc/src/Blackbox/FlowLog.h
+lib/Espfc/src/Buzzer.h
+lib/Espfc/src/Cli.h
+lib/Espfc/src/Control/
+lib/Espfc/src/Control/FlowHold.h
+lib/Espfc/src/Control/FlowVelocity.h
+lib/Espfc/src/Control/Pid.cpp
+lib/Espfc/src/Control/Pid.h
+lib/Espfc/src/Control/Rates.cpp
+lib/Espfc/src/Control/Rates.h
+lib/Espfc/src/Controller.cpp
+lib/Espfc/src/Controller.h
+lib/Espfc/src/Debug_Espfc.cpp
+lib/Espfc/src/Debug_Espfc.h
+lib/Espfc/src/Device/
+lib/Espfc/src/Device/AccelDevice.h
+lib/Espfc/src/Device/AccelLSM303DLHC.h
+lib/Espfc/src/Device/BaroBMP085.h
+lib/Espfc/src/Device/BaroBMP280.h
+lib/Espfc/src/Device/BaroDevice.h
+lib/Espfc/src/Device/BaroSPL06.h
+lib/Espfc/src/Device/BusAwareDevice.h
+lib/Espfc/src/Device/BusDevice.h
+lib/Espfc/src/Device/BusI2C.cpp
+lib/Espfc/src/Device/BusI2C.h
+lib/Espfc/src/Device/BusSPI.cpp
+lib/Espfc/src/Device/BusSPI.h
+lib/Espfc/src/Device/BusSlave.cpp
+lib/Espfc/src/Device/BusSlave.h
+lib/Espfc/src/Device/FlashDevice.h
+lib/Espfc/src/Device/FlowUart.h
+lib/Espfc/src/Device/GyroBMI160.h
+lib/Espfc/src/Device/GyroDevice.h
+lib/Espfc/src/Device/GyroICM20602.h
+lib/Espfc/src/Device/GyroL3G4200D.h
+lib/Espfc/src/Device/GyroLSM6DSO.h
+lib/Espfc/src/Device/GyroMPU6050.h
+lib/Espfc/src/Device/GyroMPU6500.h
+lib/Espfc/src/Device/GyroMPU9250.h
+lib/Espfc/src/Device/InputCRSF.cpp
+lib/Espfc/src/Device/InputCRSF.h
+lib/Espfc/src/Device/InputDevice.h
+lib/Espfc/src/Device/InputEspNow.cpp
+lib/Espfc/src/Device/InputEspNow.h
+lib/Espfc/src/Device/InputIBUS.cpp
+lib/Espfc/src/Device/InputIBUS.hpp
+lib/Espfc/src/Device/InputPPM.cpp
+lib/Espfc/src/Device/InputPPM.h
+lib/Espfc/src/Device/InputSBUS.cpp
+lib/Espfc/src/Device/InputSBUS.h
+lib/Espfc/src/Device/MagAK8963.h
+lib/Espfc/src/Device/MagDevice.h
+lib/Espfc/src/Device/MagHMC5338L.h
+lib/Espfc/src/Device/MagLSM303DLHC.h
+lib/Espfc/src/Device/MagQMC5338L.h
+lib/Espfc/src/Device/SerialDevice.h
+lib/Espfc/src/Device/SerialDeviceAdapter.h
+lib/Espfc/src/Espfc.cpp
+lib/Espfc/src/Espfc.h
+lib/Espfc/src/Filter.cpp
+lib/Espfc/src/Filter.h
+lib/Espfc/src/FlowHoldCapture.h
+lib/Espfc/src/FlowPacketWindow.h
+lib/Espfc/src/FlowRotationCapture.h
+lib/Espfc/src/Fusion.cpp
+lib/Espfc/src/Fusion.h
+lib/Espfc/src/Hal/
+lib/Espfc/src/Hal/Gpio.cpp
+lib/Espfc/src/Hal/Gpio.h
+lib/Espfc/src/Hal/Pgm.h
+lib/Espfc/src/Hardware.h
+lib/Espfc/src/HeightCapture.h
+lib/Espfc/src/HeightDiagnostics.h
+lib/Espfc/src/HeightEstimator.h
+lib/Espfc/src/HeightSettings.h
+lib/Espfc/src/HeightStatistics.h
+lib/Espfc/src/Input.cpp
+lib/Espfc/src/Input.h
+lib/Espfc/src/IrObstacle.h
+lib/Espfc/src/Logger.h
+lib/Espfc/src/Math/
+lib/Espfc/src/Math/Bits.h
+lib/Espfc/src/Math/Crc.cpp
+lib/Espfc/src/Math/Crc.h
+lib/Espfc/src/Math/FFTAnalyzer.h
+lib/Espfc/src/Math/FreqAnalyzer.h
+lib/Espfc/src/Math/Sma.h
+lib/Espfc/src/Math/Utils.h
+lib/Espfc/src/Model.h
+lib/Espfc/src/ModelConfig.h
+lib/Espfc/src/ModelState.h
+lib/Espfc/src/MotionEstimator.h
+lib/Espfc/src/MotionStream.h
+lib/Espfc/src/Msp/
+lib/Espfc/src/Msp/Msp.h
+lib/Espfc/src/Msp/MspParser.h
+lib/Espfc/src/Msp/MspProcessor.h
+lib/Espfc/src/Output/
+lib/Espfc/src/Output/Mixer.cpp
+lib/Espfc/src/Output/Mixer.h
+lib/Espfc/src/Output/Mixers.h
+lib/Espfc/src/Output/OutputIBUS.hpp
+lib/Espfc/src/Rc/
+lib/Espfc/src/Rc/Crsf.cpp
+lib/Espfc/src/Rc/Crsf.h
+lib/Espfc/src/Sensor/
+lib/Espfc/src/Sensor/AccelSensor.h
+lib/Espfc/src/Sensor/BaroSensor.h
+lib/Espfc/src/Sensor/BaseSensor.cpp
+lib/Espfc/src/Sensor/BaseSensor.h
+lib/Espfc/src/Sensor/GyroSensor.cpp
+lib/Espfc/src/Sensor/GyroSensor.h
+lib/Espfc/src/Sensor/IrObstacleInput.cpp
+lib/Espfc/src/Sensor/IrObstacleInput.h
+lib/Espfc/src/Sensor/MagSensor.h
+lib/Espfc/src/Sensor/VoltageSensor.h
+lib/Espfc/src/SensorManager.cpp
+lib/Espfc/src/SensorManager.h
+lib/Espfc/src/SerialManager.cpp
+lib/Espfc/src/SerialManager.h
+lib/Espfc/src/Stats.h
+lib/Espfc/src/Storage.h
+lib/Espfc/src/Target/
+lib/Espfc/src/Target/Queue.cpp
+lib/Espfc/src/Target/Queue.h
+lib/Espfc/src/Target/QueueAtomic.cpp
+lib/Espfc/src/Target/QueueAtomic.h
+lib/Espfc/src/Target/QueueFreeRTOS.cpp
+lib/Espfc/src/Target/QueueRP2040.cpp
+lib/Espfc/src/Target/Target.h
+lib/Espfc/src/Target/TargetESP32.h
+lib/Espfc/src/Target/TargetESP32c3.h
+lib/Espfc/src/Target/TargetESP32s2.h
+lib/Espfc/src/Target/TargetESP32s3.h
+lib/Espfc/src/Target/TargetESP8266.h
+lib/Espfc/src/Target/TargetEsp32Common.h
+lib/Espfc/src/Target/TargetRP2040.h
+lib/Espfc/src/Target/TargetUnitTest.h
+lib/Espfc/src/Telemetry.h
+lib/Espfc/src/Timer.cpp
+lib/Espfc/src/Timer.h
+lib/Espfc/src/Utils/
+lib/Espfc/src/Utils/BufferedTx.h
+lib/Espfc/src/Utils/FilterHelper.cpp
+lib/Espfc/src/Utils/FilterHelper.h
+lib/Espfc/src/Utils/MemoryHelper.h
+lib/Espfc/src/Utils/RingBuf.h
+lib/Espfc/src/Wireless.h
+lib/Kalman/
+lib/Kalman/src/
+lib/Kalman/src/Kalman.cpp
+lib/Kalman/src/Kalman.h
+lib/betaflight/
+lib/betaflight/library.json
+lib/betaflight/src/
+lib/betaflight/src/blackbox/
+lib/betaflight/src/blackbox/blackbox.c
+lib/betaflight/src/blackbox/blackbox.h
+lib/betaflight/src/blackbox/blackbox_encoding.c
+lib/betaflight/src/blackbox/blackbox_encoding.h
+lib/betaflight/src/blackbox/blackbox_fielddefs.h
+lib/betaflight/src/blackbox/blackbox_io.c
+lib/betaflight/src/blackbox/blackbox_io.h
+lib/betaflight/src/build/
+lib/betaflight/src/build/build_config.h
+lib/betaflight/src/build/debug.h
+lib/betaflight/src/build/version.h
+lib/betaflight/src/cli/
+lib/betaflight/src/cli/settings.h
+lib/betaflight/src/common/
+lib/betaflight/src/common/axis.h
+lib/betaflight/src/common/encoding.h
+lib/betaflight/src/common/maths.h
+lib/betaflight/src/common/printf.h
+lib/betaflight/src/common/time.h
+lib/betaflight/src/common/utils.h
+lib/betaflight/src/config/
+lib/betaflight/src/config/config.h
+lib/betaflight/src/config/feature.h
+lib/betaflight/src/config/parameter_group.h
+lib/betaflight/src/config/parameter_group_ids.h
+lib/betaflight/src/drivers/
+lib/betaflight/src/drivers/buf_writer.h
+lib/betaflight/src/drivers/compass/
+lib/betaflight/src/drivers/compass/compass.h
+lib/betaflight/src/drivers/dshot.h
+lib/betaflight/src/drivers/io.h
+lib/betaflight/src/drivers/io_types.h
+lib/betaflight/src/drivers/light_led.h
+lib/betaflight/src/drivers/sdcard.h
+lib/betaflight/src/drivers/sensor.h
+lib/betaflight/src/drivers/serial.h
+lib/betaflight/src/drivers/time.h
+lib/betaflight/src/drivers/timer.h
+lib/betaflight/src/extract_headers.sh
+lib/betaflight/src/fc/
+lib/betaflight/src/fc/board_info.h
+lib/betaflight/src/fc/config.h
+lib/betaflight/src/fc/controlrate_profile.h
+lib/betaflight/src/fc/parameter_names.h
+lib/betaflight/src/fc/rc.h
+lib/betaflight/src/fc/rc_controls.h
+lib/betaflight/src/fc/rc_modes.h
+lib/betaflight/src/fc/runtime_config.h
+lib/betaflight/src/flight/
+lib/betaflight/src/flight/failsafe.h
+lib/betaflight/src/flight/gps_rescue.h
+lib/betaflight/src/flight/mixer.h
+lib/betaflight/src/flight/navigation.h
+lib/betaflight/src/flight/pid.h
+lib/betaflight/src/flight/position.h
+lib/betaflight/src/flight/rpm_filter.h
+lib/betaflight/src/flight/servos.h
+lib/betaflight/src/io/
+lib/betaflight/src/io/asyncfatfs/
+lib/betaflight/src/io/asyncfatfs/asyncfatfs.h
+lib/betaflight/src/io/beeper.h
+lib/betaflight/src/io/flashfs.h
+lib/betaflight/src/io/gps.h
+lib/betaflight/src/io/serial.h
+lib/betaflight/src/io/serial_4way.c
+lib/betaflight/src/io/serial_4way.h
+lib/betaflight/src/io/serial_4way_avrootloader.c
+lib/betaflight/src/io/serial_4way_avrootloader.h
+lib/betaflight/src/io/serial_4way_impl.h
+lib/betaflight/src/io/serial_4way_stk500v2.c
+lib/betaflight/src/io/serial_4way_stk500v2.h
+lib/betaflight/src/msp/
+lib/betaflight/src/msp/msp_protocol.h
+lib/betaflight/src/msp/msp_protocol_v2_betaflight.h
+lib/betaflight/src/msp/msp_protocol_v2_common.h
+lib/betaflight/src/msp/msp_serial.h
+lib/betaflight/src/pg/
+lib/betaflight/src/pg/motor.h
+lib/betaflight/src/pg/pg.h
+lib/betaflight/src/pg/pg_ids.h
+lib/betaflight/src/pg/rx.h
+lib/betaflight/src/platform.c
+lib/betaflight/src/platform.h
+lib/betaflight/src/platform_cpp.cpp
+lib/betaflight/src/rx/
+lib/betaflight/src/rx/rx.h
+lib/betaflight/src/sensors/
+lib/betaflight/src/sensors/acceleration.h
+lib/betaflight/src/sensors/barometer.h
+lib/betaflight/src/sensors/battery.h
+lib/betaflight/src/sensors/compass.h
+lib/betaflight/src/sensors/gyro.h
+lib/betaflight/src/sensors/rangefinder.h
+lib/betaflight/src/sensors/sonar.h
+lib/printf/
+lib/printf/src/
+lib/printf/src/printf.c
+lib/printf/src/printf.h
+lib/readme.txt
+merge_firmware.py
+partitions_4M_nota.csv
+platformio.ini
+src/
+src/main.cpp
+test/
+test/all_native.ini
+test/all_native_sources.py
+test/host/
+test/host/legacy_hooks.cpp
+test/imu.ini
+test/imu_sources.py
+test/test_accel_lsm303dlhc/
+test/test_accel_lsm303dlhc/test_accel_lsm303dlhc.cpp
+test/test_baro_mag/
+test/test_baro_mag/test_baro_mag.cpp
+test/test_esc/
+test/test_esc/test_esc.cpp
+test/test_fc/
+test/test_fc/test_fc.cpp
+test/test_flow_hold/
+test/test_flow_hold/mixer_host.cpp
+test/test_flow_hold/test_flow_hold.cpp
+test/test_flow_uart/
+test/test_flow_uart/test_flow_uart.cpp
+test/test_flow_velocity/
+test/test_flow_velocity/test_flow_velocity.cpp
+test/test_gyro_l3g4200d/
+test/test_gyro_l3g4200d/test_gyro_l3g4200d.cpp
+test/test_height_estimator/
+test/test_height_estimator/LegacyHeightEstimator.h
+test/test_height_estimator/test_height_estimator.cpp
+test/test_input_crsf/
+test/test_input_crsf/test_input_crsf.cpp
+test/test_ir_obstacle/
+test/test_ir_obstacle/test_ir_obstacle.cpp
+test/test_math/
+test/test_math/test_math.cpp
+test/test_motion_estimator/
+test/test_motion_estimator/test_motion_estimator.cpp
+test/test_msp/
+test/test_msp/test_msp.cpp
+tools/
+tools/capture_blackbox.py
+tools/height_replay.cpp
+tools/height_replay.py

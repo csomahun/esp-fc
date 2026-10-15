@@ -31,6 +31,14 @@
 uint16_t esp_twi_dcount = 18;
 static unsigned char esp_twi_sda, esp_twi_scl;
 static uint32_t esp_twi_clockStretchLimit;
+// Opt-in total transaction budget. Used only by VL53L0X; zero keeps existing devices unchanged.
+static uint32_t esp_twi_budget=0,esp_twi_started=0;
+static bool esp_twi_expired=false;
+void esp_twi_setTransactionBudget(uint32_t us){esp_twi_budget=us;esp_twi_started=us?micros():0;esp_twi_expired=false;}
+static inline bool IRAM_ATTR transactionExpired(){
+  if(esp_twi_budget && uint32_t(micros()-esp_twi_started)>=esp_twi_budget)esp_twi_expired=true;
+  return esp_twi_expired;
+}
 
 #if defined(ESP8266)
   #define SDA_LOW()   (GPES = (1 << esp_twi_sda)) //Enable SDA (becomes output and since GPO is 0 for the pin, it will pull the line low)
@@ -228,7 +236,7 @@ static IRAM_ATTR bool esp_twi_write_stop(void){
   SDA_LOW();
   esp_twi_delay(esp_twi_dcount);
   SCL_HIGH();
-  while (SCL_READ() == 0 && (i++) < esp_twi_clockStretchLimit); // Clock stretching
+  while (SCL_READ() == 0 && (i++) < esp_twi_clockStretchLimit && !transactionExpired()); // Clock stretching
   esp_twi_delay(esp_twi_dcount);
   SDA_HIGH();
   esp_twi_delay(esp_twi_dcount);
@@ -236,24 +244,26 @@ static IRAM_ATTR bool esp_twi_write_stop(void){
 }
 
 static IRAM_ATTR bool esp_twi_write_bit(bool bit) {
+  if(transactionExpired())return false;
   uint32_t i = 0;
   SCL_LOW();
   if (bit) SDA_HIGH();
   else SDA_LOW();
   esp_twi_delay(esp_twi_dcount); //esp_twi_delay(esp_twi_dcount+1);
   SCL_HIGH();
-  while (SCL_READ() == 0 && (i++) < esp_twi_clockStretchLimit);// Clock stretching
+  while (SCL_READ() == 0 && (i++) < esp_twi_clockStretchLimit && !transactionExpired());// Clock stretching
   esp_twi_delay(esp_twi_dcount);
   return true;
 }
 
 static IRAM_ATTR bool esp_twi_read_bit(void) {
+  if(transactionExpired())return false;
   uint32_t i = 0;
   SCL_LOW();
   SDA_HIGH();
   esp_twi_delay(esp_twi_dcount); //esp_twi_delay(esp_twi_dcount+2);
   SCL_HIGH();
-  while (SCL_READ() == 0 && (i++) < esp_twi_clockStretchLimit);// Clock stretching
+  while (SCL_READ() == 0 && (i++) < esp_twi_clockStretchLimit && !transactionExpired());// Clock stretching
   bool bit = SDA_READ();
   esp_twi_delay(esp_twi_dcount);
   return bit;
@@ -297,7 +307,7 @@ unsigned char IRAM_ATTR esp_twi_writeTo(unsigned char address, unsigned char * b
     SCL_HIGH();
     esp_twi_delay(esp_twi_dcount);
   }
-  return 0;
+  return transactionExpired()?4:0;
 }
 
 unsigned char IRAM_ATTR esp_twi_readFrom(unsigned char address, unsigned char* buf, unsigned int len, unsigned char sendStop){
@@ -317,7 +327,7 @@ unsigned char IRAM_ATTR esp_twi_readFrom(unsigned char address, unsigned char* b
     SCL_HIGH();
     esp_twi_delay(esp_twi_dcount);
   }
-  return 0;
+  return transactionExpired()?4:0;
 }
 
 uint8_t esp_twi_status(){

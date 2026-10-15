@@ -86,6 +86,7 @@ class EscDriverEsp32: public EscDriverBase
     void apply();
     int pin(size_t channel) const;
     uint32_t telemetry(size_t channel) const;
+    int describeConfiguration(size_t channel, char* out, size_t size) const;
 
   private:
     void initChannel(int channel, gpio_num_t pin, int pulse);

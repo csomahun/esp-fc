@@ -56,6 +56,7 @@ class EspTwoWire : public Stream
     void begin(uint8_t);
     void begin(int);
     void setClock(uint32_t);
+    void setTransactionBudget(uint32_t microseconds); // zero restores legacy behavior
     void setClockStretchLimit(uint32_t);
     void beginTransmission(uint8_t)/* IRAM_ATTR */;
     void beginTransmission(int);

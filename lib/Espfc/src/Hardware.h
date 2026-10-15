@@ -96,6 +96,7 @@ class Hardware
 #endif
 #if defined(ESPFC_I2C_0)
       int i2cResult = i2cBus.begin(_model.config.pin[PIN_I2C_0_SDA], _model.config.pin[PIN_I2C_0_SCL], _model.config.i2cSpeed * 1000ul);
+      if(i2cResult) _model.tofBus=&i2cBus;
       i2cBus.onError = std::bind(&Hardware::onI2CError, this);
       _model.logger.info().log(F("I2C SETUP")).log(_model.config.pin[PIN_I2C_0_SDA]).log(_model.config.pin[PIN_I2C_0_SCL]).log(_model.config.i2cSpeed).logln(i2cResult);
 #endif

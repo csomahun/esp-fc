@@ -1,0 +1,485 @@
+{
+  "method": "valid rows, dominance 3:1, >=.002 rad; 10% floor(n/10) trim each tail; pooled row-weighted; refit equal trial weight no intercept, no lag",
+  "pooled": {
+    "ROLL": {
+      "n": 45,
+      "median": -1226.1951341637923,
+      "trimmed_mean": -1395.6502625399135,
+      "trim_each_tail": 4,
+      "MAD": 1142.0680131514841,
+      "p10": -6017.637906262277,
+      "p90": 680.8904573578134,
+      "minimum": -12586.710079301996,
+      "maximum": 13115.514716997393,
+      "positive": 11,
+      "negative": 34,
+      "zero": 0,
+      "historical_over_median": 7.497167248399814,
+      "historical_over_trimmed_mean": 6.586886590964328
+    },
+    "PITCH": {
+      "n": 26,
+      "median": 693.1830731195352,
+      "trimmed_mean": 730.9570022283004,
+      "trim_each_tail": 2,
+      "MAD": 595.2530510314529,
+      "p10": -8572.37343179007,
+      "p90": 3717.79363672199,
+      "minimum": -17835.31494946484,
+      "maximum": 11952.556498511893,
+      "positive": 22,
+      "negative": 4,
+      "zero": 0,
+      "historical_over_median": 13.516097497643816,
+      "historical_over_trimmed_mean": 12.817621243709942
+    }
+  },
+  "trials": [
+    {
+      "name": "roll1.txt",
+      "axis": "ROLL",
+      "sha256": "816fd0321450b800df335d8b3e775abcfb2f514ceddc9200e793175f121813db",
+      "excluded": {
+        "invalid": 2
+      },
+      "valid_rows": 30,
+      "effective": {
+        "n": 21,
+        "median": -912.2716122132489,
+        "trimmed_mean": -1188.7557308016414,
+        "trim_each_tail": 2,
+        "MAD": 1010.4623618461638,
+        "p10": -5333.022161753151,
+        "p90": 429.75684657599857,
+        "minimum": -12586.710079301996,
+        "maximum": 3797.3544378139545,
+        "positive": 6,
+        "negative": 15,
+        "zero": 0,
+        "historical_over_median": 10.077031749017182,
+        "historical_over_trimmed_mean": 7.733287640010514
+      },
+      "dt_us": {
+        "n": 21,
+        "median": 37574.0,
+        "trimmed_mean": 40078.05882352941,
+        "trim_each_tail": 2,
+        "MAD": 145.0,
+        "p10": 37491.0,
+        "p90": 43786.0,
+        "minimum": 37380.0,
+        "maximum": 44110.0,
+        "positive": 21,
+        "negative": 0,
+        "zero": 0,
+        "historical_over_median": 1.064565923244797,
+        "historical_over_trimmed_mean": 0.9980523302320324
+      },
+      "historical": {
+        "n": 21,
+        "before_rms": [
+          186.69610443206216,
+          76.8581375287007
+        ],
+        "residual_rms": [
+          1673.9374650487346,
+          215.3611071140618
+        ],
+        "main_ratio": 8.966108158179983,
+        "reduction_percent": -796.6108158179983,
+        "cross_rms": 215.3611071140618,
+        "residual_mean": [
+          79.43777503241064,
+          -53.79789792941923
+        ],
+        "correlation": [
+          0.5673634014627249,
+          -0.4191586622163689
+        ],
+        "R2": [
+          -86.32887392231946,
+          -7.292947653065324
+        ],
+        "residual_projection": -4.351986578997388,
+        "signal": "INCREASED",
+        "category": "ROTATION_BENCH_FAIL"
+      },
+      "runtime_max_residual_error": 0.00012500000002546585
+    },
+    {
+      "name": "roll2.txt",
+      "axis": "ROLL",
+      "sha256": "39c12b3e4be6e1c1863e9e28a937d06a69865c2ba5b0563fac67034df3a837c4",
+      "excluded": {
+        "invalid": 2
+      },
+      "valid_rows": 30,
+      "effective": {
+        "n": 24,
+        "median": -1390.250520150848,
+        "trimmed_mean": -1507.0070574756523,
+        "trim_each_tail": 2,
+        "MAD": 1034.819018709653,
+        "p10": -6017.637906262277,
+        "p90": 791.3543228299118,
+        "minimum": -11963.539974182831,
+        "maximum": 13115.514716997393,
+        "positive": 5,
+        "negative": 19,
+        "zero": 0,
+        "historical_over_median": 6.612470102872194,
+        "historical_over_trimmed_mean": 6.100163867446603
+      },
+      "dt_us": {
+        "n": 24,
+        "median": 37542.0,
+        "trimmed_mean": 39936.3,
+        "trim_each_tail": 2,
+        "MAD": 861.5,
+        "p10": 36786.0,
+        "p90": 43698.0,
+        "minimum": 31353.0,
+        "maximum": 43874.0,
+        "positive": 24,
+        "negative": 0,
+        "zero": 0,
+        "historical_over_median": 1.0654733365297533,
+        "historical_over_trimmed_mean": 1.0015950401013614
+      },
+      "historical": {
+        "n": 24,
+        "before_rms": [
+          178.76633593722477,
+          127.62987841724794
+        ],
+        "residual_rms": [
+          1373.5409426290585,
+          157.71146438670573
+        ],
+        "main_ratio": 7.683442944824849,
+        "reduction_percent": -668.3442944824849,
+        "cross_rms": 157.71146438670573,
+        "residual_mean": [
+          -238.16347943134284,
+          32.528834643503636
+        ],
+        "correlation": [
+          0.8184513435105694,
+          0.11044902378950579
+        ],
+        "R2": [
+          -63.81950223728849,
+          -0.5613475378720241
+        ],
+        "residual_projection": -5.196289752971216,
+        "signal": "INCREASED",
+        "category": "ROTATION_BENCH_FAIL"
+      },
+      "runtime_max_residual_error": 0.0001249999995707185
+    },
+    {
+      "name": "pitch1.txt",
+      "axis": "PITCH",
+      "sha256": "d06b23bd86a34f69008776e4856b940414a81c36b26792f32c217b4211f99466",
+      "excluded": {
+        "invalid": 2
+      },
+      "valid_rows": 30,
+      "effective": {
+        "n": 13,
+        "median": 467.45655636892474,
+        "trimmed_mean": 928.4992518799675,
+        "trim_each_tail": 1,
+        "MAD": 442.90010839390624,
+        "p10": 15.659440200775958,
+        "p90": 2208.933382729657,
+        "minimum": -8572.37343179007,
+        "maximum": 6779.070113049451,
+        "positive": 12,
+        "negative": 1,
+        "zero": 0,
+        "historical_over_median": 20.042782312813944,
+        "historical_over_trimmed_mean": 10.090616638656378
+      },
+      "dt_us": {
+        "n": 13,
+        "median": 37596.0,
+        "trimmed_mean": 40368.36363636364,
+        "trim_each_tail": 1,
+        "MAD": 449.0,
+        "p10": 37468.0,
+        "p90": 43838.0,
+        "minimum": 37147.0,
+        "maximum": 44273.0,
+        "positive": 13,
+        "negative": 0,
+        "zero": 0,
+        "historical_over_median": 1.0639429726566656,
+        "historical_over_trimmed_mean": 0.990874942574293
+      },
+      "historical": {
+        "n": 13,
+        "before_rms": [
+          97.34127762640063,
+          166.65065482440718
+        ],
+        "residual_rms": [
+          132.51384617762045,
+          1193.147813174904
+        ],
+        "main_ratio": 7.159574706934539,
+        "reduction_percent": -615.9574706934538,
+        "cross_rms": 132.51384617762045,
+        "residual_mean": [
+          82.504426594551,
+          -236.89110107053574
+        ],
+        "correlation": [
+          0.7365188718645419,
+          0.5924601365521165
+        ],
+        "R2": [
+          -2.1733210355865302,
+          -59.91121204411339
+        ],
+        "residual_projection": -3.812224077943433,
+        "signal": "INCREASED",
+        "category": "ROTATION_BENCH_FAIL"
+      },
+      "runtime_max_residual_error": 3.100000003541936e-05
+    },
+    {
+      "name": "pitch2.txt",
+      "axis": "PITCH",
+      "sha256": "2d5d38ed107969ecaaf86068af09d07308252a287ed3531188092e811c29acc1",
+      "excluded": {
+        "invalid": 2
+      },
+      "valid_rows": 30,
+      "effective": {
+        "n": 13,
+        "median": 981.3397844571392,
+        "trimmed_mean": -230.33422914817024,
+        "trim_each_tail": 1,
+        "MAD": 839.6771063268264,
+        "p10": -16973.612230762912,
+        "p90": 3717.79363672199,
+        "minimum": -17835.31494946484,
+        "maximum": 11952.556498511893,
+        "positive": 10,
+        "negative": 3,
+        "zero": 0,
+        "historical_over_median": 9.547284384463069,
+        "historical_over_trimmed_mean": -40.67623832831633
+      },
+      "dt_us": {
+        "n": 13,
+        "median": 37572.0,
+        "trimmed_mean": 40354.27272727273,
+        "trim_each_tail": 1,
+        "MAD": 349.0,
+        "p10": 37406.0,
+        "p90": 43821.0,
+        "minimum": 37223.0,
+        "maximum": 44099.0,
+        "positive": 13,
+        "negative": 0,
+        "zero": 0,
+        "historical_over_median": 1.0646225912913871,
+        "historical_over_trimmed_mean": 0.9912209363883964
+      },
+      "historical": {
+        "n": 13,
+        "before_rms": [
+          121.26028404657734,
+          151.07340361859758
+        ],
+        "residual_rms": [
+          246.42546571631456,
+          1287.805770412102
+        ],
+        "main_ratio": 8.524371196821102,
+        "reduction_percent": -752.4371196821102,
+        "cross_rms": 246.42546571631456,
+        "residual_mean": [
+          8.487511654242665,
+          -91.05488494198279
+        ],
+        "correlation": [
+          -0.34594056324671774,
+          0.7668222861157469
+        ],
+        "R2": [
+          -3.2774389661135475,
+          -77.74218640162077
+        ],
+        "residual_projection": -5.699529295002464,
+        "signal": "INCREASED",
+        "category": "ROTATION_BENCH_FAIL"
+      },
+      "runtime_max_residual_error": 3.100000003541936e-05
+    }
+  ],
+  "held_trials": [
+    {
+      "held": "roll1.txt",
+      "k": [
+        -819.1004143371478,
+        -243.74369738768118,
+        384.37119307788424,
+        740.2492129965248
+      ],
+      "result": {
+        "n": 21,
+        "before_rms": [
+          186.69610443206216,
+          76.8581375287007
+        ],
+        "residual_rms": [
+          164.8451880927304,
+          123.80654688880871
+        ],
+        "main_ratio": 0.8829599770932383,
+        "reduction_percent": 11.704002290676174,
+        "cross_rms": 123.80654688880871,
+        "residual_mean": [
+          -39.75799278402843,
+          -26.403184671886237
+        ],
+        "correlation": [
+          0.5604693642981458,
+          -0.1766392318942065
+        ],
+        "R2": [
+          0.15310035709656955,
+          -1.740700602708094
+        ],
+        "residual_projection": 0.5189248449096143,
+        "signal": "REDUCED",
+        "category": "ROTATION_BENCH_MARGINAL"
+      }
+    },
+    {
+      "held": "roll2.txt",
+      "k": [
+        -553.5305875598366,
+        -232.18563855044263,
+        -59.94609071682189,
+        725.146978846298
+      ],
+      "result": {
+        "n": 24,
+        "before_rms": [
+          178.76633593722477,
+          127.62987841724794
+        ],
+        "residual_rms": [
+          127.31615366102908,
+          130.5605193152125
+        ],
+        "main_ratio": 0.712193115071381,
+        "reduction_percent": 28.780688492861895,
+        "cross_rms": 130.5605193152125,
+        "residual_mean": [
+          -65.00206814872037,
+          19.154743708544235
+        ],
+        "correlation": [
+          0.8171505225856897,
+          -0.2864290961458678
+        ],
+        "R2": [
+          0.44308426029684667,
+          -0.07003206444634857
+        ],
+        "residual_projection": 0.6210515459814395,
+        "signal": "REDUCED",
+        "category": "ROTATION_BENCH_MARGINAL"
+      }
+    },
+    {
+      "held": "pitch1.txt",
+      "k": [
+        -628.5659007388232,
+        -278.0011205850832,
+        86.99826428674577,
+        694.707336208351
+      ],
+      "result": {
+        "n": 13,
+        "before_rms": [
+          97.34127762640063,
+          166.65065482440718
+        ],
+        "residual_rms": [
+          83.21259195367338,
+          129.45728712252262
+        ],
+        "main_ratio": 0.776818352492682,
+        "reduction_percent": 22.318164750731796,
+        "cross_rms": 83.21259195367338,
+        "residual_mean": [
+          -43.31197791398252,
+          42.134445282110306
+        ],
+        "correlation": [
+          0.3393336755029953,
+          0.599126547776781
+        ],
+        "R2": [
+          -0.2513234733605785,
+          0.2829296821874092
+        ],
+        "residual_projection": 0.6361039477153436,
+        "signal": "REDUCED",
+        "category": "ROTATION_BENCH_MARGINAL"
+      }
+    },
+    {
+      "held": "pitch2.txt",
+      "k": [
+        -672.91746917205,
+        -120.76021753495824,
+        118.92282152017286,
+        695.8083096977539
+      ],
+      "result": {
+        "n": 13,
+        "before_rms": [
+          121.26028404657734,
+          151.07340361859758
+        ],
+        "residual_rms": [
+          119.71987378478836,
+          104.61365553389872
+        ],
+        "main_ratio": 0.6924690450346117,
+        "reduction_percent": 30.75309549653883,
+        "cross_rms": 119.71987378478836,
+        "residual_mean": [
+          22.197823871696844,
+          -45.421911579698026
+        ],
+        "correlation": [
+          0.15945709052377974,
+          0.7621914068928141
+        ],
+        "R2": [
+          -0.009590255256231472,
+          0.48038283155074524
+        ],
+        "residual_projection": 0.5060816813163712,
+        "signal": "REDUCED",
+        "category": "ROTATION_BENCH_MARGINAL"
+      }
+    }
+  ],
+  "diagnostic_all_data_k": [
+    -654.5625208114416,
+    -226.6324138987054,
+    110.292335046039,
+    719.3999012554981
+  ],
+  "classification": "STILL_UNEXPLAINED",
+  "proven_scale_conversion": null
+}

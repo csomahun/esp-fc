@@ -87,6 +87,8 @@ void EspTwoWire::begin(int address){
   begin((uint8_t)address);
 }
 
+void EspTwoWire::setTransactionBudget(uint32_t microseconds){ esp_twi_setTransactionBudget(microseconds); }
+
 void EspTwoWire::setClock(uint32_t frequency){
   esp_twi_setClock(frequency);
 }

@@ -1,0 +1,191 @@
+diff --git a/lib/Espfc/src/Control/FlowHold.h b/lib/Espfc/src/Control/FlowHold.h
+index b2666f3..a9e2ba8 100644
+--- a/lib/Espfc/src/Control/FlowHold.h
++++ b/lib/Espfc/src/Control/FlowHold.h
+@@ -21,7 +21,7 @@ struct FlowHoldSettings
+   {
+     const auto range = [](float v, float lo, float hi) { return std::isfinite(v) && v>=lo && v<=hi; };
+     return (enable==0 || enable==1) && timeoutMs>=20 && timeoutMs<=150 &&
+-      range(kp,0,1) && range(kpY,0,1) && range(deadband,0,32768) && range(deadbandY,0,32768) &&
++      range(kp,-1,1) && range(kpY,-1,1) && range(deadband,0,32768) && range(deadbandY,0,32768) &&
+       range(lpfHz,0.1f,10) && range(lpfHzY,0.1f,10) && range(maxRoll,0,5) && range(maxPitch,0,5) &&
+       range(stickDeadband,0,0.2f) && (swapXY==0 || swapXY==1) &&
+       (invertX==0 || invertX==1) && (invertY==0 || invertY==1);
+@@ -39,10 +39,10 @@ struct FlowHoldConfig: FlowHoldSettings
+     if(!std::isfinite(v)) return false;
+     if(!strcmp(name, "flow_hold_enable")) { if(v != 0 && v != 1) return false; enable = int32_t(v); }
+     else if(!strcmp(name, "flow_hold_sample_timeout_ms")) { if(v < 20 || v > 150 || floorf(v) != v) return false; timeoutMs = int32_t(v); }
+-    else if(!strcmp(name, "flow_hold_kp_x")) { if(v < 0 || v > 1) return false; kp = v; }
++    else if(!strcmp(name, "flow_hold_kp_x")) { if(v < -1 || v > 1) return false; kp = v; }
+     else if(!strcmp(name, "flow_hold_deadband_x")) { if(v < 0 || v > 32768) return false; deadband = v; }
+     else if(!strcmp(name, "flow_hold_lpf_hz") || !strcmp(name, "flow_hold_lpf_hz_x")) { if(v < 0.1f || v > 10) return false; lpfHz = v; }
+-    else if(!strcmp(name, "flow_hold_kp_y")) { if(v < 0 || v > 1) return false; kpY = v; }
++    else if(!strcmp(name, "flow_hold_kp_y")) { if(v < -1 || v > 1) return false; kpY = v; }
+     else if(!strcmp(name, "flow_hold_deadband_y")) { if(v < 0 || v > 32768) return false; deadbandY = v; }
+     else if(!strcmp(name, "flow_hold_lpf_hz_y")) { if(v < 0.1f || v > 10) return false; lpfHzY = v; }
+     else if(!strcmp(name, "flow_hold_max_pitch_deg")) { if(v < 0 || v > 5) return false; maxPitch = v; }
+@@ -104,12 +104,12 @@ struct FlowHoldTelemetry
+     return std::snprintf(out, size,
+       "FLOWHOLD,control_mode=%s,velocity_valid=%d,P_lateral_deg=%.6g,I_lateral_deg=%.6g,P_longitudinal_deg=%.6g,I_longitudinal_deg=%.6g,timestamp_ms=%lu,snapshot_age_ms=%lu,enabled=%d,active=%d,reason_inactive=%s,flow_valid=%d,flow_age_ms=%lu,raw_x=%.6g,corrected_x=%.6g,deadbanded_x=%.6g,filtered_x=%.6g,kp_x=%.6g,unclamped_roll_correction_deg=%.6g,roll_correction_deg=%.6g,max_roll_deg=%.6g,pilot_roll_input=%.6g,pilot_roll_inside_deadband=%d,base_roll_setpoint_deg=%.6g,final_roll_setpoint_deg=%.6g,imu_valid=%d,armed=%d,"
+       "raw_y=%.6g,bias_x=%.6g,bias_y=%.6g,corrected_y=%.6g,deadbanded_y=%.6g,filtered_y=%.6g,kp_y=%.6g,mapped_lateral=%.6g,mapped_longitudinal=%.6g,swap_xy=%d,invert_x=%d,invert_y=%d,"
+-      "unclamped_pitch_correction_deg=%.6g,pitch_correction_deg=%.6g,max_pitch_deg=%.6g,roll_active=%d,pitch_active=%d,pitch_reason=%s,roll_stick_centered=%d,pitch_stick_centered=%d,pilot_pitch_input=%.6g,base_pitch_setpoint_deg=%.6g,final_pitch_setpoint_deg=%.6g,preview_valid=%d,preview_reason=%s,preview_roll_deg=%.6g,preview_pitch_deg=%.6g\n",
++      "unclamped_pitch_correction_deg=%.6g,pitch_correction_deg=%.6g,max_pitch_deg=%.6g,roll_active=%d,pitch_active=%d,pitch_reason=%s,roll_stick_centered=%d,pitch_stick_centered=%d,pilot_pitch_input=%.6g,base_pitch_setpoint_deg=%.6g,final_pitch_setpoint_deg=%.6g,preview_valid=%d,preview_reason=%s,preview_roll_deg=%.6g,preview_pitch_deg=%.6g,x_active=%d,y_active=%d,sample_valid=%d,sample_age_ms=%lu,roll_stick_override=%d,pitch_stick_override=%d\n",
+       controlMode?"VELOCITY_PI":"DIRECT",int(velocity.valid),double(velocityPX),double(velocityIX),double(velocityPY),double(velocityIY),
+       (unsigned long)(timestampUs/1000), (unsigned long)(uint32_t(now-timestampUs)/1000), int(enabled), int(active), reason, int(flowValid), (unsigned long)flowAgeMs,
+       double(rawX), double(correctedX), double(deadbandedX), double(filteredX), double(kp), double(unclamped), double(correction), double(maxRoll), double(pilotRoll), int(inside), double(baseRoll), double(finalRoll), int(imuValid), int(armed),
+       double(rawY), double(biasX), double(biasY), double(correctedY), double(deadbandedY), double(filteredY), double(kpY), double(mappedLateral), double(mappedLongitudinal), int(swapXY), int(invertX), int(invertY),
+-      double(pitchUnclamped), double(pitchCorrection), double(maxPitch), int(active), int(pitchActive), pitchReason, int(inside), int(pitchInside), double(pilotPitch), double(basePitch), double(finalPitch), int(previewValid), previewReason, double(previewRoll), double(previewPitch));
++      double(pitchUnclamped), double(pitchCorrection), double(maxPitch), int(active), int(pitchActive), pitchReason, int(inside), int(pitchInside), double(pilotPitch), double(basePitch), double(finalPitch), int(previewValid), previewReason, double(previewRoll), double(previewPitch), int(swapXY ? pitchActive : active), int(swapXY ? active : pitchActive), int(flowValid), (unsigned long)flowAgeMs, int(!inside), int(!pitchInside));
+   }
+ };
+ 
+diff --git a/lib/Espfc/src/Device/FlowUart.h b/lib/Espfc/src/Device/FlowUart.h
+index 16a479a..44f958d 100644
+--- a/lib/Espfc/src/Device/FlowUart.h
++++ b/lib/Espfc/src/Device/FlowUart.h
+@@ -86,6 +86,7 @@ class FlowUart
+       if(_size && static_cast<uint32_t>(now - _lastByte) >= 100000u)
+       {
+         ++_state.invalidFrames;
++        _state.sample.valid = false; // Do not keep a previous control sample valid after a malformed frame.
+         ++_state.timeoutErrors;
+         _size = 0;
+       }
+@@ -114,6 +115,7 @@ class FlowUart
+       {
+         ++_state.headerErrors;
+         ++_state.invalidFrames;
++        _state.sample.valid = false; // Do not keep a previous control sample valid after a malformed frame.
+         recover();
+         return false;
+       }
+@@ -122,6 +124,7 @@ class FlowUart
+       {
+         ++_state.footerErrors;
+         ++_state.invalidFrames;
++        _state.sample.valid = false; // Do not keep a previous control sample valid after a malformed frame.
+         recover();
+         return false;
+       }
+diff --git a/test/test_flow_hold/test_flow_hold.cpp b/test/test_flow_hold/test_flow_hold.cpp
+index 73d2db3..e3c4535 100644
+--- a/test/test_flow_hold/test_flow_hold.cpp
++++ b/test/test_flow_hold/test_flow_hold.cpp
+@@ -73,7 +73,7 @@ void additional_gates() {
+ void deadband() { Rig r; r.in.config.set("flow_hold_deadband_x",5); r.in.rawX=4; r.tick(); r.frame(); TEST_ASSERT_EQUAL_FLOAT(0,r.frame()); r.in.rawX=-10; r.frame(); TEST_ASSERT_EQUAL_FLOAT(-5,r.hold.telemetry.deadbandedX); }
+ void limits() {
+   FlowHoldConfig c; TEST_ASSERT_FALSE(c.set("flow_hold_enable",2)); TEST_ASSERT_FALSE(c.set("flow_hold_max_roll_deg",5.01f));
+-  TEST_ASSERT_FALSE(c.set("flow_hold_kp_x",-1)); TEST_ASSERT_FALSE(c.set("flow_hold_lpf_hz",0));
++  TEST_ASSERT_FALSE(c.set("flow_hold_kp_x",-1.01f)); TEST_ASSERT_FALSE(c.set("flow_hold_lpf_hz",0));
+   TEST_ASSERT_FALSE(c.set("flow_hold_stick_deadband",1)); TEST_ASSERT_FALSE(c.set("flow_hold_sample_timeout_ms",151));
+   TEST_ASSERT_FALSE(c.set("flow_hold_kp_x",std::numeric_limits<float>::quiet_NaN()));
+   TEST_ASSERT_TRUE(c.set("flow_hold_max_roll_deg",5)); TEST_ASSERT_EQUAL_FLOAT(5,c.maxRoll);
+@@ -328,7 +328,7 @@ void v2_setting_validation_and_defaults() {
+   TEST_ASSERT_EQUAL(0,c.enable); TEST_ASSERT_EQUAL_FLOAT(0,c.kpY);
+   TEST_ASSERT_EQUAL(0,c.swapXY); TEST_ASSERT_EQUAL(0,c.invertX); TEST_ASSERT_EQUAL(0,c.invertY);
+   TEST_ASSERT_FALSE(c.set("flow_hold_swap_xy",2)); TEST_ASSERT_FALSE(c.set("flow_hold_invert_x",-1));
+-  TEST_ASSERT_FALSE(c.set("flow_hold_invert_y",0.5f)); TEST_ASSERT_FALSE(c.set("flow_hold_kp_y",-1));
++  TEST_ASSERT_FALSE(c.set("flow_hold_invert_y",0.5f)); TEST_ASSERT_FALSE(c.set("flow_hold_kp_y",-1.01f));
+   TEST_ASSERT_FALSE(c.set("flow_hold_max_pitch_deg",5.1f)); TEST_ASSERT_FALSE(c.set("flow_hold_lpf_hz_y",0));
+   TEST_ASSERT_FALSE(c.set("flow_hold_deadband_y",-1));
+   TEST_ASSERT_TRUE(c.set("flow_hold_lpf_hz",4)); TEST_ASSERT_EQUAL_FLOAT(4,c.lpfHz);
+@@ -338,7 +338,7 @@ void v2_debug_fields_fit_and_stream() {
+   Rig r; twoAxis(r); r.gates.armed=false; r.tick(); r.frame(); r.frame();
+   char row[2048]; const int length=r.hold.telemetry.format(row,sizeof(row),r.now);
+   TEST_ASSERT_TRUE(length>0 && size_t(length)<sizeof(row)); TEST_ASSERT_EQUAL_CHAR('\n',row[length-1]);
+-  for(const char * field:{"raw_y=","bias_x=","bias_y=","filtered_y=","pitch_correction_deg=","roll_active=","pitch_active=","mapped_lateral=","mapped_longitudinal=","roll_stick_centered=","pitch_stick_centered=","preview_roll_deg=","preview_pitch_deg="})
++  for(const char * field:{"raw_y=","bias_x=","bias_y=","filtered_y=","pitch_correction_deg=","roll_active=","pitch_active=","mapped_lateral=","mapped_longitudinal=","roll_stick_centered=","pitch_stick_centered=","preview_roll_deg=","preview_pitch_deg=","x_active=","y_active=","sample_valid=","sample_age_ms=","roll_stick_override=","pitch_stick_override="})
+     TEST_ASSERT_NOT_NULL(strstr(row,field));
+   Diagnostic::MotionStream s; Diagnostic::MotionEstimator m; Device::FlowState f; Port port;
+   s.startHold(r.now,1); TEST_ASSERT_TRUE(s.schedule(r.now,r.now/1000,m,f,&r.hold.telemetry));
+@@ -772,8 +772,60 @@ void allocation_ab_order_and_stop() {
+     for(int i=0;i<4;++i)TEST_ASSERT_EQUAL_INT(1000,model.state.outputUs[i]);
+   }
+ }
++
++void direct_signed_gains_height_independent() {
++  for(int sign: {-1,1}) {
++    Rig r;
++    TEST_ASSERT_TRUE(r.in.config.set("flow_hold_kp_x",sign*.02f));
++    TEST_ASSERT_TRUE(r.in.config.set("flow_hold_kp_y",sign*.03f));
++    TEST_ASSERT_TRUE(r.in.config.valid());
++    r.in.rawX=100; r.in.rawY=-100;
++    r.in.height.valid=false; r.in.velocity.valid=false;
++    r.tick();r.frame();r.frame();
++    TEST_ASSERT_TRUE(r.hold.telemetry.correction*sign>0);
++    TEST_ASSERT_TRUE(r.hold.telemetry.pitchCorrection*sign<0);
++    TEST_ASSERT_TRUE(fabsf(r.hold.telemetry.correction)<=1);
++    TEST_ASSERT_TRUE(fabsf(r.hold.telemetry.pitchCorrection)<=1);
++    r.gates.pilotRoll=.1f; r.tick();
++    TEST_ASSERT_EQUAL_FLOAT(0,r.hold.telemetry.correction);
++    TEST_ASSERT_TRUE(r.hold.telemetry.pitchActive);
++    r.gates.pilotRoll=0;r.tick();
++    TEST_ASSERT_EQUAL_FLOAT(0,r.hold.telemetry.correction);
++    r.frame();r.frame();TEST_ASSERT_TRUE(r.hold.telemetry.active);
++    r.gates.pilotPitch=.1f;r.tick();
++    TEST_ASSERT_TRUE(r.hold.telemetry.active);
++    TEST_ASSERT_EQUAL_FLOAT(0,r.hold.telemetry.pitchCorrection);
++    r.in.flowValid=false;r.tick();
++    TEST_ASSERT_EQUAL_FLOAT(0,r.hold.telemetry.correction);
++    TEST_ASSERT_EQUAL_FLOAT(0,r.hold.telemetry.pitchCorrection);
++  }
++}
++void direct_signed_gain_save_load() {
++  Model writer; testedSettings(writer.flowHoldConfig);
++  TEST_ASSERT_TRUE(writer.flowHoldConfig.set("flow_hold_kp_x",-.005f));
++  TEST_ASSERT_TRUE(writer.flowHoldConfig.set("flow_hold_kp_y",-.007f));
++  MemoryEeprom e;ConfigStorage<MemoryEeprom> store(e);store.begin();writer.save(store);
++  store.begin();Model restored;TEST_ASSERT_EQUAL(STORAGE_LOAD_SUCCESS,store.load(restored.config));restored.postLoad();
++  TEST_ASSERT_EQUAL_FLOAT(-.005f,restored.flowHoldConfig.kp);
++  TEST_ASSERT_EQUAL_FLOAT(-.007f,restored.flowHoldConfig.kpY);
++}
++void direct_single_axis_actual_target_isolation() {
++  for(int axis=0;axis<2;++axis) {
++    setupModel();Controller c(model);c.begin();Rig r;
++    r.in.config.kp=axis==0?.01f:0;r.in.config.kpY=axis==1?-.01f:0;
++    r.in.rawX=100;r.in.rawY=100;
++    for(int i=0;i<4;++i){r.frame();nowUs=r.now;model.flowHoldInputMailbox.publish(r.in);c.outerLoop();}
++    TEST_ASSERT_TRUE(fabsf(model.state.desiredAngle[axis])>0);
++    TEST_ASSERT_EQUAL_FLOAT(0,model.state.desiredAngle[1-axis]);
++    model.state.modeMask=0;c.outerLoop();
++    TEST_ASSERT_EQUAL_FLOAT(0,model.flowHoldControlTelemetry.correction);
++    TEST_ASSERT_EQUAL_FLOAT(0,model.flowHoldControlTelemetry.pitchCorrection);
++  }
++}
+ int main() {
+   UNITY_BEGIN();
++  RUN_TEST(direct_signed_gains_height_independent);
++  RUN_TEST(direct_signed_gain_save_load);RUN_TEST(direct_single_axis_actual_target_isolation);
+   RUN_TEST(allocation_ab_full_throttle);RUN_TEST(allocation_legacy_reference_sweep);RUN_TEST(allocation_ab_order_and_stop);
+   RUN_TEST(allocation_neutral); RUN_TEST(allocation_roll_unsaturated);
+   RUN_TEST(allocation_high_throttle); RUN_TEST(allocation_low_throttle);
+diff --git a/test/test_flow_uart/test_flow_uart.cpp b/test/test_flow_uart/test_flow_uart.cpp
+index ec8919e..7f0f257 100644
+--- a/test/test_flow_uart/test_flow_uart.cpp
++++ b/test/test_flow_uart/test_flow_uart.cpp
+@@ -295,9 +295,25 @@ void test_wide_sums_and_window_clock_rollover()
+   TEST_ASSERT_EQUAL(131, a.windowMs(0x00010000u));
+ }
+ 
++void test_bad_frame_immediately_invalidates_and_recovers() {
++  for(int error=0;error<3;++error) {
++    FlowState state; FlowUart parser(state);parser.begin(0);
++    feed(parser,frames[1],1000);TEST_ASSERT_TRUE(state.sample.valid);
++    if(error==0){parser.push(0x77,2000);parser.push(0,2000);}
++    if(error==1){uint8_t bad[14];memcpy(bad,frames[1],14);bad[13]=0;feed(parser,bad,2000);}
++    if(error==2){parser.push(0x77,2000);parser.tick(102000);}
++    TEST_ASSERT_FALSE(state.sample.valid);
++    TEST_ASSERT_EQUAL(1,state.validFrames);
++    TEST_ASSERT_EQUAL(1,state.invalidFrames);
++    feed(parser,frames[1],150000);TEST_ASSERT_TRUE(state.sample.valid);
++    TEST_ASSERT_EQUAL(2,state.validFrames);
++  }
++}
++
+ int main()
+ {
+   UNITY_BEGIN();
++  RUN_TEST(test_bad_frame_immediately_invalidates_and_recovers);
+   RUN_TEST(test_captured_packets);
+   RUN_TEST(test_split_batch_and_bounded_reads);
+   RUN_TEST(test_garbage_header_footer_and_recovery);

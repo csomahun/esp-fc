@@ -1,4 +1,5 @@
 #include "BlackboxBridge.h"
+#include "MotorLog.h"
 
 static Espfc::Model * _model_ptr = nullptr;
 
@@ -80,7 +81,7 @@ int16_t getMotorOutputLow()
 
 int16_t getMotorOutputHigh()
 {
-  return _model_ptr->state.digitalOutput ? PWM_TO_DSHOT(2000) : 2000;
+  return _model_ptr->state.digitalOutput ? PWM_TO_DSHOT(2000) : Espfc::Blackbox::MotorLog::high(false, _model_ptr->state.maxThrottle);
 }
 
 bool areMotorsRunning(void)

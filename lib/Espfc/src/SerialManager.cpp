@@ -1,3 +1,4 @@
+#include "Control/HoverHeight.h"
 #include "SerialManager.h"
 #include "Device/SerialDeviceAdapter.h"
 #include "Debug_Espfc.h"
@@ -29,8 +30,8 @@ _telemetry(model), _current(0), _flow(model.state.flow), _ir(model.ir) {}
 int SerialManager::begin()
 {
   _ir.begin(_model.config);
-  _model.motion.beginStartupCalibration(micros());
   _flow.begin(micros());
+  _model.motion.beginStartupCalibration(micros(), _model.config.flowAutoZeroOnBoot != 0, &_model.config.flowSavedBias);
   for(int i = 0; i < SERIAL_UART_COUNT; i++)
   {
     Device::SerialDevice * port = getSerialPortById((SerialPort)i);
@@ -177,22 +178,40 @@ int FAST_CODE_ATTR SerialManager::update()
   Diagnostic::ImuSample motionImu;
   if(_model.motionImuMailbox.read(motionImu)) {
     _model.motion.predict(motionImu, motionNow);
+    _cli.observeGyroAngle(motionImu,micros());
     _model.heightEstimator.imu(motionImu,micros());
     _cli.observeHeightImu(motionImu,micros());
   }
+  _cli.tickGyroAngle(micros());
   Diagnostic::HeightPressureSample pressure;
   if(_model.heightPressureMailbox.read(pressure)&&_model.heightEstimator.pressure(pressure,micros()))_cli.observeHeightPressure(pressure,micros());
   motionNow=micros();
   _model.heightEstimator.tick(motionNow);
-  _model.motion.height=_model.heightEstimator.flowHeight(motionNow);
+  _model.motion.heightSourcePolicy=_model.config.hover.heightSource;
+  _model.motion.height=selectHoverHeight(_model.config.hover,_model.hoverInput.tof,_model.heightEstimator.flowHeight(motionNow),motionNow);
   _model.motion.tick(motionNow);
-  _model.motion.serviceStartupCalibration(motionNow, _model.isActive(MODE_ARMED));
+  _model.motion.serviceStartupCalibration(motionNow, _model.isActive(MODE_ARMED) || _model.isSwitchActive(MODE_ARMED));
   // Runtime configuration and sensor diagnostics belong to this task; the
   // controller receives one coherent snapshot and rejects a stale heartbeat.
   FlowHoldInput hold;
   hold.config = _model.flowHoldConfig;
+  hold.diagnostics.validFrames=_model.state.flow.validFrames;
+  hold.diagnostics.invalidFrames=_model.state.flow.invalidFrames;
+  hold.diagnostics.rateHz=_model.state.flow.rateHz;
+  hold.diagnostics.samples=_model.motion.zeroCount;
+  hold.diagnostics.stdX=_model.motion.stddevX;hold.diagnostics.stdY=_model.motion.stddevY;
+  hold.diagnostics.calibrationState=_model.motion.calibration;
+  hold.diagnostics.calibrationPhase=_model.motion.startupCalibrationPhase();
+  hold.diagnostics.calibrationReason=_model.motion.calibrationReason;
+  hold.diagnostics.autoZero=_model.motion.autoCalibrationEnabled();
+  hold.diagnostics.heightOverride=hold.config.velocity.heightOverride;
+  hold.diagnostics.scaleX=hold.config.velocity.scaleX;hold.diagnostics.scaleY=hold.config.velocity.scaleY;
   hold.velocity=_model.motion.controlVelocity;
   hold.height=_model.heightEstimator.state;
+  const auto chosenHeight=_model.motion.selectedHeight(motionNow);
+  hold.tofHeightSelected=_model.config.hover.heightSource==1 || chosenHeight.source==4;
+  hold.tofHeightValid=chosenHeight.valid&&_model.hoverInput.tof.fresh(motionNow);
+  hold.tofHeight=chosenHeight.meters;hold.tofTimestampUs=_model.hoverInput.tof.timestampUs;
   hold.publishedUs = motionNow;
   hold.flowUs = _model.state.flow.sample.timestampUs;
   hold.sequence = _model.state.flow.validFrames;
@@ -221,8 +240,10 @@ int FAST_CODE_ATTR SerialManager::update()
   if(_model.state.flow.active && _model.state.flow.serialIndex == static_cast<int>(_current))
   {
     if(stream) _flow.update(*stream, micros(), [this](const Device::FlowSample& sample, uint32_t sequence, bool timingReliable) {
-      auto height = _model.heightEstimator.flowHeight(sample.timestampUs);
-      _model.motion.onFlow(sample, sequence, height, sample.timestampUs, timingReliable);
+      const uint32_t publishObservedUs=micros();
+      _model.motion.serviceStartupCalibration(micros(), _model.isActive(MODE_ARMED) || _model.isSwitchActive(MODE_ARMED));
+      auto height = selectHoverHeight(_model.config.hover,_model.hoverInput.tof,_model.heightEstimator.flowHeight(sample.timestampUs),sample.timestampUs);
+      _model.motion.onFlow(sample, sequence, height, sample.timestampUs, timingReliable,publishObservedUs);
       _cli.onFlowDiagnosticFrame(sample.timestampUs, timingReliable);
     });
     next();

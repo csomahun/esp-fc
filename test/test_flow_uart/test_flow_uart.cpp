@@ -295,9 +295,36 @@ void test_wide_sums_and_window_clock_rollover()
   TEST_ASSERT_EQUAL(131, a.windowMs(0x00010000u));
 }
 
+void test_bad_frame_immediately_invalidates_and_recovers() {
+  for(int error=0;error<3;++error) {
+    FlowState state; FlowUart parser(state);parser.begin(0);
+    feed(parser,frames[1],1000);TEST_ASSERT_TRUE(state.sample.valid);
+    if(error==0){parser.push(0x77,2000);parser.push(0,2000);}
+    if(error==1){uint8_t bad[14];memcpy(bad,frames[1],14);bad[13]=0;feed(parser,bad,2000);}
+    if(error==2){parser.push(0x77,2000);parser.tick(102000);}
+    TEST_ASSERT_FALSE(state.sample.valid);
+    TEST_ASSERT_EQUAL(1,state.validFrames);
+    TEST_ASSERT_EQUAL(1,state.invalidFrames);
+    feed(parser,frames[1],150000);TEST_ASSERT_TRUE(state.sample.valid);
+    TEST_ASSERT_EQUAL(2,state.validFrames);
+  }
+}
+
+void test_coherent_axes_and_delayed_fragment_timing() {
+ FlowState state;FlowUart parser(state);parser.begin(0);FakeSerial serial;
+ unsigned calls=0;bool timing=true;
+ auto consume=[&](const FlowSample& f,uint32_t,bool reliable){++calls;timing=reliable;TEST_ASSERT_EQUAL(-24,f.rawX);TEST_ASSERT_EQUAL(-15,f.rawY);};
+ serial.append(frames[1],6);parser.update(serial,1000,consume);TEST_ASSERT_EQUAL(0,calls);
+ serial.append(frames[1]+6,8);parser.update(serial,8000,consume);TEST_ASSERT_EQUAL(1,calls);TEST_ASSERT_FALSE(timing);TEST_ASSERT_EQUAL(1,state.delayedAssemblyFrames);
+ serial.append(frames[1],14);parser.update(serial,48000,consume);TEST_ASSERT_TRUE(timing);
+ serial.append(frames[1],14);serial.append(frames[1],14);parser.update(serial,88000,consume);TEST_ASSERT_FALSE(timing);TEST_ASSERT_EQUAL(2,state.bufferedBatchFrames);
+}
+
 int main()
 {
   UNITY_BEGIN();
+  RUN_TEST(test_coherent_axes_and_delayed_fragment_timing);
+  RUN_TEST(test_bad_frame_immediately_invalidates_and_recovers);
   RUN_TEST(test_captured_packets);
   RUN_TEST(test_split_batch_and_bounded_reads);
   RUN_TEST(test_garbage_header_footer_and_recovery);

@@ -14,6 +14,8 @@ int Controller::begin()
 
 int FAST_CODE_ATTR Controller::update()
 {
+  _hoverControlTiming.event(micros());
+  _model.hoverControlTimingMailbox.publish(_hoverControlTiming);
   uint32_t startTime = 0;
   if(_model.config.debugMode == DEBUG_PIDLOOP)
   {
@@ -110,6 +112,7 @@ void Controller::innerLoopRobot()
 void FAST_CODE_ATTR Controller::outerLoop()
 {
   const FlowHoldOffsets flowOffset = updateFlowHold();
+  float appliedRoll = 0.f, appliedPitch = 0.f;
   if(_model.isActive(MODE_ANGLE))
   {
     _model.state.desiredAngle = VectorFloat(
@@ -117,8 +120,11 @@ void FAST_CODE_ATTR Controller::outerLoop()
       _model.state.input[AXIS_PITCH] * radians(_model.config.angleLimit),
       _model.state.angle[AXIS_YAW]
     );
+    _model.flowHoldControlTelemetry.baseRoll=degrees(_model.state.desiredAngle.x);
+    _model.flowHoldControlTelemetry.basePitch=degrees(_model.state.desiredAngle.y);
     if(flowOffset.roll != 0.f) _model.state.desiredAngle.x += radians(flowOffset.roll);
     if(flowOffset.pitch != 0.f) _model.state.desiredAngle.y += radians(flowOffset.pitch);
+    appliedRoll = flowOffset.roll; appliedPitch = flowOffset.pitch;
     _model.state.desiredRate[AXIS_ROLL]  = _model.state.outerPid[AXIS_ROLL].update(_model.state.desiredAngle[AXIS_ROLL], _model.state.angle[AXIS_ROLL]);
     _model.state.desiredRate[AXIS_PITCH] = _model.state.outerPid[AXIS_PITCH].update(_model.state.desiredAngle[AXIS_PITCH], _model.state.angle[AXIS_PITCH]);
     // disable fterm in angle mode
@@ -131,7 +137,28 @@ void FAST_CODE_ATTR Controller::outerLoop()
     _model.state.desiredRate[AXIS_PITCH] = calculateSetpointRate(AXIS_PITCH, _model.state.input[AXIS_PITCH]);
   }
   _model.state.desiredRate[AXIS_YAW] = calculateSetpointRate(AXIS_YAW, _model.state.input[AXIS_YAW]);
-  _model.state.desiredRate[AXIS_THRUST] = _model.state.input[AXIS_THRUST];
+  _model.hoverMailbox.read(_hoverInput);
+  const uint32_t hoverNow=micros();
+  const bool hoverImu=_flowHoldInput.imuValid&&uint32_t(hoverNow-_flowHoldInput.imuUs)<50000&&uint32_t(hoverNow-_hoverInput.publishedUs)<50000&&
+    std::isfinite(_model.state.angle.x)&&std::isfinite(_model.state.angle.y)&&
+    fabsf(degrees(_model.state.angle.x))<=_hoverInput.config.maxTilt&&fabsf(degrees(_model.state.angle.y))<=_hoverInput.config.maxTilt;
+  const bool hoverRx=_model.state.inputChannelsValid&&!_model.state.inputRxLoss&&!_model.state.inputRxFailSafe&&_model.state.failsafe.phase==FC_FAILSAFE_IDLE;
+  _model.state.desiredRate[AXIS_THRUST] = _altHold.update(_hoverInput.config,_hoverInput.tof,hoverNow,_model.state.input[AXIS_THRUST],
+    _model.isActive(MODE_ARMED),hoverRx,hoverImu,_model.isActive(MODE_ANGLE));
+  _model.altMailbox.publish(_altHold.state);
+  if(_model.config.debugMode==DEBUG_TOF_ALT_HOLD)encodeHover(_model.hoverDebug,_hoverInput,_altHold.state,hoverNow);
+  auto& flowDiag=_model.flowHoldControlTelemetry;
+  flowDiag.actualAngle=_model.isActive(MODE_ANGLE);
+  flowDiag.appliedRoll=appliedRoll;flowDiag.appliedPitch=appliedPitch;
+  flowDiag.finalRoll=flowDiag.actualAngle?degrees(_model.state.desiredAngle.x):0;
+  flowDiag.finalPitch=flowDiag.actualAngle?degrees(_model.state.desiredAngle.y):0;
+  if(!flowDiag.actualAngle) flowDiag.baseRoll=flowDiag.basePitch=0;
+  flowDiag.measuredRoll=degrees(_model.state.angle.x);flowDiag.measuredPitch=degrees(_model.state.angle.y);
+  flowDiag.heading=degrees(_model.state.angle.z);
+  flowDiag.rateRoll=degrees(_model.state.desiredRate[AXIS_ROLL]);flowDiag.ratePitch=degrees(_model.state.desiredRate[AXIS_PITCH]);
+  _model.flowHoldTelemetryMailbox.publish(flowDiag);
+  if(_model.config.debugMode == DEBUG_FLOW_HOLD)
+    _model.flowHoldDebug.capture(_model.flowHoldControlTelemetry, _model.isActive(MODE_ANGLE), appliedRoll, appliedPitch);
 
   if(_model.config.debugMode == DEBUG_ANGLERATE)
   {
@@ -167,6 +194,8 @@ FlowHoldOffsets Controller::updateFlowHold()
   FlowHoldGates g;
   g.armed = _model.isActive(MODE_ARMED);
   g.angleMode = _model.isActive(MODE_ANGLE) && _model.config.mixerType != FC_MIXER_GIMBAL;
+  g.rxValid=_model.state.inputChannelsValid && !_model.state.inputRxLoss;
+  g.noFailsafe=!_model.state.inputRxFailSafe && _model.state.failsafe.phase == FC_FAILSAFE_IDLE;
   g.receiver = _model.state.inputChannelsValid && !_model.state.inputRxLoss && !_model.state.inputRxFailSafe && _model.state.failsafe.phase == FC_FAILSAFE_IDLE;
   g.throttle = !_model.isThrottleLow();
   g.attitude = std::isfinite(_model.state.angle.x) && std::isfinite(_model.state.angle.y) && std::isfinite(_model.state.angle.z);
@@ -176,7 +205,7 @@ FlowHoldOffsets Controller::updateFlowHold()
   g.basePitchDeg = g.pilotPitch * _model.config.angleLimit;
   const FlowHoldOffsets offset = _flowHold.update(_flowHoldInput, g, micros());
   _model.flowHoldControlTelemetry=_flowHold.telemetry;
-  _model.flowHoldTelemetryMailbox.publish(_flowHold.telemetry);
+
   return offset;
 }
 

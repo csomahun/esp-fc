@@ -6,6 +6,10 @@
 #include <helper_3dmath.h>
 #include "Device/FlowUart.h"
 #include "Control/FlowVelocity.h"
+#include "Control/FlowGyroWindow.h"
+#include "Control/FlowBias.h"
+#include "FlowTimeTrace.h"
+#include "FlowSavedBias.h"
 
 namespace Espfc {
 namespace Diagnostic {
@@ -45,6 +49,9 @@ struct ImuSample
   VectorFloat accel, gyro, euler;
   Quaternion attitude;
   uint32_t timestampUs = 0, sequence = 0;
+  // Gyro copy time is distinct from the retained accelerometer publication time.
+  uint32_t gyroTimestampUs = 0;
+  bool gyroTimestampValid = false;
   bool valid = false;
 };
 
@@ -75,15 +82,20 @@ private:
 class MotionEstimator
 {
 public:
+  FlowTimeTrace timeTrace;
   static constexpr uint32_t FRESH_US = 250000, IMU_MAX_DT_US = 50000;
-  static constexpr uint32_t ZERO_SAMPLES = 100, ZERO_TIMEOUT_US = 8000000;
+  // 151 frames at a conservative 20 Hz = 7.55 s, plus 4.45 s reset/jitter margin.
+  // Startup settling is separate: total first-attempt boot budget is 13.5 s.
+  static constexpr uint32_t ZERO_SAMPLES = 100, ZERO_VALIDATION_SAMPLES = 50, ZERO_TIMEOUT_US = 12000000;
   static constexpr uint32_t ZERO_STARTUP_DELAY_US = 1500000, ZERO_RETRY_DELAY_US = 1000000;
   // Raw packet counts, per-axis population standard deviation. This is an
   // empirical rejection bound, not a claimed physical velocity/quality metric.
-  static constexpr float ZERO_MAX_STDDEV = 100.f;
+  static constexpr float ZERO_MAX_STDDEV = FlowBiasWindow::MAX_STDDEV;
   static constexpr float GRAVITY = 9.80665f;
   enum Calibration { IDLE, COLLECTING, COMPLETE, FAILED };
 
+  struct Health {uint32_t valid=0,invalid=0,stale=0,dt=0,height=0,gyro=0,rotation=0,scale=0,outlierX=0,outlierY=0;};
+  Health health;
   FlowVelocitySample controlVelocity;
   FlowVelocitySettings velocityConfig;
   void configureVelocity(const FlowVelocitySettings& settings,uint32_t revision,bool swap,bool invertX,bool invertY) {
@@ -100,6 +112,8 @@ public:
   float correctedX = 0, correctedY = 0;
   float vxImu = 0, vyImu = 0, vxFlow = 0, vyFlow = 0, vxEst = 0, vyEst = 0;
   float frameDt = 0;
+  bool biasLoadedFromStorage = false;
+  const char* biasSource()const{return !biasCalibrated?"NONE":biasLoadedFromStorage?"PERSISTED":"RUNTIME_CALIBRATION";}
   bool biasCalibrated = false, imuValid = false, measurementValid = false;
   bool velocityValid = false, heightValid = false, hasCorrection = false;
   bool frameTimingValid = false;
@@ -109,78 +123,125 @@ public:
   uint32_t lastCorrectionUs = 0, corrections = 0, predictions = 0, consumedFrames = 0;
   uint32_t lastFlowUs = 0, zeroCount = 0;
   Calibration calibration = IDLE;
-  uint32_t zeroRejected = 0;
+  FlowBiasWindow validation;
+  bool validatingBias = false;
+  uint32_t zeroWindowResets = 0;
+  // Lifetime event counters, not disjoint counts of sensor frames.
+  uint32_t gyroRejectionCount=0,timingRejectionCount=0,attitudeRejectionCount=0;
+  uint32_t varianceResetCount=0,meanStabilityResetCount=0,validationResetCount=0;
+  uint32_t zeroRejected = 0,calibrationAttempts=0,calibrationSuccesses=0,calibrationFailures=0,calibrationRetries=0;
+  const char* lastCalibrationFailure="none";
+  uint32_t calibrationRetryMs(uint32_t now) const {return calibrationRetryPending()? (uint32_t(now-_startupWaitSince)>=ZERO_RETRY_DELAY_US?0:(ZERO_RETRY_DELAY_US-uint32_t(now-_startupWaitSince))/1000):0;}
   const char * calibrationReason = "not_started";
   const char * lastCalibrationResult = "none";
 
   static bool finite(const VectorFloat& v)
   { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); }
 
+  int32_t heightSourcePolicy=0; // AUTO=0 preserves legacy override priority; TOF=1, BARO_IMU=2, OVERRIDE=3
+
   bool heightOverrideActive() const
-  { return std::isfinite(config.heightOverride) && config.heightOverride > 0; }
+  { return (heightSourcePolicy==0||heightSourcePolicy==3) && std::isfinite(config.heightOverride) && config.heightOverride > 0; }
 
   HeightSample selectedHeight(uint32_t now) const
   {
     if(heightOverrideActive()) return {config.heightOverride, now, true, 1};
-    if(!std::isfinite(config.heightOverride) || config.heightOverride < 0) return {};
+    if(heightSourcePolicy==3 || ((heightSourcePolicy==0)&&(!std::isfinite(config.heightOverride) || config.heightOverride < 0))) return {};
     return height;
   }
 
   const char * heightSource() const
-  { return heightOverrideActive() ? "manual_override" : (height.source==3?"FILTERED_BARO_FALLBACK":"FUSED_BARO_IMU"); }
+  { return heightOverrideActive() ? "manual_override" : (height.source==4?"TOF":height.source==3?"FILTERED_BARO_FALLBACK":"FUSED_BARO_IMU"); }
 
   double correctedSumX(const Device::FlowAccumulation& a) const
   { return biasCalibrated ? double(a.sumRawX) - double(a.accumulatedSamples) * biasX : NAN; }
   double correctedSumY(const Device::FlowAccumulation& a) const
   { return biasCalibrated ? double(a.sumRawY) - double(a.accumulatedSamples) * biasY : NAN; }
 
-  void startCalibration(uint32_t now)
+  double candidateBias(unsigned axis) const { return _candidate.mean[axis<2?axis:0]; }
+
+  bool startCalibration(uint32_t now, bool armed = false, bool automatic = false)
   {
-    calibration = COLLECTING;
+    if(armed || _calibrationArmed) return false;
+    if(!automatic) _startupStopped = true; // Explicit manual ownership until reboot.
+    if(automatic&&calibration==FAILED)++calibrationRetries;
+    ++calibrationAttempts;calibration = COLLECTING;
     _zeroStart = now; zeroCount = zeroRejected = 0;
-    _meanX = _meanY = _m2X = _m2Y = 0;
+    _candidate = {}; _firstHalf = {}; _secondHalf = {}; validation = {};
+    validatingBias=false; _zeroHaveAttitude=false; _zeroHaveFrame=false; zeroWindowResets=0;
     // Keep old bias numbers for diagnostics only. A failed replacement must
     // never silently reactivate the old calibration.
+    biasLoadedFromStorage=false;
     biasCalibrated = false; stddevX = stddevY = 0;
-    calibrationReason = "collecting"; _automaticAttempt = false; _retryWaiting = false;
+    calibrationReason = "WAIT_SENSOR"; _automaticAttempt = automatic; _retryWaiting = false;
+    _zeroEnd = now;
     velocityValid = false; controlVelocity.valid=false;_velocityPrimed=false;_velocityFilterX.reset();_velocityFilterY.reset();
+    return true;
   }
 
-  // Called once by serial initialization each boot; none of this state is saved.
-  void beginStartupCalibration(uint32_t now)
+  // Called once by serial initialization each boot; restore only explicit saved bias.
+  void beginStartupCalibration(uint32_t now, bool enabled = true, const FlowSavedBias* saved = nullptr)
   {
     resetBias();
-    _startupEnabled = true; _startupSucceeded = false; _retryWaiting = false;
+    _startupEnabled = enabled; _startupSucceeded = false; _retryWaiting = false;
+    _startupStopped = false; _calibrationArmed = false;
     _startupWaitSince = now;
-    calibrationReason = "startup_settling"; lastCalibrationResult = "none";
+    calibrationReason = enabled ? "startup_settling" : "auto_disabled"; lastCalibrationResult = "none";
+    if(saved && saved->valid()) {
+      biasX=saved->flow_saved_bias_x;biasY=saved->flow_saved_bias_y;
+      biasCalibrated=biasLoadedFromStorage=true;calibration=COMPLETE;
+      _startupSucceeded=true;_zeroStart=_zeroEnd=now;
+      calibrationReason=lastCalibrationFailure="none";lastCalibrationResult="loaded_saved_bias";
+    }
   }
 
   void serviceStartupCalibration(uint32_t now, bool armed)
   {
-    if(!_startupEnabled || _startupSucceeded) return;
+    _calibrationArmed = armed;
+    if(calibration == COLLECTING) _zeroEnd=now;
+    if(armed) {
+      _startupStopped = true;
+      if(calibration == COLLECTING) failCalibration("armed_during_calibration");
+      return;
+    }
+    if(calibration == COLLECTING && zeroCount) {
+      const char* reason=calibrationMotionReason(now);
+      if(reason) resetCalibrationWindow(reason);
+      else if(_zeroHaveFrame && uint32_t(now-_zeroLastFrame)>=120000u) resetCalibrationWindow("insufficient_contiguous_samples");
+    }
+    if(!_startupEnabled || _startupSucceeded || _startupStopped) return;
     if(calibration == COLLECTING)
     {
-      // Never collect an automatic ground zero while armed. No arming state is
-      // changed; the startup attempt simply fails and waits for disarm to retry.
-      if(armed && _automaticAttempt) failCalibration("armed_during_startup");
-      else return;
+      return;
     }
     if(calibration == FAILED && !_retryWaiting)
     { _retryWaiting = true; _startupWaitSince = now; }
     if(armed) { _startupWaitSince = now; return; }
     const uint32_t delayUs = _retryWaiting ? ZERO_RETRY_DELAY_US : ZERO_STARTUP_DELAY_US;
     if(uint32_t(now-_startupWaitSince) < delayUs) return;
-    startCalibration(now);
+    startCalibration(now, false, true);
     _automaticAttempt = true; _retryWaiting = false;
   }
 
-  bool calibrationRetryPending() const { return _startupEnabled && !_startupSucceeded && _retryWaiting; }
+  bool calibrationRetryPending() const { return _startupEnabled && !_startupSucceeded && !_startupStopped && _retryWaiting; }
+  bool autoCalibrationEnabled() const { return _startupEnabled; }
+  uint32_t calibrationElapsedUs(uint32_t now) const { return calibration==IDLE ? 0 : uint32_t((calibration==COLLECTING?now:_zeroEnd)-_zeroStart); }
+  bool stationary(uint32_t now) const {
+    // Same units as the estimator: rad/s and m/s^2. Translation at constant
+    // velocity is not detectable by IMU alone; the ground must also be still.
+    if(!imuValid || !imu.valid || uint32_t(now-imu.timestampUs)>=IMU_MAX_DT_US || !finite(imu.gyro) || !finite(imu.accel)) return false;
+    const float gyro2=imu.gyro.x*imu.gyro.x+imu.gyro.y*imu.gyro.y+imu.gyro.z*imu.gyro.z;
+    const float acc2=imu.accel.x*imu.accel.x+imu.accel.y*imu.accel.y+imu.accel.z*imu.accel.z;
+    return gyro2 <= 0.05f*0.05f && std::fabs(std::sqrt(acc2)-GRAVITY)<=0.5f;
+  }
   bool startupCalibrationComplete() const { return _startupSucceeded; }
   const char * startupCalibrationPhase() const
   {
-    if(!_startupEnabled) return "not_initialized";
-    if(_startupSucceeded) return "done";
-    if(calibration == COLLECTING) return _automaticAttempt ? "collecting" : "manual_collecting";
+    if(biasCalibrated) return "READY";
+    if(calibration == COLLECTING && validatingBias) return "validating";
+    if(calibration == COLLECTING) return zeroCount ? (_automaticAttempt ? "collecting" : "manual_collecting") : calibrationReason;
+    if(_startupStopped) return "STOPPED_UNTIL_REBOOT_OR_MANUAL";
+    if(!_startupEnabled) return "AUTO_DISABLED";
     return _retryWaiting ? "retry_wait" : "settling";
   }
 
@@ -188,54 +249,95 @@ public:
   {
     tick(now);
     if(calibration != COLLECTING) return;
-    if(!valid || !std::isfinite(x) || !std::isfinite(y)) { ++zeroRejected; return; }
-    ++zeroCount;
-    const double dx = x - _meanX, dy = y - _meanY;
-    _meanX += dx / zeroCount; _meanY += dy / zeroCount;
-    _m2X += dx * (x - _meanX); _m2Y += dy * (y - _meanY);
-    if(zeroCount == ZERO_SAMPLES)
-    {
-      const float sx = std::sqrt(_m2X / zeroCount), sy = std::sqrt(_m2Y / zeroCount);
-      stddevX = sx; stddevY = sy;
-      if(!std::isfinite(sx) || !std::isfinite(sy) || !std::isfinite(_meanX) || !std::isfinite(_meanY))
-      { failCalibration("nonfinite_statistics"); return; }
-      if(sx > ZERO_MAX_STDDEV || sy > ZERO_MAX_STDDEV)
-      { failCalibration("sample_spread"); return; }
-      biasX = _meanX; biasY = _meanY; stddevX = sx; stddevY = sy;
-      biasCalibrated = true;
-      calibration = COMPLETE;
-      calibrationReason = lastCalibrationResult = "success";
-      // Latch success here, before another CLI command can start a manual attempt.
-      if(_startupEnabled) _startupSucceeded = true;
+    _zeroEnd = now;
+    if(_calibrationArmed) { failCalibration("armed_during_calibration"); return; }
+    if(!valid || !std::isfinite(x) || !std::isfinite(y)) {
+      ++zeroRejected; resetCalibrationWindow("insufficient_contiguous_samples"); return;
     }
+    if(validatingBias) {
+      validation.add(x,y);
+      if(validation.count < ZERO_VALIDATION_SAMPLES)return;
+      if(!validation.quiet() || !_candidate.consistent(validation)) { failCalibration("validation_failed"); return; }
+      biasX=_candidate.mean[0]; biasY=_candidate.mean[1];
+      biasCalibrated=true; ++calibrationSuccesses; calibration=COMPLETE;
+      calibrationReason=lastCalibrationResult="success"; validatingBias=false;
+      if(_startupEnabled)_startupSucceeded=true;
+      return;
+    }
+    _candidate.add(x,y); zeroCount=_candidate.count;
+    if(zeroCount<=ZERO_SAMPLES/2)_firstHalf.add(x,y); else _secondHalf.add(x,y);
+    if(zeroCount==ZERO_SAMPLES) {
+      stddevX=_candidate.sigma(0); stddevY=_candidate.sigma(1);
+      if(!_candidate.quiet()) { failCalibration("flow_variance_too_high"); return; }
+      if(!_firstHalf.consistent(_secondHalf)) { failCalibration("flow_mean_unstable"); return; }
+      validatingBias=true; validation={}; calibrationReason="validating";
+    }
+  }
+
+  // Candidate resets never change the applied bias or make calibration valid.
+  void countCalibrationRejection(const char* reason) {
+    if(!strcmp(reason,"gyro_not_stationary")||!strcmp(reason,"imu_invalid_or_stale"))++gyroRejectionCount;
+    if(!strcmp(reason,"uart_startup_settling")||!strcmp(reason,"insufficient_contiguous_samples"))++timingRejectionCount;
+    if(!strcmp(reason,"motion_detected"))++attitudeRejectionCount;
+    if(!strcmp(reason,"flow_variance_too_high"))++varianceResetCount;
+    if(!strcmp(reason,"flow_mean_unstable"))++meanStabilityResetCount;
+    if(validatingBias)++validationResetCount;
+  }
+  void resetCalibrationWindow(const char* reason) {
+    countCalibrationRejection(reason);
+    zeroCount=0; _candidate={}; _firstHalf={}; _secondHalf={}; validation={};
+    validatingBias=false; _zeroHaveAttitude=false; _zeroHaveFrame=false;
+    ++zeroWindowResets; calibrationReason=lastCalibrationFailure=reason;
+  }
+  const char* calibrationMotionReason(uint32_t now) const {
+    if(!imuValid || !imu.valid || uint32_t(now-imu.timestampUs)>=IMU_MAX_DT_US || !finite(imu.gyro) || !finite(imu.accel))return "imu_invalid_or_stale";
+    const float gyro2=imu.gyro.x*imu.gyro.x+imu.gyro.y*imu.gyro.y+imu.gyro.z*imu.gyro.z;
+    if(gyro2>.05f*.05f)return "gyro_not_stationary";
+    const float acc2=imu.accel.x*imu.accel.x+imu.accel.y*imu.accel.y+imu.accel.z*imu.accel.z;
+    if(std::fabs(std::sqrt(acc2)-GRAVITY)>.5f)return "motion_detected";
+    if(!finite(imu.euler))return "motion_detected";
+    if(_zeroHaveAttitude) {
+      const VectorFloat d(imu.euler.x-_zeroAttitude.x,imu.euler.y-_zeroAttitude.y,imu.euler.z-_zeroAttitude.z);
+      if(std::fabs(std::remainder(d.x,6.283185307f))>.035f ||
+         std::fabs(std::remainder(d.y,6.283185307f))>.035f ||
+         std::fabs(std::remainder(d.z,6.283185307f))>.035f)return "motion_detected";
+    }
+    return nullptr;
   }
 
   void resetBias()
   {
+    biasLoadedFromStorage=false;
     biasX = biasY = stddevX = stddevY = 0;
     biasCalibrated = false; velocityValid = false;
     controlVelocity.valid=false;_velocityPrimed=false;_velocityFilterX.reset();_velocityFilterY.reset();
     calibration = IDLE; zeroCount = zeroRejected = 0;
+    validatingBias=false;validation={};_candidate={};_firstHalf={};_secondHalf={};_zeroHaveAttitude=_zeroHaveFrame=false;
     calibrationReason = "reset"; _automaticAttempt = false;
+    _startupStopped = true; _retryWaiting = false;
   }
 
   void resetEstimator()
   {
     vxImu = vyImu = vxEst = vyEst = vxFlow = vyFlow = 0;
     predictions = corrections = 0; lastCorrectionUs = 0; hasCorrection = false;
-    _haveImuTime = _haveFlowTime = false;
+    _gyroHistory.clear();_haveImuTime = _haveFlowTime = false;
     imuValid = velocityValid = frameTimingValid = false; frameDt = 0;
-    controlVelocity.valid=false;_velocityPrimed=false;_gyroWindowGood=false;_gyroCoveredUs=0;_deltaRoll=_deltaPitch=0;
+    controlVelocity.valid=false;_velocityPrimed=false;
     // Sequence guards intentionally survive: reset must not re-use old data.
   }
 
   void tick(uint32_t now)
   {
     if(controlVelocity.valid && (!biasCalibrated || calibration==COLLECTING || !imuValid || uint32_t(now-controlVelocity.timestampUs)>=120000u)) {
+      if(uint32_t(now-controlVelocity.timestampUs)>=120000u)++health.stale;
       controlVelocity.valid=false;controlVelocity.reason="stale_or_calibration";_velocityPrimed=false;_velocityFilterX.reset();_velocityFilterY.reset();
     }
     if(calibration == COLLECTING && uint32_t(now - _zeroStart) >= ZERO_TIMEOUT_US)
+    {
+      _zeroEnd = now;
       failCalibration(zeroRejected ? "timeout_invalid_samples" : "timeout");
+    }
     if(!imu.valid || uint32_t(now - imu.timestampUs) >= IMU_MAX_DT_US)
     { imuValid = false; _haveImuTime = false; velocityValid = false; }
     if(!_haveFlowSequence || uint32_t(now - lastFlowUs) >= FRESH_US)
@@ -244,7 +346,7 @@ public:
     const auto controlHeight=selectedHeight(now);
     const bool boundedHeight=controlHeight.valid && std::isfinite(controlHeight.meters) && controlHeight.meters>=velocityConfig.minHeight && controlHeight.meters<=velocityConfig.maxHeight && uint32_t(now-controlHeight.timestampUs)<FRESH_US;
     if(!boundedHeight){controlVelocity.heightValid=false;controlVelocity.heightSource=0;}
-    if(controlVelocity.valid && (!boundedHeight || !imuValid || std::fabs(imu.euler.x)>0.349066f || std::fabs(imu.euler.y)>0.349066f || std::fabs(imu.gyro.z)>0.5f)) {
+    if(controlVelocity.valid && (!boundedHeight || controlVelocity.heightSource!=controlHeight.source || !imuValid || std::fabs(imu.euler.x)>0.349066f || std::fabs(imu.euler.y)>0.349066f || std::fabs(imu.gyro.z)>0.5f)) {
       controlVelocity.valid=false;controlVelocity.heightValid=boundedHeight;controlVelocity.reason="height_or_imu_invalid";
       if(!boundedHeight)controlVelocity.heightSource=0;
       _velocityPrimed=false;_velocityFilterX.reset();_velocityFilterY.reset();
@@ -263,7 +365,8 @@ public:
     imuValid = sample.valid && finite(sample.accel) && finite(sample.gyro) && finite(sample.euler)
       && std::isfinite(norm) && norm > 0.5f && norm < 1.5f
       && uint32_t(now - sample.timestampUs) < IMU_MAX_DT_US;
-    if(!imuValid) { _haveImuTime = false; velocityValid = false;_gyroWindowGood=false;controlVelocity.valid=false; return; }
+    if(!imuValid) { _gyroHistory.clear();_haveImuTime = false; velocityValid = false;controlVelocity.valid=false; return; }
+    _gyroHistory.add(sample.gyroTimestampValid?sample.gyroTimestampUs:sample.timestampUs,sample.gyro.x,sample.gyro.y);
     q.w /= norm; q.x /= norm; q.y /= norm; q.z /= norm;
     imu.attitude = q;
     accelWorld = sample.accel.getRotated(q);
@@ -273,15 +376,8 @@ public:
     const uint32_t elapsed = sample.timestampUs - _imuTime;
     const bool integrate = _haveImuTime && elapsed > 0 && elapsed <= IMU_MAX_DT_US;
     _imuTime = sample.timestampUs; _haveImuTime = true;
-    const VectorFloat previousGyro=_previousGyro;_previousGyro=sample.gyro;
-    if(!integrate) { _gyroWindowGood=false;return; }
+    if(!integrate)return;
     const float dt = elapsed * 1e-6f;
-    if(elapsed>10000u || _gyroCoveredUs>250000u) _gyroWindowGood=false;
-    else {
-      _deltaRoll+=0.5f*(previousGyro.x+sample.gyro.x)*dt;
-      _deltaPitch+=0.5f*(previousGyro.y+sample.gyro.y)*dt;
-      _gyroCoveredUs+=elapsed;
-    }
     const float dx = linearAccelWorld.x * dt, dy = linearAccelWorld.y * dt;
     if(!std::isfinite(vxImu + dx) || !std::isfinite(vyImu + dy) ||
        !std::isfinite(vxEst + dx) || !std::isfinite(vyEst + dy))
@@ -307,7 +403,7 @@ public:
   // Host frame timing is usable only for isolated, promptly drained packets.
   // Buffered batches have no recoverable per-frame sensor timestamps.
   void onFlow(const Device::FlowSample& sample, uint32_t sequence,
-              const HeightSample& h, uint32_t now, bool timingReliable = true)
+              const HeightSample& h, uint32_t now, bool timingReliable = true, uint32_t publishObservedUs = 0)
   {
     if(_haveFlowSequence && sequence == _flowSequence) return;
     _haveFlowSequence = true; _flowSequence = sequence; ++consumedFrames;
@@ -316,8 +412,29 @@ public:
     measurementValid = sample.valid && uint32_t(now - sample.timestampUs) < FRESH_US;
     const bool usable = measurementValid && timingReliable;
     const bool wasCalibrating = calibration == COLLECTING;
-    calibrationSample(sample.rawX, sample.rawY, usable, now);
+    if(calibration == COLLECTING) {
+      _zeroEnd = now;
+      const char* motionReason=calibrationMotionReason(now);
+      const uint32_t gap=sample.timestampUs-_zeroLastFrame;
+      if(_calibrationArmed) failCalibration("armed_during_calibration");
+      else if(!usable || sample.assemblyUs>5000 || int32_t(sample.timestampUs-_zeroStart)<=0) {
+        ++zeroRejected; resetCalibrationWindow("uart_startup_settling");
+      } else if(motionReason) {
+        ++zeroRejected; resetCalibrationWindow(motionReason);
+      } else if(_zeroHaveFrame && (gap<5000 || gap>=120000)) {
+        ++zeroRejected; resetCalibrationWindow("insufficient_contiguous_samples");
+      } else {
+        // First post-reset frame establishes timing; it is not a calibration row.
+        if(_zeroHaveFrame) {
+          if(!_zeroHaveAttitude){_zeroAttitude=imu.euler;_zeroHaveAttitude=true;}
+          calibrationSample(sample.rawX,sample.rawY,true,now);
+        }
+        _zeroLastFrame=sample.timestampUs; _zeroHaveFrame=true;
+      }
+    }
+
     correctedX = sample.rawX - biasX; correctedY = sample.rawY - biasY;
+    const uint32_t previousFlowUs=_flowTime;const bool previousKnown=_haveFlowTime;
     const uint32_t elapsed = sample.timestampUs - _flowTime;
     const bool validDt = _haveFlowTime && elapsed >= 5000u && elapsed < FRESH_US;
     _flowTime = sample.timestampUs; _haveFlowTime = usable;
@@ -325,6 +442,28 @@ public:
     frameTimingValid = usable && validDt;
     velocityValid = false;
     updateControlVelocity(sample,sequence,now,wasCalibrating);
+    FlowTimeTrace::Row trace;
+    trace.sequence=sequence;trace.poll=sample.timestampUs;trace.firstPoll=sample.timestampUs-sample.assemblyUs;
+    trace.publishedObserved=publishObservedUs;trace.previous=previousFlowUs;trace.previousKnown=previousKnown;
+    trace.start=controlVelocity.intervalStartUs;trace.timing=frameTimingValid;trace.gyro=_lastGyroIntegral;
+    // Snapshot the same frame used by updateControlVelocity, including its bias.
+    trace.rawX=sample.rawX;trace.rawY=sample.rawY;
+    trace.biasX=controlVelocity.biasX;trace.biasY=controlVelocity.biasY;
+    trace.correctedX=controlVelocity.correctedX;trace.correctedY=controlVelocity.correctedY;
+    trace.biasValid=controlVelocity.calibrated;trace.heightValid=controlVelocity.heightValid;
+    trace.gyroValid=controlVelocity.gyroTimingValid;trace.rotationValid=controlVelocity.rotationValid;
+    trace.rotX=controlVelocity.rotX;trace.rotY=controlVelocity.rotY;
+    trace.translationX=controlVelocity.translationX;trace.translationY=controlVelocity.translationY;
+    timeTrace.add(trace);
+    const auto& hv=controlVelocity;
+    if(hv.valid)++health.valid;else ++health.invalid;
+    if(!hv.timingValid)++health.dt;
+    if(!hv.heightValid)++health.height;
+    if(!hv.gyroTimingValid)++health.gyro;
+    if(velocityConfig.rotEnable&&!hv.rotationValid)++health.rotation;
+    if(velocityConfig.scaleX<=0||velocityConfig.scaleY<=0)++health.scale;
+    if(hv.outlierX)++health.outlierX;
+    if(hv.outlierY)++health.outlierY;
     const HeightSample flowHeight = selectedHeight(now);
     if(!usable || !validDt || wasCalibrating || calibration == COLLECTING || !biasCalibrated ||
        !validConfig() || !heightValid || !validHeight(flowHeight, now) || !imuValid || !std::isfinite(correctedX) || !std::isfinite(correctedY)) return;
@@ -347,21 +486,27 @@ public:
   }
 
 private:
+  FlowGyroWindow::Result _lastGyroIntegral;
   void updateControlVelocity(const Device::FlowSample& sample,uint32_t sequence,uint32_t now,bool wasCalibrating) {
     auto& v=controlVelocity; const auto& c=velocityConfig;
     v=FlowVelocitySample();v.timestampUs=sample.timestampUs;v.sequence=sequence;v.revision=_velocityRevision;
     v.rawX=sample.rawX;v.rawY=sample.rawY;v.biasX=biasX;v.biasY=biasY;v.correctedX=correctedX;v.correctedY=correctedY;
-    v.gyroTimestampUs=imu.timestampUs;
+    v.gyroTimestampUs=imu.gyroTimestampValid?imu.gyroTimestampUs:imu.timestampUs;
+    v.intervalStartUs=sample.timestampUs-uint32_t(std::lround(frameDt*1e6f));
+    v.scaleX=c.scaleX;v.scaleY=c.scaleY;v.attitudeRoll=imu.euler.x;v.attitudePitch=imu.euler.y;
     v.dt=frameDt;v.calibrated=biasCalibrated&&!wasCalibrating&&calibration!=COLLECTING;v.timingValid=frameTimingValid;
-    v.deltaRoll=_deltaRoll;v.deltaPitch=_deltaPitch;v.gyroDt=_gyroCoveredUs*1e-6f;
-    v.gyroTimingValid=_gyroWindowGood && imuValid && frameTimingValid && std::fabs(v.gyroDt-v.dt)<=0.005f && v.gyroDt>0;
+    const auto integral=_gyroHistory.integrate(v.intervalStartUs,sample.timestampUs);
+    _lastGyroIntegral=integral;
+    v.deltaRoll=integral.roll;v.deltaPitch=integral.pitch;v.gyroCoveredUs=integral.covered;v.gyroTailUs=integral.tail;v.gyroDt=integral.covered*1e-6f;
+    v.gyroTimingValid=integral.valid&&imuValid&&frameTimingValid;
     v.gyroRoll=v.gyroDt>0?v.deltaRoll/v.gyroDt:0;v.gyroPitch=v.gyroDt>0?v.deltaPitch/v.gyroDt:0;
-    _deltaRoll=_deltaPitch=0;_gyroCoveredUs=0;_gyroWindowGood=true;
     const float x=_invertX?-correctedX:correctedX,y=_invertY?-correctedY:correctedY;
     v.mappedX=_swap?y:x;v.mappedY=_swap?x:y;
-    const auto h=selectedHeight(now);v.height=h.meters;
+    const auto h=selectedHeight(sample.timestampUs);v.height=h.meters;v.heightTimestampUs=h.timestampUs;v.heightAgeUs=sample.timestampUs-h.timestampUs;
     v.heightValid=h.valid && std::isfinite(h.meters)&&h.meters>=c.minHeight&&h.meters<=c.maxHeight&&uint32_t(now-h.timestampUs)<FRESH_US;
     v.heightSource=v.heightValid?(heightOverrideActive()?1:h.source):0;
+    if(v.heightSource!=_previousHeightSource || heightSourcePolicy!=_previousHeightPolicy){++_sourceChanges;_previousHeightPolicy=heightSourcePolicy;_velocityPrimed=false;_velocityFilterX.reset();_velocityFilterY.reset();_previousHeightSource=v.heightSource;}
+    v.sourceChanges=_sourceChanges;
     const bool matrixReady=(std::fabs(c.rotXRoll)+std::fabs(c.rotXPitch)>0) && (std::fabs(c.rotYRoll)+std::fabs(c.rotYPitch)>0);
     v.rotationValid=c.rotEnable&&matrixReady&&v.gyroTimingValid;
     if(v.rotationValid) {
@@ -384,6 +529,8 @@ private:
       // Verified mapped image motion is opposite aircraft right/forward motion.
       v.lateralRaw=-(_swap?sy:sx)*v.height/v.dt;
       v.longitudinalRaw=-(_swap?sx:sy)*v.height/v.dt;
+      v.outlierX=!std::isfinite(v.lateralRaw)||std::fabs(v.lateralRaw)>c.maxSpeed;
+      v.outlierY=!std::isfinite(v.longitudinalRaw)||std::fabs(v.longitudinalRaw)>c.maxSpeed;
       if(!std::isfinite(v.lateralRaw)||!std::isfinite(v.longitudinalRaw)||std::fabs(v.lateralRaw)>c.maxSpeed||std::fabs(v.longitudinalRaw)>c.maxSpeed)reason="velocity_outlier";
     }
     if(reason) {v.reason=reason;_velocityPrimed=false;_velocityFilterX.reset();_velocityFilterY.reset();return;}
@@ -391,19 +538,27 @@ private:
     v.lateral=_velocityFilterX.update(v.lateralRaw);v.longitudinal=_velocityFilterY.update(v.longitudinalRaw);
     v.valid=_velocityPrimed;v.reason=v.valid?"none":"priming";_velocityPrimed=true;
   }
+  FlowGyroWindow _gyroHistory;
+  uint32_t _sourceChanges=0;int32_t _previousHeightPolicy=-1;
+  uint8_t _previousHeightSource=0;
   FilterStatePt1 _velocityFilterX={},_velocityFilterY={};
-  bool _velocityPrimed=false,_gyroWindowGood=false,_swap=false,_invertX=false,_invertY=false;
-  uint32_t _velocityRevision=0xffffffffu,_gyroCoveredUs=0;
-  float _deltaRoll=0,_deltaPitch=0;
-  VectorFloat _previousGyro;
+  bool _velocityPrimed=false,_swap=false,_invertX=false,_invertY=false;
+  uint32_t _velocityRevision=0xffffffffu;
   void failCalibration(const char * reason)
   {
-    calibration = FAILED; biasCalibrated = false; velocityValid = false;
-    calibrationReason = lastCalibrationResult = reason;
+    countCalibrationRejection(reason);
+    ++calibrationFailures;calibration = FAILED; biasCalibrated = false; velocityValid = false;
+    calibrationReason = lastCalibrationResult = lastCalibrationFailure = reason;
+    controlVelocity.valid=false; validatingBias=false;
   }
   bool _startupEnabled = false, _startupSucceeded = false, _retryWaiting = false, _automaticAttempt = false;
+  bool _startupStopped = false, _calibrationArmed = false;
+  uint32_t _zeroEnd = 0;
   uint32_t _startupWaitSince = 0;
-  double _meanX = 0, _meanY = 0, _m2X = 0, _m2Y = 0;
+  FlowBiasWindow _candidate, _firstHalf, _secondHalf;
+  VectorFloat _zeroAttitude;
+  uint32_t _zeroLastFrame=0;
+  bool _zeroHaveFrame=false, _zeroHaveAttitude=false;
   uint32_t _zeroStart = 0, _imuTime = 0, _flowTime = 0, _imuSequence = 0, _flowSequence = 0;
   bool _haveImuTime = false, _haveFlowTime = false, _haveImuSequence = false, _haveFlowSequence = false;
 };

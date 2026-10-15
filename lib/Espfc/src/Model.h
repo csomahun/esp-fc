@@ -14,6 +14,8 @@
 #include "HeightEstimator.h"
 #include "IrObstacle.h"
 #include "Blackbox/FlowLog.h"
+#include "Blackbox/FlowHoldDebug.h"
+#include "Blackbox/FlowAxisTrace.h"
 #include "Control/FlowHold.h"
 
 namespace Espfc {
@@ -291,8 +293,11 @@ class Model
     // Shared save path; host tests supply the normal codec with a RAM backend.
     template<class Store> void save(Store& storage)
     {
+      ESPFC_SAVE_TRACE("before preSave");
       preSave();
+      ESPFC_SAVE_TRACE("after preSave / before storage write");
       _storageResult = storage.write(config);
+      ESPFC_SAVE_TRACE("after storage write");
     }
 
     void reload()
@@ -583,6 +588,8 @@ class Model
 
     void postLoad()
     {
+      if(!Output::YawTrim::valid(config.yawStaticTrim))config.yawStaticTrim=0.f;
+      if(!config.hover.valid())config.hover=HoverSettings();
       if(!config.flowHold.valid()) config.flowHold = FlowHoldSettings();
       if(!config.flowVelocity.valid()) {config.flowVelocity=FlowVelocitySettings();config.flowHold.enable=0;}
       static_cast<FlowHoldSettings&>(flowHoldConfig) = config.flowHold;
@@ -620,6 +627,15 @@ class Model
     // Diagnostic consumers run only on the serial task; fusion publishes copies.
     Diagnostic::MotionEstimator motion;
     Diagnostic::HeightEstimator heightEstimator;
+    Device::BusDevice* tofBus=nullptr; // Existing I2C object, owned/used by sensor task.
+    HoverTiming hoverGyroTiming,hoverReadTiming; // sensor task
+    Output::YawTrimStatus yawTrimControlStatus; // mixer/Blackbox task only
+    Diagnostic::Mailbox<Output::YawTrimStatus> yawTrimMailbox;
+    Diagnostic::Mailbox<HoverTiming> hoverControlTimingMailbox;
+    HoverInput hoverInput; // sensor/serial task only
+    Diagnostic::Mailbox<HoverInput> hoverMailbox;
+    Diagnostic::Mailbox<AltState> altMailbox;
+    int16_t hoverDebug[8]={}; // controller/Blackbox task only
     Diagnostic::Mailbox<Diagnostic::HeightPressureSample> heightPressureMailbox;
     Diagnostic::IrObstacle ir;
     FlowHoldConfig flowHoldConfig;
@@ -627,6 +643,7 @@ class Model
     Diagnostic::Mailbox<FlowHoldTelemetry> flowHoldTelemetryMailbox;
     FlowHoldTelemetry flowHoldTelemetry;
     Diagnostic::Mailbox<Blackbox::FlowLogStatus> flowLogStatus;
+    Blackbox::FlowHoldDebug flowHoldDebug; // same controller/Blackbox task
     FlowHoldTelemetry flowHoldControlTelemetry; // controller + Blackbox task only
     Diagnostic::Mailbox<Diagnostic::ImuSample> motionAccelMailbox, motionImuMailbox;
     Diagnostic::HeightSample motionHeight;

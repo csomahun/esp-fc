@@ -12,13 +12,15 @@ int SensorManager::begin()
   _baro.begin();
   _voltage.begin();
   _fusion.begin();
+  _tof.begin(_model.tofBus,_model.config.hover);
   
   return 1;
 }
 
 int FAST_CODE_ATTR SensorManager::read()
 {
-  _gyro.read();
+  _model.hoverReadTiming.event(micros());
+  if(_gyro.read())_model.hoverGyroTiming.event(micros());
 
   if(_model.state.loopTimer.syncTo(_model.state.gyroTimer))
   {
@@ -35,6 +37,8 @@ int FAST_CODE_ATTR SensorManager::read()
   if(_mag.update()) return 1;
 
   if(_baro.update()) return 1;
+
+  if(updateTof()) return 1;
 
   if(_voltage.update()) return 1;
 
@@ -65,6 +69,19 @@ int FAST_CODE_ATTR SensorManager::fusion()
   return result;
 }
 
+bool SensorManager::updateTof()
+{
+  Diagnostic::ImuSample imu;
+  const uint32_t now=micros();
+  const bool valid=_model.motionImuMailbox.read(imu)&&imu.valid&&uint32_t(now-imu.timestampUs)<50000;
+  const bool worked=_tof.update(now,_model.config.hover,imu.euler.x,imu.euler.y,valid);
+  _model.hoverInput.config=_model.config.hover;
+  _model.hoverInput.tof=_tof.filter.state;
+  _model.hoverInput.publishedUs=micros();
+  _model.hoverMailbox.publish(_model.hoverInput);
+  return worked;
+}
+
 void SensorManager::captureMotionAccel()
 {
   Diagnostic::ImuSample sample;
@@ -82,6 +99,8 @@ void SensorManager::publishMotionImu()
   sample.attitude = _model.state.angleQ;
   sample.euler = _model.state.angle;
   sample.gyro = _model.state.gyro;
+  sample.gyroTimestampUs = micros();
+  sample.gyroTimestampValid = true;
   // Other experimental fusion modes do not all maintain angleQ.
   sample.valid = sample.valid && (_model.config.fusion.mode == FUSION_MAHONY ||
                                   _model.config.fusion.mode == FUSION_MADGWICK);
@@ -91,7 +110,8 @@ void SensorManager::publishMotionImu()
 // main task
 int FAST_CODE_ATTR SensorManager::update()
 {
-  _gyro.read();
+  _model.hoverReadTiming.event(micros());
+  if(_gyro.read())_model.hoverGyroTiming.event(micros());
   return preLoop();
 }
 
@@ -122,6 +142,8 @@ int SensorManager::updateDelayed()
   if(_mag.update()) return 1;
 
   if(_baro.update()) return 1;
+
+  if(updateTof()) return 1;
 
   if(_voltage.update()) return 0;
 

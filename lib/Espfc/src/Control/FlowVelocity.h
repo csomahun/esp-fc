@@ -44,8 +44,11 @@ struct FlowVelocitySettings {
 };
 struct FlowVelocitySample {
   uint32_t timestampUs=0, sequence=0, revision=0, gyroTimestampUs=0;
+  uint32_t intervalStartUs=0,heightTimestampUs=0,heightAgeUs=0,gyroCoveredUs=0,gyroTailUs=0,sourceChanges=0;
+  float scaleX=0,scaleY=0,attitudeRoll=0,attitudePitch=0;
+  bool outlierX=false,outlierY=false;
   bool valid=false, rotationValid=false, heightValid=false, calibrated=false, timingValid=false, gyroTimingValid=false;
-  uint8_t heightSource=0; // INVALID=0, OVERRIDE=1, FUSED_BARO_IMU=2, FILTERED_BARO_FALLBACK=3
+  uint8_t heightSource=0; // INVALID=0, OVERRIDE=1, FUSED_BARO_IMU=2, FILTERED_BARO_FALLBACK=3, TOF=4
   const char* reason="not_ready";
   float dt=0,height=0,rawX=0,rawY=0,biasX=0,biasY=0,correctedX=0,correctedY=0;
   float mappedX=0,mappedY=0,rotX=0,rotY=0,translationX=0,translationY=0;
@@ -53,7 +56,7 @@ struct FlowVelocitySample {
   float lateralRaw=0,longitudinalRaw=0,lateral=0,longitudinal=0;
   int format(char* out,size_t size) const {
     return std::snprintf(out,size,"FLOWVEL,timestamp_us=%lu,sequence=%lu,velocity_valid=%d,reason=%s,calibration_valid=%d,timing_valid=%d,rotation_comp_valid=%d,dt_s=%.7g,height_m=%.7g,height_valid=%d,height_source=%s,raw_x=%.7g,raw_y=%.7g,bias_x=%.7g,bias_y=%.7g,corrected_x=%.7g,corrected_y=%.7g,mapped_lateral=%.7g,mapped_longitudinal=%.7g,rotational_x=%.7g,rotational_y=%.7g,translational_x=%.7g,translational_y=%.7g,gyro_roll_rad_s=%.7g,gyro_pitch_rad_s=%.7g,delta_roll_rad=%.7g,delta_pitch_rad=%.7g,gyro_dt_s=%.7g,velocity_lateral_mps=%.7g,velocity_longitudinal_mps=%.7g\n",
-      (unsigned long)timestampUs,(unsigned long)sequence,int(valid),reason,int(calibrated),int(timingValid),int(rotationValid),double(dt),double(height),int(heightValid),heightSource==1?"OVERRIDE":heightSource==2?"FUSED_BARO_IMU":heightSource==3?"FILTERED_BARO_FALLBACK":"INVALID",double(rawX),double(rawY),double(biasX),double(biasY),double(correctedX),double(correctedY),double(mappedX),double(mappedY),double(rotX),double(rotY),double(translationX),double(translationY),double(gyroRoll),double(gyroPitch),double(deltaRoll),double(deltaPitch),double(gyroDt),double(lateral),double(longitudinal));
+      (unsigned long)timestampUs,(unsigned long)sequence,int(valid),reason,int(calibrated),int(timingValid),int(rotationValid),double(dt),double(height),int(heightValid),heightSource==1?"OVERRIDE":heightSource==2?"FUSED_BARO_IMU":heightSource==3?"FILTERED_BARO_FALLBACK":heightSource==4?"TOF":"INVALID",double(rawX),double(rawY),double(biasX),double(biasY),double(correctedX),double(correctedY),double(mappedX),double(mappedY),double(rotX),double(rotY),double(translationX),double(translationY),double(gyroRoll),double(gyroPitch),double(deltaRoll),double(deltaPitch),double(gyroDt),double(lateral),double(longitudinal));
   }
 };
 // One axis, output degrees; updates only on a new accepted FLOW measurement.
@@ -64,6 +67,7 @@ public:
   void reset(uint32_t sequence=0) {p=i=output=unclamped=error=0;active=false;_sequence=sequence;}
   void update(float velocity,float dt,uint32_t sequence,float kp,float ki,float iLimit,float limit,bool allowed) {
     if(!allowed || !std::isfinite(velocity)||!std::isfinite(dt)||dt<0.005f||dt>0.12f||limit<=0||(kp==0&&ki==0)) {reset(sequence);return;}
+    if(!active){reset(sequence);active=true;return;} // activation frame is zero; wait for a subsequent measurement
     if(sequence==_sequence)return;
     _sequence=sequence;error=-velocity;p=kp*error;
     if(ki==0)i=0; // P-only cannot retain an earlier integral contribution.

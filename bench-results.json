@@ -1,0 +1,312 @@
+{
+  "criteria": {
+    "min_angle_rad": 0.002,
+    "dominance_ratio": 3,
+    "min_rows": 10,
+    "pass_max_main_ratio": 0.5,
+    "pass_min_correlation": 0.8,
+    "min_residual_projection": -0.1,
+    "cross_allowance": "max(5 counts, 1.1 * before RMS)",
+    "minimum_trials_per_axis": 2
+  },
+  "trials": [
+    {
+      "axis": "ROLL",
+      "file": "roll1.txt",
+      "excluded": {},
+      "overlap": false,
+      "models": {
+        "FULL": {
+          "n": 18,
+          "before_rms": [
+            146.9539028795077,
+            60.798904084781405
+          ],
+          "residual_rms": [
+            921.1395925566208,
+            122.32769340974511
+          ],
+          "main_ratio": 6.268221357223109,
+          "reduction_percent": -526.8221357223109,
+          "cross_rms": 122.32769340974511,
+          "residual_mean": [
+            -607.2224962019759,
+            63.33309181857234
+          ],
+          "correlation": [
+            0.41753311693835543,
+            -0.18157112441574236
+          ],
+          "R2": [
+            -48.16075023446597,
+            -3.08917663618164
+          ],
+          "residual_projection": -2.9246640649949747,
+          "signal": "INCREASED",
+          "category": "ROTATION_BENCH_FAIL"
+        },
+        "DIAGONAL": {
+          "n": 18,
+          "before_rms": [
+            146.9539028795077,
+            60.798904084781405
+          ],
+          "residual_rms": [
+            922.9542055765096,
+            138.8141851254993
+          ],
+          "main_ratio": 6.280569535694944,
+          "reduction_percent": -528.0569535694945,
+          "cross_rms": 138.8141851254993,
+          "residual_mean": [
+            -608.7299279111777,
+            80.47306481547577
+          ],
+          "correlation": [
+            0.4171764361760439,
+            -0.18273910196995768
+          ],
+          "R2": [
+            -48.354630958381186,
+            -4.265674301538515
+          ],
+          "residual_projection": -2.9303446643463142,
+          "signal": "INCREASED",
+          "category": "ROTATION_BENCH_FAIL"
+        }
+      }
+    },
+    {
+      "axis": "ROLL",
+      "file": "roll2.txt",
+      "excluded": {},
+      "overlap": false,
+      "models": {
+        "FULL": {
+          "n": 19,
+          "before_rms": [
+            199.15301521425306,
+            100.10072936608569
+          ],
+          "residual_rms": [
+            895.8360428288504,
+            149.23223982848427
+          ],
+          "main_ratio": 4.498229875480876,
+          "reduction_percent": -349.82298754808755,
+          "cross_rms": 149.23223982848427,
+          "residual_mean": [
+            607.283102418805,
+            57.26129272136767
+          ],
+          "correlation": [
+            0.7742055306012948,
+            0.1539573021068711
+          ],
+          "R2": [
+            -21.710808482561745,
+            -1.627681226303269
+          ],
+          "residual_projection": -3.026912053850693,
+          "signal": "INCREASED",
+          "category": "ROTATION_BENCH_FAIL"
+        },
+        "DIAGONAL": {
+          "n": 19,
+          "before_rms": [
+            199.15301521425306,
+            100.10072936608569
+          ],
+          "residual_rms": [
+            895.5678903420301,
+            132.64779934258596
+          ],
+          "main_ratio": 4.496883410871581,
+          "reduction_percent": -349.68834108715805,
+          "cross_rms": 132.64779934258596,
+          "residual_mean": [
+            607.265769884491,
+            40.16053646243675
+          ],
+          "correlation": [
+            0.7741508978786709,
+            0.2511303906458526
+          ],
+          "R2": [
+            -21.69721436930674,
+            -1.0760961456019489
+          ],
+          "residual_projection": -3.0253304967398544,
+          "signal": "INCREASED",
+          "category": "ROTATION_BENCH_FAIL"
+        }
+      }
+    },
+    {
+      "axis": "PITCH",
+      "file": "pitch1.txt",
+      "excluded": {
+        "invalid": 2
+      },
+      "overlap": false,
+      "models": {
+        "FULL": {
+          "n": 12,
+          "before_rms": [
+            141.6515670006027,
+            127.44269524156078
+          ],
+          "residual_rms": [
+            137.716600791774,
+            945.661825767251
+          ],
+          "main_ratio": 7.420290539012846,
+          "reduction_percent": -642.0290539012847,
+          "cross_rms": 137.716600791774,
+          "residual_mean": [
+            -81.45290579634504,
+            709.4949204225007
+          ],
+          "correlation": [
+            0.3092260243387046,
+            0.21808986967970512
+          ],
+          "R2": [
+            -0.6542289528558229,
+            -150.256772911188
+          ],
+          "residual_projection": -4.733871064875229,
+          "signal": "INCREASED",
+          "category": "ROTATION_BENCH_FAIL"
+        },
+        "DIAGONAL": {
+          "n": 12,
+          "before_rms": [
+            141.6515670006027,
+            127.44269524156078
+          ],
+          "residual_rms": [
+            155.33436669212531,
+            946.1972874547446
+          ],
+          "main_ratio": 7.424492126922445,
+          "reduction_percent": -642.4492126922445,
+          "cross_rms": 155.33436669212531,
+          "residual_mean": [
+            -97.89347177317238,
+            709.6259470289009
+          ],
+          "correlation": [
+            0.19326433756834446,
+            0.21662940846735654
+          ],
+          "R2": [
+            -1.1045445846450108,
+            -150.42811352101603
+          ],
+          "residual_projection": -4.730848107459801,
+          "signal": "INCREASED",
+          "category": "ROTATION_BENCH_FAIL"
+        }
+      }
+    },
+    {
+      "axis": "PITCH",
+      "file": "pitch2.txt",
+      "excluded": {},
+      "overlap": false,
+      "models": {
+        "FULL": {
+          "n": 12,
+          "before_rms": [
+            91.73664849267843,
+            127.59149845650121
+          ],
+          "residual_rms": [
+            220.24770058963037,
+            844.5632460496845
+          ],
+          "main_ratio": 6.6192752359407,
+          "reduction_percent": -561.92752359407,
+          "cross_rms": 220.24770058963037,
+          "residual_mean": [
+            -84.00819043077313,
+            -650.9261514527315
+          ],
+          "correlation": [
+            -0.1918527103626132,
+            0.47086946690630804
+          ],
+          "R2": [
+            -8.438335717911652,
+            -49.34426981103738
+          ],
+          "residual_projection": -2.9769946232562434,
+          "signal": "INCREASED",
+          "category": "ROTATION_BENCH_FAIL"
+        },
+        "DIAGONAL": {
+          "n": 12,
+          "before_rms": [
+            91.73664849267843,
+            127.59149845650121
+          ],
+          "residual_rms": [
+            213.66171347879904,
+            843.494714401742
+          ],
+          "main_ratio": 6.610900605492208,
+          "reduction_percent": -561.0900605492209,
+          "cross_rms": 213.66171347879904,
+          "residual_mean": [
+            -69.89217102749353,
+            -650.6045941986071
+          ],
+          "correlation": [
+            -0.2059433729050741,
+            0.4740010591229742
+          ],
+          "R2": [
+            -7.882312913313159,
+            -49.21696042175953
+          ],
+          "residual_projection": -2.986331096261353,
+          "signal": "INCREASED",
+          "category": "ROTATION_BENCH_FAIL"
+        }
+      }
+    }
+  ],
+  "overall": {
+    "FULL": "ROTATION_BENCH_FAIL",
+    "DIAGONAL": "ROTATION_BENCH_FAIL"
+  },
+  "paired_comparison": [
+    {
+      "file": "roll1.txt",
+      "axis": "ROLL",
+      "full_reduction_advantage_percentage_points": 1.2348178471834892,
+      "full_cross_rms_advantage": 16.486491715754198
+    },
+    {
+      "file": "roll2.txt",
+      "axis": "ROLL",
+      "full_reduction_advantage_percentage_points": -0.1346464609294884,
+      "full_cross_rms_advantage": -16.584440485898313
+    },
+    {
+      "file": "pitch1.txt",
+      "axis": "PITCH",
+      "full_reduction_advantage_percentage_points": 0.4201587909598459,
+      "full_cross_rms_advantage": 17.617765900351316
+    },
+    {
+      "file": "pitch2.txt",
+      "axis": "PITCH",
+      "full_reduction_advantage_percentage_points": -0.8374630448491516,
+      "full_cross_rms_advantage": -6.585987110831326
+    }
+  ],
+  "selection": "UNDECIDED: insufficient or inconsistent bench evidence",
+  "bench_screen_pass": false
+}

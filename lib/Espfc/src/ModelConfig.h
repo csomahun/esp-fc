@@ -13,6 +13,9 @@
 #include "Output/Mixers.h"
 #include "Control/Pid.h"
 #include "Control/FlowHold.h"
+#include "Control/Hover.h"
+#include "FlowSavedBias.h"
+#include "Output/YawTrim.h"
 
 namespace Espfc {
 
@@ -182,7 +185,7 @@ enum DebugMode {
   DEBUG_BLACKBOX_OUTPUT,
   DEBUG_GYRO_SAMPLE,
   DEBUG_RX_TIMING,
-  DEBUG_FLOW_PITCH, DEBUG_FLOW_LATERAL, DEBUG_FLOW_PI, DEBUG_FLOW_HEIGHT, DEBUG_FLOW_ROTATION, DEBUG_HEIGHT_ESTIMATOR, DEBUG_MOTOR_ALLOCATION,
+  DEBUG_FLOW_PITCH, DEBUG_FLOW_LATERAL, DEBUG_FLOW_PI, DEBUG_FLOW_HEIGHT, DEBUG_FLOW_ROTATION, DEBUG_HEIGHT_ESTIMATOR, DEBUG_MOTOR_ALLOCATION, DEBUG_FLOW_HOLD, DEBUG_MOTOR_OUTPUT, DEBUG_TOF_ALT_HOLD, DEBUG_FLOW_ESTIMATOR, DEBUG_FLOW_CALIBRATION, DEBUG_YAW_TRIM,
   DEBUG_COUNT
 };
 
@@ -649,6 +652,12 @@ class ModelConfig
     // Schema 9: preserve the entire schema 8 prefix, including padding.
     bool mixerAttitudePriority = true;
     uint8_t mixerPriorityReserved[3] = {0, 0, 0};
+
+    // Schema 10: boot policy. Explicit saved bias is appended separately in v13.
+    int32_t flowAutoZeroOnBoot = 1;
+    HoverSettings hover;
+    FlowSavedBias flowSavedBias; // v13 append; all earlier prefixes unchanged
+    float yawStaticTrim=0.f; // v14, normalized PID/mixer units; explicit manual setting
 
     ModelConfig()
     {

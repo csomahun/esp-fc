@@ -11,7 +11,7 @@ struct FlowSample
 {
   int16_t rawX = 0, rawY = 0, repeatX = 0, repeatY = 0;
   uint8_t field6 = 0, field11 = 0, field12 = 0;
-  uint32_t timestampUs = 0;
+  uint32_t timestampUs = 0, assemblyUs = 0;
   bool valid = false;
   uint8_t packet[14] = {};
 };
@@ -61,7 +61,7 @@ struct FlowState
   uint32_t rateHz = 0;
   uint32_t validFrames = 0, invalidFrames = 0;
   uint32_t headerErrors = 0, footerErrors = 0, timeoutErrors = 0;
-  uint32_t mismatchFrames = 0;
+  uint32_t mismatchFrames = 0,bufferedBatchFrames=0,delayedAssemblyFrames=0;
 };
 
 // Experimental 77 0E ... 99 framing. No checksum/quality semantics are known.
@@ -86,6 +86,7 @@ class FlowUart
       if(_size && static_cast<uint32_t>(now - _lastByte) >= 100000u)
       {
         ++_state.invalidFrames;
+        _state.sample.valid = false; // Do not keep a previous control sample valid after a malformed frame.
         ++_state.timeoutErrors;
         _size = 0;
       }
@@ -109,11 +110,13 @@ class FlowUart
         ++_state.headerErrors; // noise discarded while seeking a header
         return false;
       }
+      if(!_size)_frameStartUs=now;
       _buffer[_size++] = byte;
       if(_size == 2 && _buffer[1] != 0x0E)
       {
         ++_state.headerErrors;
         ++_state.invalidFrames;
+        _state.sample.valid = false; // Do not keep a previous control sample valid after a malformed frame.
         recover();
         return false;
       }
@@ -122,6 +125,7 @@ class FlowUart
       {
         ++_state.footerErrors;
         ++_state.invalidFrames;
+        _state.sample.valid = false; // Do not keep a previous control sample valid after a malformed frame.
         recover();
         return false;
       }
@@ -132,6 +136,7 @@ class FlowUart
       sample.repeatY = signedLE(_buffer + 9);
       sample.field6 = _buffer[6]; sample.field11 = _buffer[11]; sample.field12 = _buffer[12];
       sample.timestampUs = now; // host decode time, not an unknown sensor timestamp
+      sample.assemblyUs=uint32_t(now-_frameStartUs);
       sample.valid = true;
       std::memcpy(sample.packet, _buffer, sizeof(_buffer));
       _state.sample = sample;
@@ -164,8 +169,10 @@ class FlowUart
         if(push(static_cast<uint8_t>(byte), now))
         {
           const uint32_t errors = _state.invalidFrames + _state.headerErrors;
+          if(!isolated)++_state.bufferedBatchFrames;
+          if(_state.sample.assemblyUs>5000)++_state.delayedAssemblyFrames;
           consume(_state.sample, _state.validFrames,
-                  isolated && errors == _consumerErrors);
+                  isolated && errors == _consumerErrors && _state.sample.assemblyUs<=5000);
           _consumerErrors = errors;
         }
       }
@@ -174,6 +181,7 @@ class FlowUart
     }
 
   private:
+    uint32_t _frameStartUs=0;
     static int16_t signedLE(const uint8_t * p)
     {
       const uint16_t value = p[0] | (static_cast<uint16_t>(p[1]) << 8);

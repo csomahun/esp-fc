@@ -1,5 +1,6 @@
 #include <unity.h>
 #include "Model.h"
+#include "Control/HoverHeight.h"
 #include "FlowRotationCapture.h"
 #include "Utils/BufferedTx.h"
 #include <string>
@@ -12,14 +13,14 @@ struct Rig {
  uint32_t now=0,seq=0,imuSeq=0;
  Rig(){c.heightSettings.activateMs=0; /* gate timing tested separately */ c.enable=1;c.invertY=1;c.revision=1;c.velocity.scaleX=c.velocity.scaleY=0.001f;c.velocity.heightOverride=1;c.velocity.mode=1;c.velocity.kpX=c.velocity.kpY=0.5f;c.velocity.kiX=c.velocity.kiY=0.1f;sync();m.biasCalibrated=true;}
  void sync(){m.configureVelocity(c.velocity,c.revision,c.swapXY,c.invertX,c.invertY);}
- void frame(int x,int y,float roll=0,float pitch=0,uint32_t dt=40000,bool reliable=true,float height=1){
+ void frame(int x,int y,float roll=0,float pitch=0,uint32_t dt=40000,bool reliable=true,float height=1,uint8_t source=2){
    const auto end=now+dt;
    while(now!=end){uint32_t step=end-now;if(step>1000)step=1000;now+=step;
      Diagnostic::ImuSample imu;imu.timestampUs=now;imu.sequence=++imuSeq;imu.valid=true;
      imu.accel=VectorFloat(0,0,Diagnostic::MotionEstimator::GRAVITY);imu.attitude=Quaternion(1,0,0,0);imu.gyro=VectorFloat(roll,pitch,0);m.predict(imu,now);
    }
    Device::FlowSample sample;sample.valid=true;sample.rawX=x;sample.rawY=y;sample.timestampUs=now;
-   m.onFlow(sample,++seq,{height,now,true},now,reliable);
+   m.onFlow(sample,++seq,{height,now,true,source},now,reliable);
  }
  void ready(int x=0,int y=0){frame(x,y);frame(x,y);frame(x,y);}
  FlowHoldInput input(){FlowHoldInput in;in.config=c;in.height.valid=true;in.height.height=.5f;in.height.timestampUs=now;in.velocity=m.controlVelocity;in.sequence=seq;in.publishedUs=in.flowUs=in.imuUs=now;in.rawX=m.controlVelocity.rawX;in.rawY=m.controlVelocity.rawY;in.flowValid=in.imuValid=true;in.calibrated=m.biasCalibrated;return in;}
@@ -99,7 +100,7 @@ void controller_axis_override_and_all_gates(){
  Rig r;r.ready(-20,20);FlowHold h;auto g=gates();h.update(r.input(),g,r.now);
  r.frame(-20,20);auto out=h.update(r.input(),g,r.now);TEST_ASSERT_TRUE(out.roll<0);TEST_ASSERT_TRUE(out.pitch<0);
  g.pilotRoll=.5f;r.frame(-20,20);out=h.update(r.input(),g,r.now);TEST_ASSERT_EQUAL_FLOAT(0,out.roll);TEST_ASSERT_TRUE(out.pitch<0);TEST_ASSERT_EQUAL_FLOAT(0,h.telemetry.velocityIX);
- g.pilotRoll=0;g.pilotPitch=.5f;r.frame(-20,20);out=h.update(r.input(),g,r.now);TEST_ASSERT_TRUE(out.roll<0);TEST_ASSERT_EQUAL_FLOAT(0,out.pitch);
+ g.pilotRoll=0;g.pilotPitch=.5f;r.frame(-20,20);out=h.update(r.input(),g,r.now);TEST_ASSERT_EQUAL_FLOAT(0,out.roll);r.frame(-20,20);out=h.update(r.input(),g,r.now);TEST_ASSERT_TRUE(out.roll<0);TEST_ASSERT_EQUAL_FLOAT(0,out.pitch);
  for(unsigned failure=0;failure<9;++failure){auto in=r.input();g=gates();
    switch(failure){case 0:g.armed=false;break;case 1:g.angleMode=false;break;case 2:g.receiver=false;break;case 3:in.calibrated=false;break;case 4:in.flowValid=false;break;case 5:in.velocity.heightValid=false;break;case 6:in.velocity.valid=false;break;case 7:in.config.enable=0;break;case 8:g.throttle=false;break;}
    out=h.update(in,g,r.now);TEST_ASSERT_EQUAL_FLOAT(0,out.roll);TEST_ASSERT_EQUAL_FLOAT(0,out.pitch);TEST_ASSERT_EQUAL_FLOAT(0,h.telemetry.velocityIX);TEST_ASSERT_EQUAL_FLOAT(0,h.telemetry.velocityIY);
@@ -189,7 +190,7 @@ static void finishTranslation() {capture.tick(1000000,false);char row[1600];whil
 static void translationData(float vx,float vy,unsigned invalid=0) {
  capture.cancel();TEST_ASSERT_TRUE(capture.start(0,1,false));FlowVelocitySettings c;c.scaleX=.001f;c.scaleY=.002f;
  capture.translationMode(c,1,0,0,1);
- for(unsigned i=0;i<25;++i) {FlowVelocitySample v;v.sequence=i;v.revision=1;v.dt=.04f;v.valid=i>=invalid;v.calibrated=v.timingValid=v.gyroTimingValid=v.heightValid=true;v.lateral=vx;v.longitudinal=vy;v.translationX=-vx;v.translationY=vy;capture.observe(v,i*40000,false);}
+ for(unsigned i=0;i<25;++i) {FlowVelocitySample v;v.sequence=i;v.revision=1;v.dt=.04f;v.valid=i>=invalid;v.calibrated=v.timingValid=v.gyroTimingValid=v.heightValid=true;v.lateral=vx;v.longitudinal=vy;v.height=1;v.translationX=-vx*.04f/.001f;v.translationY=vy*.04f/.002f;if(i<invalid)v.gyroTimingValid=false;capture.observe(v,i*40000,false);}
  finishTranslation();
 }
 void translation_bounds_summary_signs_and_noise() {
@@ -204,22 +205,22 @@ void translation_scale_proposals_and_rejections() {
  translationData(.5f,0);TEST_ASSERT_EQUAL_STRING("PROPOSAL_ONLY_not_applied",capture.analyze('X',.5,old,measured,proposed));TEST_ASSERT_FLOAT_WITHIN(.000001,.001,proposed);
  TEST_ASSERT_EQUAL_STRING("PROPOSAL_ONLY_not_applied",capture.analyze('X',1,old,measured,proposed));TEST_ASSERT_FLOAT_WITHIN(.000001,.002,proposed);
  TEST_ASSERT_EQUAL_STRING("PROPOSAL_ONLY_not_applied",capture.analyze('X',.25,old,measured,proposed));TEST_ASSERT_FLOAT_WITHIN(.000001,.0005,proposed);
- TEST_ASSERT_EQUAL_STRING("direction_mismatch",capture.analyze('X',-.5,old,measured,proposed));
+ TEST_ASSERT_EQUAL_STRING("direction_mismatch_or_no_motion",capture.analyze('X',-.5,old,measured,proposed));
  TEST_ASSERT_EQUAL_STRING("actual_distance_out_of_range",capture.analyze('X',NAN,old,measured,proposed));
- TEST_ASSERT_EQUAL_STRING("unrealistic_scale_or_ratio",capture.analyze('X',5,old,measured,proposed));
+ TEST_ASSERT_EQUAL_STRING("PROPOSAL_ONLY_not_applied",capture.analyze('X',5,old,measured,proposed));
  translationData(0,-.5f);TEST_ASSERT_EQUAL_STRING("PROPOSAL_ONLY_not_applied",capture.analyze('Y',-.5,old,measured,proposed));TEST_ASSERT_TRUE(proposed>0);
- translationData(0,0);TEST_ASSERT_EQUAL_STRING("measured_distance_near_zero",capture.analyze('X',.5,old,measured,proposed));
- translationData(.5,.5,10);TEST_ASSERT_EQUAL_STRING("insufficient_valid_samples",capture.analyze('X',.5,old,measured,proposed));
- translationData(.5,.5,2);TEST_ASSERT_EQUAL_STRING("invalid_time_coverage",capture.analyze('X',.5,old,measured,proposed));
- capture.cancel();TEST_ASSERT_EQUAL_STRING("capture_incomplete_changed_or_dropped",capture.analyze('X',.5,old,measured,proposed));
+ translationData(0,0);TEST_ASSERT_EQUAL_STRING("direction_mismatch_or_no_motion",capture.analyze('X',.5,old,measured,proposed));
+ translationData(.5,.5,10);TEST_ASSERT_EQUAL_STRING("insufficient_coverage_or_rotation_compensation",capture.analyze('X',.5,old,measured,proposed));
+ translationData(.5,.5,2);TEST_ASSERT_EQUAL_STRING("insufficient_coverage_or_rotation_compensation",capture.analyze('X',.5,old,measured,proposed));
+ capture.cancel();TEST_ASSERT_EQUAL_STRING("capture_incomplete",capture.analyze('X',.5,old,measured,proposed));
 }
 void preview_override_timing_and_p_only_no_old_integral() {
  Rig r;r.ready(-20,20);FlowHold h;auto g=gates();g.armed=false;h.update(r.input(),g,r.now);
  TEST_ASSERT_TRUE(h.telemetry.previewRoll<0);TEST_ASSERT_TRUE(h.telemetry.previewPitch<0);TEST_ASSERT_EQUAL_FLOAT(0,h.telemetry.correction);
  g.pilotRoll=.5;h.update(r.input(),g,r.now);TEST_ASSERT_EQUAL_FLOAT(0,h.telemetry.previewRoll);TEST_ASSERT_TRUE(h.telemetry.previewPitch<0);
  auto in=r.input();in.velocity.gyroTimingValid=false;h.update(in,g,r.now);TEST_ASSERT_FALSE(h.telemetry.previewValid);
- FlowVelocityPi p;p.update(1,.04,1,.2,1,1,1,true);TEST_ASSERT_TRUE(p.i<0);p.update(1,.04,2,0,0,1,1,true);TEST_ASSERT_EQUAL_FLOAT(0,p.output);
- p.update(1,.04,3,1,0,1,1,true);TEST_ASSERT_EQUAL_FLOAT(0,p.i);TEST_ASSERT_EQUAL_FLOAT(-1,p.output);
+ FlowVelocityPi p;p.update(1,.04,0,.2,1,1,1,true);p.update(1,.04,1,.2,1,1,1,true);TEST_ASSERT_TRUE(p.i<0);p.update(1,.04,2,0,0,1,1,true);TEST_ASSERT_EQUAL_FLOAT(0,p.output);
+ p.update(1,.04,3,1,0,1,1,true);TEST_ASSERT_EQUAL_FLOAT(0,p.output);p.update(1,.04,4,1,0,1,1,true);TEST_ASSERT_EQUAL_FLOAT(0,p.i);TEST_ASSERT_EQUAL_FLOAT(-1,p.output);
 }
 void translation_overflow_cancel_config_and_wrap() {
  capture.cancel();capture.start(0,10,false);FlowVelocitySettings c;c.scaleX=c.scaleY=.001;capture.translationMode(c,2,0,0,1);
@@ -246,9 +247,39 @@ void translation_nonconstant_noise_and_swap_scale() {
  capture.cancel();capture.start(0,1,false);FlowVelocitySettings c;c.scaleX=.001;c.scaleY=.002;capture.translationMode(c,1,1,0,1);
  for(unsigned i=0;i<25;++i){FlowVelocitySample v;v.sequence=i;v.revision=1;v.dt=.04;v.valid=v.calibrated=v.heightValid=v.timingValid=v.gyroTimingValid=true;v.longitudinal=i%2?-.5:.5;capture.observe(v,i*40000,false);}
  finishTranslation();auto a=capture.summary();TEST_ASSERT_FLOAT_WITHIN(.00001,.25,a.squareVy/a.valid);TEST_ASSERT_FLOAT_WITHIN(.00001,.02,a.sumVy/a.valid);TEST_ASSERT_FLOAT_WITHIN(.00001,.2496,a.squareVy/a.valid-pow(a.sumVy/a.valid,2));
- translationData(.5,0);capture.swapXY=1;float old,measured,proposed;TEST_ASSERT_EQUAL_STRING("PROPOSAL_ONLY_not_applied",capture.analyze('Y',.5,old,measured,proposed));TEST_ASSERT_FLOAT_WITHIN(.000001,.002,proposed);
+ translationData(0,.5);capture.swapXY=1;float old,measured,proposed;TEST_ASSERT_EQUAL_STRING("PROPOSAL_ONLY_not_applied",capture.analyze('Y',.5,old,measured,proposed));TEST_ASSERT_FLOAT_WITHIN(.000001,.002,proposed);
 }
+void tof_velocity_height_scaling_and_loss() {
+ Rig r;r.c.velocity.heightOverride=0;r.sync();r.m.heightSourcePolicy=1;
+ for(int i=0;i<4;++i)r.frame(-20,20,0,0,40000,true,.5f,4);
+ TEST_ASSERT_TRUE(r.m.controlVelocity.valid);TEST_ASSERT_EQUAL(4,r.m.controlVelocity.heightSource);
+ TEST_ASSERT_FLOAT_WITHIN(.00001,.25,r.m.controlVelocity.lateralRaw);
+ r.frame(-20,20,0,0,40000,true,1,4);TEST_ASSERT_FLOAT_WITHIN(.00001,.5,r.m.controlVelocity.lateralRaw);
+ char row[2048];r.m.controlVelocity.format(row,sizeof(row));TEST_ASSERT_NOT_NULL(strstr(row,"height_source=TOF"));
+ HoverSettings c;c.tofEnable=1;c.heightSource=1;TofState tof;tof.valid=true;tof.filtered=1;tof.timestampUs=r.now-150000;
+ r.m.height=selectHoverHeight(c,tof,{1,r.now,true,2},r.now);r.m.tick(r.now);TEST_ASSERT_FALSE(r.m.controlVelocity.valid);
+ for(int i=0;i<3;++i)r.frame(-20,20,0,0,40000,true,.5f,4);
+ TEST_ASSERT_TRUE(r.m.controlVelocity.valid);
+ r.m.height={.5f,r.now,true,2};r.m.tick(r.now);TEST_ASSERT_FALSE(r.m.controlVelocity.valid);
+ r.frame(-20,20,0,0,40000,true,.5f,2);TEST_ASSERT_FALSE(r.m.controlVelocity.valid);
+ r.frame(-20,20,0,0,40000,true,.5f,2);TEST_ASSERT_TRUE(r.m.controlVelocity.valid);
+}
+#include "axis_diagnostics_tests.h"
+#include "time_association_tests.h"
+#include "gyro_angle_tests.h"
+#include "rotation_consensus_tests.h"
+#include "segmented_rotation_tests.h"
+#include "settle_diagnostics_tests.h"
 int main(int,char**){UNITY_BEGIN();
+ RUN_TEST(settle_stationary_boundary_and_first_failure);RUN_TEST(settle_exact_gate_diagnostics);RUN_TEST(settle_partial_fit_is_incomplete);
+ RUN_TEST(segmented_transfer_exclusion_and_boundaries);RUN_TEST(segmented_settle_and_context_failures);RUN_TEST(segmented_excitation_and_r2_unchanged);RUN_TEST(segmented_history_holdout_no_mutation);RUN_TEST(segmented_duration_and_missing_settle);
+ RUN_TEST(rotation_consensus_repeatability_outlier_and_insufficient);RUN_TEST(rotation_consensus_sign_swap_singular_and_context);
+ RUN_TEST(rotation_consensus_independent_holdout_no_mutation);RUN_TEST(rotation_fit_gate_diagnostics_and_nonfinite);
+ RUN_TEST(calibration_rejects_noisy_nonfinite_and_shared_axis_faults);
+ RUN_TEST(gyro_angle_integrates_and_freezes);RUN_TEST(gyro_angle_causal_wrap_and_duplicates);RUN_TEST(gyro_angle_rejects_missing_invalid_and_arm);RUN_TEST(gyro_angle_signed_ninety_and_input_unchanged);
+ RUN_TEST(flow_time_trace_optical_frame_identity);RUN_TEST(flow_gyro_copy_timestamp_not_accel_timestamp);RUN_TEST(flow_time_trace_first_irregular_missing_delayed_and_wrap);
+ RUN_TEST(gyro_window_exact_partition_and_future_clip);RUN_TEST(rotation_regression_full_matrix_and_bad_capture);RUN_TEST(translation_zero_scale_and_four_label_mapping);RUN_TEST(isolated_preview_PI_and_bumpless_reentry);RUN_TEST(quality_statistics_trace_encoding_and_no_mutation);
+ RUN_TEST(tof_velocity_height_scaling_and_loss);
  RUN_TEST(translation_overflow_cancel_config_and_wrap);RUN_TEST(preview_invalid_height_velocity_stale_clamp_and_zero);RUN_TEST(translation_nonconstant_noise_and_swap_scale);
  RUN_TEST(translation_bounds_summary_signs_and_noise);RUN_TEST(translation_scale_proposals_and_rejections);RUN_TEST(preview_override_timing_and_p_only_no_old_integral);
  RUN_TEST(corrupt_v3_settings_fail_disabled_without_changing_other_config);

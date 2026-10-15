@@ -1,0 +1,304 @@
+ .gitignore                                         |    1 -
+ .../HEAD.txt                                       |    1 +
+ .../recovered-oct01-tree.zip                       |  Bin 0 -> 4634883 bytes
+ .../remove-after-restore.json                      |    1 +
+ .../restore-provenance.txt                         |    5 +
+ .../restored-firmware.bin                          |  Bin 0 -> 1027824 bytes
+ .../untracked-to-remove.json                       |    1 +
+ .../working-tree.patch                             |  101 ++
+ .../working-tree.zip                               |  Bin 0 -> 4839222 bytes
+ build_identity.py                                  |   30 -
+ docs/ATTITUDE-TIMING-REVIEW.md                     |   75 -
+ docs/CONTROL-TIMING-FIX.md                         |   58 -
+ docs/CONTROL-TIMING.md                             |  111 --
+ docs/FLIGHT-141152-RATE-TRACE.md                   |   51 -
+ docs/FLIGHT-205642-REVIEW.md                       |   97 --
+ docs/FLIGHT-LOG-REVIEW-20261003.md                 |  220 ---
+ docs/FLOW-AIRMODE-ACTIVATION.md                    |   26 -
+ docs/FLOW-GUARD-RECOVERY.md                        |   86 -
+ docs/FLOW-HEIGHT-FALLBACK.md                       |   42 -
+ docs/FLOW-HEIGHT-SMOOTHING.md                      |  166 --
+ docs/FLOW-RELIABILITY-AUTHORITY.md                 |  336 ----
+ docs/FLOW-ROLL.md                                  |  126 --
+ docs/FLOW-STARTUP-CALIBRATION.md                   |    6 +-
+ docs/FLOW-VELOCITY-PERSISTENCE.md                  |   41 -
+ docs/HEIGHT-ESTIMATOR.md                           |    2 -
+ docs/HEIGHT-GROUND-CALIBRATION.md                  |  226 ---
+ docs/HEIGHT-OBSERVER-FIX.md                        |  288 ----
+ docs/HEIGHT-REAL-REPLAY.md                         |  171 --
+ docs/HEIGHT-STARTUP-GROUND.md                      |   75 -
+ docs/I2C-SENSOR-SAFETY.md                          |  102 --
+ docs/ITERM-RECOVERY.md                             |   35 -
+ docs/MOTOR-ALLOCATION.md                           |  183 ++
+ docs/MOTOR-MAPPING-AUDIT.md                        |  210 ---
+ docs/MOTOR-OUTPUT-AUDIT.md                         |   42 -
+ docs/RATE-MOTOR-CHAIN-AUDIT.md                     |  115 --
+ docs/RATE-OSCILLATION-ANALYSIS.md                  |   48 -
+ docs/RC-DEADBAND.md                                |   90 +
+ docs/flight-log-review-20261003.json               | 1753 --------------------
+ docs/height_20_50_20_filtered.csv                  |  101 --
+ docs/height_20_50_20_metrics.json                  |  164 --
+ docs/rate-motor-205642.json                        |  331 ----
+ lib/EscDriver/src/EscDriver.h                      |   15 +-
+ lib/EscDriver/src/EscDriverEsp32.cpp               |   13 +-
+ lib/EscDriver/src/EscDriverEsp32.h                 |    4 +-
+ lib/EspWire/src/EspWire.cpp                        |    6 +-
+ lib/EspWire/src/EspWire.h                          |    3 -
+ lib/EspWire/src/esp_twi.cpp                        |   97 +-
+ lib/EspWire/src/esp_twi.h                          |    1 -
+ lib/Espfc/src/Actuator.h                           |    8 +-
+ lib/Espfc/src/Blackbox/Blackbox.cpp                |   33 +-
+ lib/Espfc/src/Blackbox/BlackboxFlashfs.cpp         |    9 +-
+ lib/Espfc/src/Blackbox/FlowLog.h                   |   13 +-
+ lib/Espfc/src/Blackbox/FlowRollDiag.h              |   22 -
+ lib/Espfc/src/Cli.h                                |  148 +-
+ lib/Espfc/src/Control/ControlTiming.h              |   46 -
+ lib/Espfc/src/Control/FlowHold.h                   |   52 +-
+ lib/Espfc/src/Control/FlowVelocity.h               |   17 +-
+ lib/Espfc/src/Control/Pid.cpp                      |   42 +-
+ lib/Espfc/src/Control/Pid.h                        |    1 -
+ lib/Espfc/src/Control/RcDeadband.h                 |   28 +
+ lib/Espfc/src/Controller.cpp                       |   49 -
+ lib/Espfc/src/Controller.h                         |    2 -
+ lib/Espfc/src/Device/AccelDevice.h                 |    1 -
+ lib/Espfc/src/Device/AccelLSM303DLHC.h             |    3 -
+ lib/Espfc/src/Device/BusDevice.h                   |   22 +-
+ lib/Espfc/src/Device/BusI2C.cpp                    |   61 +-
+ lib/Espfc/src/Device/BusI2C.h                      |    4 -
+ lib/Espfc/src/Device/GyroDevice.h                  |    1 -
+ lib/Espfc/src/Device/GyroL3G4200D.h                |    5 +-
+ lib/Espfc/src/Device/I2cTransaction.h              |   26 -
+ lib/Espfc/src/Device/MagDevice.h                   |    1 -
+ lib/Espfc/src/Device/MagHMC5338L.h                 |   34 +-
+ lib/Espfc/src/Espfc.cpp                            |   18 +-
+ lib/Espfc/src/Espfc.h                              |    3 +-
+ lib/Espfc/src/Filter.cpp                           |   20 -
+ lib/Espfc/src/Filter.h                             |    2 -
+ lib/Espfc/src/FlowGyroWindow.h                     |   33 -
+ lib/Espfc/src/Fusion.cpp                           |   33 +-
+ lib/Espfc/src/Fusion.h                             |    4 -
+ lib/Espfc/src/Hardware.h                           |   25 -
+ lib/Espfc/src/HeightCapture.h                      |    6 +-
+ lib/Espfc/src/HeightDiagnostics.h                  |   24 +-
+ lib/Espfc/src/HeightEstimator.h                    |  125 +-
+ lib/Espfc/src/HeightNativeReplay.h                 |   44 -
+ lib/Espfc/src/HeightReplayCodec.h                  |  133 --
+ lib/Espfc/src/HeightSettings.h                     |    1 -
+ lib/Espfc/src/HeightStatistics.h                   |  164 +-
+ lib/Espfc/src/Input.cpp                            |    3 +-
+ lib/Espfc/src/Model.h                              |   29 +-
+ lib/Espfc/src/ModelConfig.h                        |   13 +-
+ lib/Espfc/src/MotionEstimator.h                    |  129 +-
+ lib/Espfc/src/Msp/MspProcessor.h                   |   13 +-
+ lib/Espfc/src/Output/Mixer.cpp                     |   87 +-
+ lib/Espfc/src/Output/MotorAllocation.h             |   47 +
+ lib/Espfc/src/Sensor/AccelSensor.h                 |    4 +-
+ lib/Espfc/src/Sensor/BaroSensor.h                  |    3 +-
+ lib/Espfc/src/Sensor/GyroSensor.cpp                |   37 +-
+ lib/Espfc/src/Sensor/GyroSensor.h                  |    2 -
+ lib/Espfc/src/Sensor/MagSensor.h                   |    4 +-
+ lib/Espfc/src/SensorHealth.h                       |   80 -
+ lib/Espfc/src/SensorManager.cpp                    |   16 +-
+ lib/Espfc/src/SensorManager.h                      |    1 -
+ lib/Espfc/src/SerialManager.cpp                    |   40 +-
+ lib/Espfc/src/SerialManager.h                      |    2 -
+ lib/Espfc/src/Storage.h                            |   30 +-
+ lib/Espfc/src/Target/Queue.h                       |    5 -
+ lib/Espfc/src/Target/TargetESP32s3.h               |   10 +-
+ lib/Espfc/src/Utils/FilterHelper.cpp               |    5 -
+ lib/Espfc/src/Utils/FilterHelper.h                 |    1 -
+ lib/betaflight/src/platform.h                      |    6 +-
+ platformio.ini                                     |    3 +-
+ src/main.cpp                                       |    2 +-
+ test/all_native.ini                                |    7 +-
+ test/all_native_sources.py                         |    7 +-
+ test/data/height_20_50_20_real.txt                 |  113 --
+ .../test_height_native_integrity.cpython-313.pyc   |  Bin 3582 -> 0 bytes
+ .../test_height_real_analysis.cpython-313.pyc      |  Bin 4730 -> 0 bytes
+ .../test_rate_motor_chain.cpython-313.pyc          |  Bin 2566 -> 0 bytes
+ test/host/test_height_native_integrity.py          |   20 -
+ test/host/test_height_real_analysis.py             |   16 -
+ test/host/test_rate_motor_chain.py                 |   30 -
+ test/imu_sources.py                                |    2 +-
+ test/motor_mapping_sources.py                      |   17 -
+ test/rc_deadband_sources.py                        |   28 +
+ .../test_accel_lsm303dlhc.cpp                      |   84 -
+ test/test_control_timing/test_control_timing.cpp   |   44 -
+ test/test_fc/test_fc.cpp                           |   47 -
+ test/test_flow_hold/test_flow_hold.cpp             |  271 +--
+ test/test_flow_velocity/test_flow_velocity.cpp     |  178 +-
+ test/test_gyro_l3g4200d/test_gyro_l3g4200d.cpp     |    6 +-
+ .../test_height_estimator.cpp                      |  204 +--
+ test/test_i2c_health/test_i2c_health.cpp           |   50 -
+ test/test_i2c_health/twi_fault_test.cpp            |   21 -
+ test/test_math/test_math.cpp                       |   45 -
+ test/test_motor_mapping/mixer_host.cpp             |    7 -
+ test/test_motor_mapping/test_motor_mapping.cpp     |  101 --
+ test/test_rc_deadband/test_rc_deadband.cpp         |  155 ++
+ .../analyze_height_fixture.cpython-313.pyc         |  Bin 12000 -> 0 bytes
+ .../audit_rate_motor_chain.cpython-313.pyc         |  Bin 8278 -> 0 bytes
+ .../capture_height_native.cpython-313.pyc          |  Bin 3712 -> 0 bytes
+ .../height_step_compare.cpython-313.pyc            |  Bin 4955 -> 0 bytes
+ .../__pycache__/review_oct03_logs.cpython-313.pyc  |  Bin 10886 -> 0 bytes
+ tools/analyze_height_fixture.py                    |   73 -
+ tools/analyze_rate_oscillation.py                  |   41 -
+ tools/audit_rate_motor_chain.py                    |   76 -
+ tools/capture_height_native.py                     |   33 -
+ tools/height_native_replay.cpp                     |   44 -
+ tools/height_replay.cpp                            |   19 +-
+ tools/height_step_compare.py                       |   44 -
+ tools/replay/HeightEstimatorBeforeFlowSmoothing.h  |  180 --
+ tools/review_oct03_logs.py                         |  108 --
+ 151 files changed, 1253 insertions(+), 8309 deletions(-)
+
+M	.gitignore
+A	backups/before-pre-oct02-restore-20261006-151848/HEAD.txt
+A	backups/before-pre-oct02-restore-20261006-151848/recovered-oct01-tree.zip
+A	backups/before-pre-oct02-restore-20261006-151848/remove-after-restore.json
+A	backups/before-pre-oct02-restore-20261006-151848/restore-provenance.txt
+A	backups/before-pre-oct02-restore-20261006-151848/restored-firmware.bin
+A	backups/before-pre-oct02-restore-20261006-151848/untracked-to-remove.json
+A	backups/before-pre-oct02-restore-20261006-151848/working-tree.patch
+A	backups/before-pre-oct02-restore-20261006-151848/working-tree.zip
+D	build_identity.py
+D	docs/ATTITUDE-TIMING-REVIEW.md
+D	docs/CONTROL-TIMING-FIX.md
+D	docs/CONTROL-TIMING.md
+D	docs/FLIGHT-141152-RATE-TRACE.md
+D	docs/FLIGHT-205642-REVIEW.md
+D	docs/FLIGHT-LOG-REVIEW-20261003.md
+D	docs/FLOW-AIRMODE-ACTIVATION.md
+D	docs/FLOW-GUARD-RECOVERY.md
+D	docs/FLOW-HEIGHT-FALLBACK.md
+D	docs/FLOW-HEIGHT-SMOOTHING.md
+D	docs/FLOW-RELIABILITY-AUTHORITY.md
+D	docs/FLOW-ROLL.md
+M	docs/FLOW-STARTUP-CALIBRATION.md
+D	docs/FLOW-VELOCITY-PERSISTENCE.md
+M	docs/HEIGHT-ESTIMATOR.md
+D	docs/HEIGHT-GROUND-CALIBRATION.md
+D	docs/HEIGHT-OBSERVER-FIX.md
+D	docs/HEIGHT-REAL-REPLAY.md
+D	docs/HEIGHT-STARTUP-GROUND.md
+D	docs/I2C-SENSOR-SAFETY.md
+D	docs/ITERM-RECOVERY.md
+A	docs/MOTOR-ALLOCATION.md
+D	docs/MOTOR-MAPPING-AUDIT.md
+D	docs/MOTOR-OUTPUT-AUDIT.md
+D	docs/RATE-MOTOR-CHAIN-AUDIT.md
+D	docs/RATE-OSCILLATION-ANALYSIS.md
+A	docs/RC-DEADBAND.md
+D	docs/flight-log-review-20261003.json
+D	docs/height_20_50_20_filtered.csv
+D	docs/height_20_50_20_metrics.json
+D	docs/rate-motor-205642.json
+M	lib/EscDriver/src/EscDriver.h
+M	lib/EscDriver/src/EscDriverEsp32.cpp
+M	lib/EscDriver/src/EscDriverEsp32.h
+M	lib/EspWire/src/EspWire.cpp
+M	lib/EspWire/src/EspWire.h
+M	lib/EspWire/src/esp_twi.cpp
+M	lib/EspWire/src/esp_twi.h
+M	lib/Espfc/src/Actuator.h
+M	lib/Espfc/src/Blackbox/Blackbox.cpp
+M	lib/Espfc/src/Blackbox/BlackboxFlashfs.cpp
+M	lib/Espfc/src/Blackbox/FlowLog.h
+D	lib/Espfc/src/Blackbox/FlowRollDiag.h
+M	lib/Espfc/src/Cli.h
+D	lib/Espfc/src/Control/ControlTiming.h
+M	lib/Espfc/src/Control/FlowHold.h
+M	lib/Espfc/src/Control/FlowVelocity.h
+M	lib/Espfc/src/Control/Pid.cpp
+M	lib/Espfc/src/Control/Pid.h
+A	lib/Espfc/src/Control/RcDeadband.h
+M	lib/Espfc/src/Controller.cpp
+M	lib/Espfc/src/Controller.h
+M	lib/Espfc/src/Device/AccelDevice.h
+M	lib/Espfc/src/Device/AccelLSM303DLHC.h
+M	lib/Espfc/src/Device/BusDevice.h
+M	lib/Espfc/src/Device/BusI2C.cpp
+M	lib/Espfc/src/Device/BusI2C.h
+M	lib/Espfc/src/Device/GyroDevice.h
+M	lib/Espfc/src/Device/GyroL3G4200D.h
+D	lib/Espfc/src/Device/I2cTransaction.h
+M	lib/Espfc/src/Device/MagDevice.h
+M	lib/Espfc/src/Device/MagHMC5338L.h
+M	lib/Espfc/src/Espfc.cpp
+M	lib/Espfc/src/Espfc.h
+M	lib/Espfc/src/Filter.cpp
+M	lib/Espfc/src/Filter.h
+D	lib/Espfc/src/FlowGyroWindow.h
+M	lib/Espfc/src/Fusion.cpp
+M	lib/Espfc/src/Fusion.h
+M	lib/Espfc/src/Hardware.h
+M	lib/Espfc/src/HeightCapture.h
+M	lib/Espfc/src/HeightDiagnostics.h
+M	lib/Espfc/src/HeightEstimator.h
+D	lib/Espfc/src/HeightNativeReplay.h
+D	lib/Espfc/src/HeightReplayCodec.h
+M	lib/Espfc/src/HeightSettings.h
+M	lib/Espfc/src/HeightStatistics.h
+M	lib/Espfc/src/Input.cpp
+M	lib/Espfc/src/Model.h
+M	lib/Espfc/src/ModelConfig.h
+M	lib/Espfc/src/MotionEstimator.h
+M	lib/Espfc/src/Msp/MspProcessor.h
+M	lib/Espfc/src/Output/Mixer.cpp
+A	lib/Espfc/src/Output/MotorAllocation.h
+M	lib/Espfc/src/Sensor/AccelSensor.h
+M	lib/Espfc/src/Sensor/BaroSensor.h
+M	lib/Espfc/src/Sensor/GyroSensor.cpp
+M	lib/Espfc/src/Sensor/GyroSensor.h
+M	lib/Espfc/src/Sensor/MagSensor.h
+D	lib/Espfc/src/SensorHealth.h
+M	lib/Espfc/src/SensorManager.cpp
+M	lib/Espfc/src/SensorManager.h
+M	lib/Espfc/src/SerialManager.cpp
+M	lib/Espfc/src/SerialManager.h
+M	lib/Espfc/src/Storage.h
+M	lib/Espfc/src/Target/Queue.h
+M	lib/Espfc/src/Target/TargetESP32s3.h
+M	lib/Espfc/src/Utils/FilterHelper.cpp
+M	lib/Espfc/src/Utils/FilterHelper.h
+M	lib/betaflight/src/platform.h
+M	platformio.ini
+M	src/main.cpp
+M	test/all_native.ini
+M	test/all_native_sources.py
+D	test/data/height_20_50_20_real.txt
+D	test/host/__pycache__/test_height_native_integrity.cpython-313.pyc
+D	test/host/__pycache__/test_height_real_analysis.cpython-313.pyc
+D	test/host/__pycache__/test_rate_motor_chain.cpython-313.pyc
+D	test/host/test_height_native_integrity.py
+D	test/host/test_height_real_analysis.py
+D	test/host/test_rate_motor_chain.py
+M	test/imu_sources.py
+D	test/motor_mapping_sources.py
+A	test/rc_deadband_sources.py
+M	test/test_accel_lsm303dlhc/test_accel_lsm303dlhc.cpp
+D	test/test_control_timing/test_control_timing.cpp
+M	test/test_fc/test_fc.cpp
+M	test/test_flow_hold/test_flow_hold.cpp
+M	test/test_flow_velocity/test_flow_velocity.cpp
+M	test/test_gyro_l3g4200d/test_gyro_l3g4200d.cpp
+M	test/test_height_estimator/test_height_estimator.cpp
+D	test/test_i2c_health/test_i2c_health.cpp
+D	test/test_i2c_health/twi_fault_test.cpp
+M	test/test_math/test_math.cpp
+D	test/test_motor_mapping/mixer_host.cpp
+D	test/test_motor_mapping/test_motor_mapping.cpp
+A	test/test_rc_deadband/test_rc_deadband.cpp
+D	tools/__pycache__/analyze_height_fixture.cpython-313.pyc
+D	tools/__pycache__/audit_rate_motor_chain.cpython-313.pyc
+D	tools/__pycache__/capture_height_native.cpython-313.pyc
+D	tools/__pycache__/height_step_compare.cpython-313.pyc
+D	tools/__pycache__/review_oct03_logs.cpython-313.pyc
+D	tools/analyze_height_fixture.py
+D	tools/analyze_rate_oscillation.py
+D	tools/audit_rate_motor_chain.py
+D	tools/capture_height_native.py
+D	tools/height_native_replay.cpp
+M	tools/height_replay.cpp
+D	tools/height_step_compare.py
+D	tools/replay/HeightEstimatorBeforeFlowSmoothing.h
+D	tools/review_oct03_logs.py

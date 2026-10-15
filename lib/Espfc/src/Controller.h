@@ -26,6 +26,9 @@ class Controller
     Model& _model;
     Rates _rates;
     Filter _speedFilter;
+    HoverTiming _hoverControlTiming;
+    AltitudeHold _altHold;
+    HoverInput _hoverInput;
     FlowHold _flowHold;
     FlowHoldInput _flowHoldInput;
     FlowHoldOffsets updateFlowHold();

@@ -1,0 +1,4769 @@
+{
+  "bbl": {
+    "file": "C:\\Users\\CSOMA-TLAPTOP\\Downloads\\BTFL_BLACKBOX_LOG_20261012_173733.BBL",
+    "sha256": "9ccdd263449eeee1d1d29f3b6052cc80bfd3406b673f851bfc97e2756e2b8a2e",
+    "bytes": 822752
+  },
+  "logs": [
+    {
+      "id": 0,
+      "csv": "BTFL_BLACKBOX_LOG_20261012_173733.BBL.csv",
+      "sha256": "c8035b8b90fae559981df1d3cbbdc236e41e5881d08bc607fd3da5184296ac96",
+      "bbl_offset": 0,
+      "audit": {
+        "frames": {
+          "I": 171,
+          "P": 4091,
+          "S": 2,
+          "E": 4
+        },
+        "events": [
+          {
+            "offset": 3833,
+            "type": 0,
+            "values": [
+              6336531
+            ],
+            "previous_main_time_us": 6424030
+          },
+          {
+            "offset": 150051,
+            "type": 15,
+            "values": [
+              4
+            ],
+            "previous_main_time_us": 11477807
+          },
+          {
+            "offset": 150054,
+            "type": 30,
+            "values": [
+              1048578,
+              1048579
+            ],
+            "previous_main_time_us": 11477807
+          },
+          {
+            "offset": 164937,
+            "type": 255,
+            "values": [
+              "End of log"
+            ],
+            "previous_main_time_us": 11977781
+          }
+        ],
+        "header_bytes": 3767,
+        "decoded_bytes": 164950,
+        "padding_bytes": 0,
+        "csv_mismatch_cells": 5,
+        "csv_mismatch_examples": [
+          [
+            0,
+            "flightModeFlags",
+            0,
+            null
+          ],
+          [
+            0,
+            "stateFlags",
+            0,
+            null
+          ],
+          [
+            0,
+            "failsafePhase",
+            0,
+            null
+          ],
+          [
+            0,
+            "rxSignalReceived",
+            0,
+            null
+          ],
+          [
+            0,
+            "rxFlightChannelsValid",
+            0,
+            null
+          ]
+        ],
+        "main_cells_verified": 196052,
+        "known_slow_cells_verified": 21305
+      },
+      "metadata": {
+        "Product": "Blackbox flight data recorder by Nicholas Sherlock",
+        "firmwareType": "3",
+        "firmware": "4.4",
+        "firmwarePatch": "0",
+        "firmwareVersion": "4.4.0",
+        "Firmware revision": "Betaflight 4.4.0 (0000000) ESP32S3",
+        "Firmware date": "Oct  8 2026 09:33:33",
+        "Log start datetime": "0000-01-01T00:00:00.000",
+        "Craft name": "",
+        "frameIntervalI": "25",
+        "frameIntervalPNum": "1",
+        "frameIntervalPDenom": "1",
+        "minthrottle": "1130",
+        "maxthrottle": "2100",
+        "gyroScale": "1.7453292519943295e-8",
+        "motorOutput": "1000,2000",
+        "acc_1G": "2048",
+        "looptime": "1250",
+        "gyro_sync_denom": "1",
+        "pid_process_denom": "1",
+        "thrMid": "50",
+        "thrExpo": "0",
+        "tpa_mode": "0",
+        "tpa_rate": "10",
+        "tpa_breakpoint": "1650",
+        "tpa_low_rate": "20",
+        "tpa_low_breakpoint": "1050",
+        "tpa_low_always": "0",
+        "mixer_type": "LEGACY",
+        "rc_rates": "20,20,30",
+        "rc_expo": "0,0,0",
+        "rates": "40,40,36",
+        "rate_limits": "1998,1998,1998",
+        "rollPID": "40,0,15,15,72",
+        "pitchPID": "35,0,15,15,76",
+        "yawPID": "35,10,0,0,72",
+        "levelPID": "55,0,0",
+        "magPID": "0,,",
+        "d_max_gain": "0",
+        "d_max_advance": "0",
+        "dterm_filter_type": "0",
+        "dterm_lpf_hz": "128",
+        "dterm_lpf_dyn_hz": "60,145",
+        "dterm_lpf_dyn_expo": "5",
+        "dterm_filter2_type": "0",
+        "dterm_lpf2_hz": "128",
+        "yaw_lpf_hz": "90",
+        "dterm_notch_hz": "0",
+        "dterm_notch_cutoff": "0",
+        "itermWindupPointPercent": "80",
+        "iterm_relax": "1",
+        "iterm_relax_type": "1",
+        "iterm_relax_cutoff": "15",
+        "pidAtMinThrottle": "1",
+        "anti_gravity_gain": "0",
+        "anti_gravity_cutoff_hz": "100",
+        "anti_gravity_p_gain": "0",
+        "yawRateAccelLimit": "0",
+        "rateAccelLimit": "0",
+        "pidSumLimit": "660",
+        "pidSumLimitYaw": "660",
+        "deadband": "15",
+        "yaw_deadband": "20",
+        "gyro_lpf": "0",
+        "gyro_soft_type": "0",
+        "gyro_lowpass_hz": "100",
+        "gyro_lowpass_dyn_hz": "170,425",
+        "gyro_lowpass_dyn_expo": "5",
+        "gyro_soft2_type": "0",
+        "gyro_lowpass2_hz": "213",
+        "gyro_notch_hz": "0,0",
+        "gyro_notch_cutoff": "0,0",
+        "gyro_to_use": "0",
+        "dyn_notch_max_hz": "400",
+        "dyn_notch_count": "4",
+        "dyn_notch_q": "300",
+        "dyn_notch_min_hz": "80",
+        "dshot_bidir": "0",
+        "motor_poles": "14",
+        "gyro_rpm_notch_harmonics": "3",
+        "gyro_rpm_notch_q": "500",
+        "gyro_rpm_notch_min": "100",
+        "rpm_filter_fade_range_hz": "30",
+        "rpm_notch_lpf": "150",
+        "acc_lpf_hz": "1500",
+        "acc_hardware": "0",
+        "baro_hardware": "2",
+        "mag_hardware": "2",
+        "gyro_cal_on_first_arm": "0",
+        "airmode_activate_throttle": "40",
+        "serialrx_provider": "2",
+        "unsynced_fast_pwm": "1",
+        "fast_pwm_protocol": "0",
+        "motor_pwm_rate": "416",
+        "digitalIdleOffset": "550",
+        "debug_mode": "69",
+        "features": "33554432",
+        "rates_type": "3",
+        "fields_disabled_mask": "0",
+        "blackbox_high_resolution": "0",
+        "motor_output_limit": "100",
+        "throttle_limit_type": "0",
+        "throttle_limit_percent": "0",
+        "throttle_boost": "0",
+        "throttle_boost_cutoff": "100",
+        "thrust_linear": "0"
+      },
+      "full": {
+        "rows": 4262,
+        "time_s": [
+          6.42403,
+          11.977781
+        ],
+        "throttle": {
+          "min": 988.0,
+          "mean": 1741.081417175035,
+          "max": 2000.0
+        },
+        "setpoint_throttle": {
+          "min": -12.0,
+          "mean": 737.5896292820272,
+          "max": 999.0
+        },
+        "motors": [
+          {
+            "min": 1000.0,
+            "mean": 1657.3859690286251,
+            "max": 2000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1671.3587517597373,
+            "max": 2000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1693.1426560300329,
+            "max": 2000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1662.550445800094,
+            "max": 2000.0
+          }
+        ],
+        "sat2000_row_pct": [
+          34.983575786015955,
+          44.93195682778038,
+          56.757390896292826,
+          35.546691694040355
+        ],
+        "sat2000_time_pct": [
+          35.08842942364539,
+          44.87559849190214,
+          56.69550183290536,
+          35.63161186016442
+        ],
+        "any2000_row_pct": 59.127170342562174,
+        "all2000_row_pct": 31.956827780384796,
+        "errors": [
+          {
+            "min": -501.0,
+            "mean": 13.509619896762084,
+            "max": 182.0,
+            "mae": 30.58657907085875,
+            "rmse": 60.68029010113079,
+            "p95_abs": 121.0
+          },
+          {
+            "min": -247.0,
+            "mean": 19.84655091506335,
+            "max": 293.0,
+            "mae": 31.318160488033786,
+            "rmse": 50.05893288998007,
+            "p95_abs": 124.94999999999982
+          },
+          {
+            "min": -362.0,
+            "mean": -15.257860159549507,
+            "max": 200.0,
+            "mae": 28.677850774284373,
+            "rmse": 46.94101803430203,
+            "p95_abs": 94.94999999999982
+          }
+        ],
+        "setpoint": [
+          {
+            "min": -31.0,
+            "mean": 14.26137963397466,
+            "max": 125.0
+          },
+          {
+            "min": -44.0,
+            "mean": 13.520647583294227,
+            "max": 78.0
+          },
+          {
+            "min": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          }
+        ],
+        "gyro": [
+          {
+            "min": -129.0,
+            "mean": 0.7517597372125763,
+            "max": 573.0
+          },
+          {
+            "min": -308.0,
+            "mean": -6.325903331769123,
+            "max": 234.0
+          },
+          {
+            "min": -200.0,
+            "mean": 15.257860159549507,
+            "max": 362.0
+          }
+        ],
+        "yaw_i": {
+          "min": -100.0,
+          "mean": -34.24964805255748,
+          "max": 1.0,
+          "first": 0,
+          "last": 0
+        },
+        "debug": [
+          {
+            "min": -1024.0,
+            "mean": 475.1801970905678,
+            "max": 998.0
+          },
+          {
+            "min": -996.0,
+            "mean": 366.68747067104647,
+            "max": 965.0
+          },
+          {
+            "min": 8.0,
+            "mean": 237.49061473486626,
+            "max": 2380.0
+          },
+          {
+            "min": 840.0,
+            "mean": 999.7372125762553,
+            "max": 1000.0
+          },
+          {
+            "min": -1296.0,
+            "mean": -108.49788831534491,
+            "max": 109.0
+          },
+          {
+            "min": -1000.0,
+            "mean": -1000.0,
+            "max": -1000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1000.0,
+            "max": 1000.0
+          },
+          {
+            "min": 85.0,
+            "mean": 109.39652745190051,
+            "max": 123.0
+          }
+        ],
+        "debug_bits_pct": [
+          100.0,
+          0.2580947911778508,
+          82.61379633974659,
+          16.2599718442046,
+          66.8700140778977,
+          90.89629282027218,
+          100.0
+        ],
+        "mode_counts": {
+          "1048579.0": 3873,
+          "1048578.0": 388
+        },
+        "baro_cm": {
+          "min": -57.0,
+          "mean": 54.89957766306898,
+          "max": 127.0
+        },
+        "dt_us": {
+          "min": 0.0,
+          "mean": 1303.3914574043652,
+          "max": 2668.0
+        }
+      },
+      "armed": {
+        "rows": 3874,
+        "time_s": [
+          6.42403,
+          11.477807
+        ],
+        "throttle": {
+          "min": 988.0,
+          "mean": 1715.505937016004,
+          "max": 2000.0
+        },
+        "setpoint_throttle": {
+          "min": -12.0,
+          "mean": 711.6667527103768,
+          "max": 999.0
+        },
+        "motors": [
+          {
+            "min": 1130.0,
+            "mean": 1723.2263810015488,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1738.5986060918947,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1762.564274651523,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1728.9081053175014,
+            "max": 2000.0
+          }
+        ],
+        "sat2000_row_pct": [
+          38.4873515745999,
+          49.432111512648426,
+          62.44192049561177,
+          39.10686628807434
+        ],
+        "sat2000_time_pct": [
+          38.53553490785208,
+          49.31517556077365,
+          62.28021141415619,
+          39.132454795690435
+        ],
+        "any2000_row_pct": 65.04904491481672,
+        "all2000_row_pct": 35.157459989674756,
+        "errors": [
+          {
+            "min": -501.0,
+            "mean": 15.061435209086216,
+            "max": 182.0,
+            "mae": 26.574599896747547,
+            "rmse": 52.62153864507691,
+            "p95_abs": 116.0
+          },
+          {
+            "min": -247.0,
+            "mean": 19.187661331956633,
+            "max": 293.0,
+            "mae": 30.306401652039234,
+            "rmse": 50.241505034032045,
+            "p95_abs": 131.3499999999999
+          },
+          {
+            "min": -362.0,
+            "mean": -19.136035105833763,
+            "max": 200.0,
+            "mae": 28.223799690242643,
+            "rmse": 47.012737319953196,
+            "p95_abs": 97.0
+          }
+        ],
+        "setpoint": [
+          {
+            "min": -31.0,
+            "mean": 16.696179659266907,
+            "max": 125.0
+          },
+          {
+            "min": -44.0,
+            "mean": 11.077181208053691,
+            "max": 78.0
+          },
+          {
+            "min": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          }
+        ],
+        "gyro": [
+          {
+            "min": -82.0,
+            "mean": 1.6347444501806918,
+            "max": 573.0
+          },
+          {
+            "min": -308.0,
+            "mean": -8.110480123902942,
+            "max": 234.0
+          },
+          {
+            "min": -200.0,
+            "mean": 19.136035105833763,
+            "max": 362.0
+          }
+        ],
+        "yaw_i": {
+          "min": -100.0,
+          "mean": -37.67991739803821,
+          "max": 1.0,
+          "first": 0,
+          "last": -49
+        },
+        "debug": [
+          {
+            "min": -1024.0,
+            "mean": 423.32653588022714,
+            "max": 998.0
+          },
+          {
+            "min": -996.0,
+            "mean": 321.5165203923593,
+            "max": 965.0
+          },
+          {
+            "min": 8.0,
+            "mean": 224.94114610221993,
+            "max": 2380.0
+          },
+          {
+            "min": 840.0,
+            "mean": 999.7108931337119,
+            "max": 1000.0
+          },
+          {
+            "min": -1296.0,
+            "mean": -101.81517811048012,
+            "max": 109.0
+          },
+          {
+            "min": -1000.0,
+            "mean": -1000.0,
+            "max": -1000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1000.0,
+            "max": 1000.0
+          },
+          {
+            "min": 97.0,
+            "mean": 111.8399586990191,
+            "max": 123.0
+          }
+        ],
+        "debug_bits_pct": [
+          100.0,
+          0.2839442436757873,
+          80.87248322147651,
+          17.8884873515746,
+          63.551884357253485,
+          100.0,
+          100.0
+        ],
+        "mode_counts": {
+          "1048579.0": 3873
+        },
+        "baro_cm": {
+          "min": -38.0,
+          "mean": 62.022715539494065,
+          "max": 127.0
+        },
+        "dt_us": {
+          "min": 0.0,
+          "mean": 1304.8739994836044,
+          "max": 2668.0
+        }
+      },
+      "armed_runs": [
+        {
+          "start_s": 6.42403,
+          "end_s": 11.477807,
+          "rows": 3874
+        }
+      ],
+      "throttle_ge1500_runs": [
+        {
+          "start_s": 7.909034,
+          "end_s": 11.477807,
+          "rows": 2745
+        }
+      ],
+      "throttle_ge1500": {
+        "rows": 2745,
+        "time_s": [
+          7.909034,
+          11.477807
+        ],
+        "throttle": {
+          "min": 1516.0,
+          "mean": 1971.6284153005465,
+          "max": 2000.0
+        },
+        "setpoint_throttle": {
+          "min": 487.0,
+          "mean": 968.863752276867,
+          "max": 999.0
+        },
+        "motors": [
+          {
+            "min": 1463.0,
+            "mean": 1929.1730418943534,
+            "max": 2000.0
+          },
+          {
+            "min": 1585.0,
+            "mean": 1951.993078324226,
+            "max": 2000.0
+          },
+          {
+            "min": 1163.0,
+            "mean": 1977.1380692167577,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1934.3001821493624,
+            "max": 2000.0
+          }
+        ],
+        "sat2000_row_pct": [
+          54.31693989071038,
+          69.76320582877959,
+          88.12386156648452,
+          55.19125683060109
+        ],
+        "any2000_row_pct": 91.80327868852459,
+        "all2000_row_pct": 49.61748633879781,
+        "errors": [
+          {
+            "min": -501.0,
+            "mean": 17.530418943533697,
+            "max": 182.0,
+            "mae": 33.51803278688524,
+            "rmse": 62.137854264568354,
+            "p95_abs": 123.79999999999973
+          },
+          {
+            "min": -247.0,
+            "mean": 24.797085610200366,
+            "max": 293.0,
+            "mae": 39.637158469945355,
+            "rmse": 59.39295218012243,
+            "p95_abs": 149.0
+          },
+          {
+            "min": -362.0,
+            "mean": -25.446265938069217,
+            "max": 200.0,
+            "mae": 37.056466302367944,
+            "rmse": 55.466611496399636,
+            "p95_abs": 107.0
+          }
+        ],
+        "setpoint": [
+          {
+            "min": -31.0,
+            "mean": 19.59271402550091,
+            "max": 125.0
+          },
+          {
+            "min": -44.0,
+            "mean": 14.35591985428051,
+            "max": 78.0
+          },
+          {
+            "min": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          }
+        ],
+        "gyro": [
+          {
+            "min": -82.0,
+            "mean": 2.0622950819672132,
+            "max": 573.0
+          },
+          {
+            "min": -308.0,
+            "mean": -10.441165755919855,
+            "max": 234.0
+          },
+          {
+            "min": -200.0,
+            "mean": 25.446265938069217,
+            "max": 362.0
+          }
+        ],
+        "yaw_i": {
+          "min": -100.0,
+          "mean": -53.11001821493625,
+          "max": -3.0,
+          "first": -3,
+          "last": -49
+        },
+        "debug": [
+          {
+            "min": -26.0,
+            "mean": 937.7227686703096,
+            "max": 998.0
+          },
+          {
+            "min": -303.0,
+            "mean": 781.7952641165756,
+            "max": 965.0
+          },
+          {
+            "min": 39.0,
+            "mean": 292.7581056466302,
+            "max": 2380.0
+          },
+          {
+            "min": 840.0,
+            "mean": 999.591985428051,
+            "max": 1000.0
+          },
+          {
+            "min": -1296.0,
+            "mean": -155.94207650273225,
+            "max": 0.0
+          },
+          {
+            "min": -1000.0,
+            "mean": -1000.0,
+            "max": -1000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1000.0,
+            "max": 1000.0
+          },
+          {
+            "min": 97.0,
+            "mean": 114.96211293260474,
+            "max": 123.0
+          }
+        ],
+        "debug_bits_pct": [
+          100.0,
+          0.4007285974499089,
+          89.2896174863388,
+          0.4007285974499089,
+          89.69034608378871,
+          100.0,
+          100.0
+        ],
+        "mode_counts": {
+          "1048579.0": 2745
+        },
+        "baro_cm": {
+          "min": -38.0,
+          "mean": 60.71621129326047,
+          "max": 106.0
+        }
+      },
+      "powered": {
+        "rows": 2745,
+        "time_s": [
+          7.909034,
+          11.477807
+        ],
+        "throttle": {
+          "min": 1516.0,
+          "mean": 1971.6284153005465,
+          "max": 2000.0
+        },
+        "setpoint_throttle": {
+          "min": 487.0,
+          "mean": 968.863752276867,
+          "max": 999.0
+        },
+        "motors": [
+          {
+            "min": 1463.0,
+            "mean": 1929.1730418943534,
+            "max": 2000.0
+          },
+          {
+            "min": 1585.0,
+            "mean": 1951.993078324226,
+            "max": 2000.0
+          },
+          {
+            "min": 1163.0,
+            "mean": 1977.1380692167577,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1934.3001821493624,
+            "max": 2000.0
+          }
+        ],
+        "sat2000_row_pct": [
+          54.31693989071038,
+          69.76320582877959,
+          88.12386156648452,
+          55.19125683060109
+        ],
+        "sat2000_time_pct": [
+          54.57057649786074,
+          69.83573906213704,
+          88.19566276700705,
+          55.415881032500515
+        ],
+        "any2000_row_pct": 91.80327868852459,
+        "all2000_row_pct": 49.61748633879781,
+        "errors": [
+          {
+            "min": -501.0,
+            "mean": 17.530418943533697,
+            "max": 182.0,
+            "mae": 33.51803278688524,
+            "rmse": 62.137854264568354,
+            "p95_abs": 123.79999999999973
+          },
+          {
+            "min": -247.0,
+            "mean": 24.797085610200366,
+            "max": 293.0,
+            "mae": 39.637158469945355,
+            "rmse": 59.39295218012243,
+            "p95_abs": 149.0
+          },
+          {
+            "min": -362.0,
+            "mean": -25.446265938069217,
+            "max": 200.0,
+            "mae": 37.056466302367944,
+            "rmse": 55.466611496399636,
+            "p95_abs": 107.0
+          }
+        ],
+        "setpoint": [
+          {
+            "min": -31.0,
+            "mean": 19.59271402550091,
+            "max": 125.0
+          },
+          {
+            "min": -44.0,
+            "mean": 14.35591985428051,
+            "max": 78.0
+          },
+          {
+            "min": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          }
+        ],
+        "gyro": [
+          {
+            "min": -82.0,
+            "mean": 2.0622950819672132,
+            "max": 573.0
+          },
+          {
+            "min": -308.0,
+            "mean": -10.441165755919855,
+            "max": 234.0
+          },
+          {
+            "min": -200.0,
+            "mean": 25.446265938069217,
+            "max": 362.0
+          }
+        ],
+        "yaw_i": {
+          "min": -100.0,
+          "mean": -53.11001821493625,
+          "max": -3.0,
+          "first": -3,
+          "last": -49
+        },
+        "debug": [
+          {
+            "min": -26.0,
+            "mean": 937.7227686703096,
+            "max": 998.0
+          },
+          {
+            "min": -303.0,
+            "mean": 781.7952641165756,
+            "max": 965.0
+          },
+          {
+            "min": 39.0,
+            "mean": 292.7581056466302,
+            "max": 2380.0
+          },
+          {
+            "min": 840.0,
+            "mean": 999.591985428051,
+            "max": 1000.0
+          },
+          {
+            "min": -1296.0,
+            "mean": -155.94207650273225,
+            "max": 0.0
+          },
+          {
+            "min": -1000.0,
+            "mean": -1000.0,
+            "max": -1000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1000.0,
+            "max": 1000.0
+          },
+          {
+            "min": 97.0,
+            "mean": 114.96211293260474,
+            "max": 123.0
+          }
+        ],
+        "debug_bits_pct": [
+          100.0,
+          0.4007285974499089,
+          89.2896174863388,
+          0.4007285974499089,
+          89.69034608378871,
+          100.0,
+          100.0
+        ],
+        "mode_counts": {
+          "1048579.0": 2745
+        },
+        "baro_cm": {
+          "min": -38.0,
+          "mean": 60.71621129326047,
+          "max": 106.0
+        },
+        "dt_us": {
+          "min": 0.0,
+          "mean": 1300.573250728863,
+          "max": 2668.0
+        }
+      },
+      "powered_start_relative_s": 1.485004,
+      "yaw_i_at_minus100_armed_pct": 19.230769230769234,
+      "pid_i_roll_pitch_unique": [
+        [
+          0
+        ],
+        [
+          0
+        ]
+      ],
+      "pitch_mixer_check": {
+        "uncensored_rows": 671,
+        "sign_rows_gt10us": 126,
+        "sign_agreement_pct": 100.0,
+        "mae_us": 0.22753457100276772,
+        "correlation": 0.9986162820842258
+      }
+    },
+    {
+      "id": 1,
+      "csv": "BTFL_BLACKBOX_LOG_20261012_173733.BBL (1).csv",
+      "sha256": "2cb85f5241dcf6404281b417b6e1181f5003d427b4e3e0d18a7b88f76d49c3c1",
+      "bbl_offset": 164950,
+      "audit": {
+        "frames": {
+          "I": 153,
+          "P": 3659,
+          "S": 2,
+          "E": 4
+        },
+        "events": [
+          {
+            "offset": 3830,
+            "type": 0,
+            "values": [
+              33827802
+            ],
+            "previous_main_time_us": 33917793
+          },
+          {
+            "offset": 134846,
+            "type": 15,
+            "values": [
+              4
+            ],
+            "previous_main_time_us": 38440283
+          },
+          {
+            "offset": 134849,
+            "type": 30,
+            "values": [
+              1048578,
+              1048579
+            ],
+            "previous_main_time_us": 38440283
+          },
+          {
+            "offset": 149235,
+            "type": 255,
+            "values": [
+              "End of log"
+            ],
+            "previous_main_time_us": 38940284
+          }
+        ],
+        "header_bytes": 3767,
+        "decoded_bytes": 149248,
+        "padding_bytes": 0,
+        "csv_mismatch_cells": 5,
+        "csv_mismatch_examples": [
+          [
+            0,
+            "flightModeFlags",
+            0,
+            null
+          ],
+          [
+            0,
+            "stateFlags",
+            0,
+            null
+          ],
+          [
+            0,
+            "failsafePhase",
+            0,
+            null
+          ],
+          [
+            0,
+            "rxSignalReceived",
+            0,
+            null
+          ],
+          [
+            0,
+            "rxFlightChannelsValid",
+            0,
+            null
+          ]
+        ],
+        "main_cells_verified": 175352,
+        "known_slow_cells_verified": 19055
+      },
+      "metadata": {
+        "Product": "Blackbox flight data recorder by Nicholas Sherlock",
+        "firmwareType": "3",
+        "firmware": "4.4",
+        "firmwarePatch": "0",
+        "firmwareVersion": "4.4.0",
+        "Firmware revision": "Betaflight 4.4.0 (0000000) ESP32S3",
+        "Firmware date": "Oct  8 2026 09:33:33",
+        "Log start datetime": "0000-01-01T00:00:00.000",
+        "Craft name": "",
+        "frameIntervalI": "25",
+        "frameIntervalPNum": "1",
+        "frameIntervalPDenom": "1",
+        "minthrottle": "1130",
+        "maxthrottle": "2100",
+        "gyroScale": "1.7453292519943295e-8",
+        "motorOutput": "1000,2000",
+        "acc_1G": "2048",
+        "looptime": "1250",
+        "gyro_sync_denom": "1",
+        "pid_process_denom": "1",
+        "thrMid": "50",
+        "thrExpo": "0",
+        "tpa_mode": "0",
+        "tpa_rate": "10",
+        "tpa_breakpoint": "1650",
+        "tpa_low_rate": "20",
+        "tpa_low_breakpoint": "1050",
+        "tpa_low_always": "0",
+        "mixer_type": "LEGACY",
+        "rc_rates": "20,20,30",
+        "rc_expo": "0,0,0",
+        "rates": "40,40,36",
+        "rate_limits": "1998,1998,1998",
+        "rollPID": "40,0,15,15,72",
+        "pitchPID": "35,0,15,15,76",
+        "yawPID": "35,10,0,0,72",
+        "levelPID": "55,0,0",
+        "magPID": "0,,",
+        "d_max_gain": "0",
+        "d_max_advance": "0",
+        "dterm_filter_type": "0",
+        "dterm_lpf_hz": "128",
+        "dterm_lpf_dyn_hz": "60,145",
+        "dterm_lpf_dyn_expo": "5",
+        "dterm_filter2_type": "0",
+        "dterm_lpf2_hz": "128",
+        "yaw_lpf_hz": "90",
+        "dterm_notch_hz": "0",
+        "dterm_notch_cutoff": "0",
+        "itermWindupPointPercent": "80",
+        "iterm_relax": "1",
+        "iterm_relax_type": "1",
+        "iterm_relax_cutoff": "15",
+        "pidAtMinThrottle": "1",
+        "anti_gravity_gain": "0",
+        "anti_gravity_cutoff_hz": "100",
+        "anti_gravity_p_gain": "0",
+        "yawRateAccelLimit": "0",
+        "rateAccelLimit": "0",
+        "pidSumLimit": "660",
+        "pidSumLimitYaw": "660",
+        "deadband": "15",
+        "yaw_deadband": "20",
+        "gyro_lpf": "0",
+        "gyro_soft_type": "0",
+        "gyro_lowpass_hz": "100",
+        "gyro_lowpass_dyn_hz": "170,425",
+        "gyro_lowpass_dyn_expo": "5",
+        "gyro_soft2_type": "0",
+        "gyro_lowpass2_hz": "213",
+        "gyro_notch_hz": "0,0",
+        "gyro_notch_cutoff": "0,0",
+        "gyro_to_use": "0",
+        "dyn_notch_max_hz": "400",
+        "dyn_notch_count": "4",
+        "dyn_notch_q": "300",
+        "dyn_notch_min_hz": "80",
+        "dshot_bidir": "0",
+        "motor_poles": "14",
+        "gyro_rpm_notch_harmonics": "3",
+        "gyro_rpm_notch_q": "500",
+        "gyro_rpm_notch_min": "100",
+        "rpm_filter_fade_range_hz": "30",
+        "rpm_notch_lpf": "150",
+        "acc_lpf_hz": "1500",
+        "acc_hardware": "0",
+        "baro_hardware": "2",
+        "mag_hardware": "2",
+        "gyro_cal_on_first_arm": "0",
+        "airmode_activate_throttle": "40",
+        "serialrx_provider": "2",
+        "unsynced_fast_pwm": "1",
+        "fast_pwm_protocol": "0",
+        "motor_pwm_rate": "416",
+        "digitalIdleOffset": "550",
+        "debug_mode": "69",
+        "features": "33554432",
+        "rates_type": "3",
+        "fields_disabled_mask": "0",
+        "blackbox_high_resolution": "0",
+        "motor_output_limit": "100",
+        "throttle_limit_type": "0",
+        "throttle_limit_percent": "0",
+        "throttle_boost": "0",
+        "throttle_boost_cutoff": "100",
+        "thrust_linear": "0"
+      },
+      "full": {
+        "rows": 3812,
+        "time_s": [
+          33.917793,
+          38.940284
+        ],
+        "throttle": {
+          "min": 987.0,
+          "mean": 1415.05666316894,
+          "max": 2000.0
+        },
+        "setpoint_throttle": {
+          "min": -13.0,
+          "mean": 414.96196222455404,
+          "max": 999.0
+        },
+        "motors": [
+          {
+            "min": 1000.0,
+            "mean": 1491.112277019937,
+            "max": 2000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1515.7130115424973,
+            "max": 2000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1521.645855194124,
+            "max": 2000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1476.610965372508,
+            "max": 2000.0
+          }
+        ],
+        "sat2000_row_pct": [
+          5.5876180482686255,
+          18.54669464847849,
+          14.795383001049316,
+          4.459601259181532
+        ],
+        "sat2000_time_pct": [
+          5.477819671553418,
+          18.407579028016173,
+          14.907104860914632,
+          4.452909920595178
+        ],
+        "any2000_row_pct": 26.2591815320042,
+        "all2000_row_pct": 0.0,
+        "errors": [
+          {
+            "min": -294.0,
+            "mean": -4.717733473242393,
+            "max": 190.0,
+            "mae": 33.08342077649528,
+            "rmse": 53.81621692963004,
+            "p95_abs": 126.0
+          },
+          {
+            "min": -224.0,
+            "mean": 11.582109129066106,
+            "max": 301.0,
+            "mae": 47.033315844700944,
+            "rmse": 68.37605302656867,
+            "p95_abs": 158.0
+          },
+          {
+            "min": -258.0,
+            "mean": -17.647953830010493,
+            "max": 203.0,
+            "mae": 20.84102833158447,
+            "rmse": 37.2041530362936,
+            "p95_abs": 87.0
+          }
+        ],
+        "setpoint": [
+          {
+            "min": -66.0,
+            "mean": -5.536201469045121,
+            "max": 84.0
+          },
+          {
+            "min": -100.0,
+            "mean": 7.856505771248688,
+            "max": 58.0
+          },
+          {
+            "min": -41.0,
+            "mean": -0.8048268625393494,
+            "max": 1.0
+          }
+        ],
+        "gyro": [
+          {
+            "min": -172.0,
+            "mean": -0.8184679958027282,
+            "max": 319.0
+          },
+          {
+            "min": -268.0,
+            "mean": -3.725603357817419,
+            "max": 172.0
+          },
+          {
+            "min": -207.0,
+            "mean": 16.843126967471143,
+            "max": 251.0
+          }
+        ],
+        "yaw_i": {
+          "min": -100.0,
+          "mean": -30.82738719832109,
+          "max": 0.0,
+          "first": -1,
+          "last": 0
+        },
+        "debug": [
+          {
+            "min": -1025.0,
+            "mean": -170.06925498426023,
+            "max": 999.0
+          },
+          {
+            "min": -993.0,
+            "mean": -181.35860440713537,
+            "max": 914.0
+          },
+          {
+            "min": 15.0,
+            "mean": 266.208814270724,
+            "max": 2593.0
+          },
+          {
+            "min": 771.0,
+            "mean": 999.8706715634837,
+            "max": 1000.0
+          },
+          {
+            "min": -600.0,
+            "mean": -11.286463798530955,
+            "max": 1337.0
+          },
+          {
+            "min": -1000.0,
+            "mean": -1000.0,
+            "max": -1000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1000.0,
+            "max": 1000.0
+          },
+          {
+            "min": 77.0,
+            "mean": 103.52938090241344,
+            "max": 123.0
+          }
+        ],
+        "debug_bits_pct": [
+          100.0,
+          0.07869884575026233,
+          65.0314795383001,
+          41.211962224554036,
+          23.97691500524659,
+          89.97901364113326,
+          100.0
+        ],
+        "mode_counts": {
+          "1048579.0": 3429,
+          "1048578.0": 382
+        },
+        "baro_cm": {
+          "min": -190.0,
+          "mean": -40.78961175236097,
+          "max": 75.0
+        },
+        "dt_us": {
+          "min": 0.0,
+          "mean": 1317.893203883495,
+          "max": 3385.0
+        }
+      },
+      "armed": {
+        "rows": 3430,
+        "time_s": [
+          33.917793,
+          38.440283
+        ],
+        "throttle": {
+          "min": 987.0,
+          "mean": 1462.5650145772595,
+          "max": 2000.0
+        },
+        "setpoint_throttle": {
+          "min": -13.0,
+          "mean": 462.4594752186589,
+          "max": 999.0
+        },
+        "motors": [
+          {
+            "min": 1130.0,
+            "mean": 1545.8075801749271,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1573.1481049562683,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1579.741690962099,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1529.6912536443149,
+            "max": 2000.0
+          }
+        ],
+        "sat2000_row_pct": [
+          6.209912536443149,
+          20.612244897959183,
+          16.443148688046648,
+          4.956268221574344
+        ],
+        "sat2000_time_pct": [
+          6.083440759404665,
+          20.4426986018764,
+          16.555216263607,
+          4.945218231549434
+        ],
+        "any2000_row_pct": 29.183673469387756,
+        "all2000_row_pct": 0.0,
+        "errors": [
+          {
+            "min": -294.0,
+            "mean": -5.487755102040817,
+            "max": 190.0,
+            "mae": 35.11166180758018,
+            "rmse": 56.24355875008831,
+            "p95_abs": 128.0
+          },
+          {
+            "min": -224.0,
+            "mean": 6.835568513119534,
+            "max": 301.0,
+            "mae": 46.23498542274052,
+            "rmse": 69.32420559263238,
+            "p95_abs": 163.0
+          },
+          {
+            "min": -258.0,
+            "mean": -19.749562682215743,
+            "max": 203.0,
+            "mae": 22.598542274052477,
+            "rmse": 39.11563555161048,
+            "p95_abs": 89.0
+          }
+        ],
+        "setpoint": [
+          {
+            "min": -66.0,
+            "mean": -6.2507288629737605,
+            "max": 84.0
+          },
+          {
+            "min": -100.0,
+            "mean": 3.2425655976676384,
+            "max": 58.0
+          },
+          {
+            "min": -41.0,
+            "mean": -0.894460641399417,
+            "max": 1.0
+          }
+        ],
+        "gyro": [
+          {
+            "min": -172.0,
+            "mean": -0.7629737609329446,
+            "max": 319.0
+          },
+          {
+            "min": -268.0,
+            "mean": -3.593002915451895,
+            "max": 172.0
+          },
+          {
+            "min": -207.0,
+            "mean": 18.855102040816327,
+            "max": 251.0
+          }
+        ],
+        "yaw_i": {
+          "min": -100.0,
+          "mean": -34.26064139941691,
+          "max": -1.0,
+          "first": -1,
+          "last": -98
+        },
+        "debug": [
+          {
+            "min": -1025.0,
+            "mean": -75.07463556851312,
+            "max": 999.0
+          },
+          {
+            "min": -993.0,
+            "mean": -100.90845481049563,
+            "max": 914.0
+          },
+          {
+            "min": 15.0,
+            "mean": 274.3174927113703,
+            "max": 2593.0
+          },
+          {
+            "min": 771.0,
+            "mean": 999.8562682215744,
+            "max": 1000.0
+          },
+          {
+            "min": -600.0,
+            "mean": -25.83061224489796,
+            "max": 1337.0
+          },
+          {
+            "min": -1000.0,
+            "mean": -1000.0,
+            "max": -1000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1000.0,
+            "max": 1000.0
+          },
+          {
+            "min": 97.0,
+            "mean": 106.48396501457727,
+            "max": 123.0
+          }
+        ],
+        "debug_bits_pct": [
+          100.0,
+          0.08746355685131195,
+          61.13702623906706,
+          34.66472303206997,
+          26.647230320699713,
+          100.0,
+          100.0
+        ],
+        "mode_counts": {
+          "1048579.0": 3429
+        },
+        "baro_cm": {
+          "min": -190.0,
+          "mean": -47.819825072886296,
+          "max": 75.0
+        },
+        "dt_us": {
+          "min": 0.0,
+          "mean": 1318.8947214931468,
+          "max": 3385.0
+        }
+      },
+      "armed_runs": [
+        {
+          "start_s": 33.917793,
+          "end_s": 38.440283,
+          "rows": 3430
+        }
+      ],
+      "throttle_ge1500_runs": [
+        {
+          "start_s": 35.849028,
+          "end_s": 38.086533,
+          "rows": 1711
+        }
+      ],
+      "throttle_ge1500": {
+        "rows": 1711,
+        "time_s": [
+          35.849028,
+          38.086533
+        ],
+        "throttle": {
+          "min": 1512.0,
+          "mean": 1833.156633547633,
+          "max": 2000.0
+        },
+        "setpoint_throttle": {
+          "min": 490.0,
+          "mean": 830.5698421975453,
+          "max": 999.0
+        },
+        "motors": [
+          {
+            "min": 1614.0,
+            "mean": 1825.300409117475,
+            "max": 2000.0
+          },
+          {
+            "min": 1602.0,
+            "mean": 1879.5184102863823,
+            "max": 2000.0
+          },
+          {
+            "min": 1608.0,
+            "mean": 1871.488603156049,
+            "max": 2000.0
+          },
+          {
+            "min": 1571.0,
+            "mean": 1830.2255990648744,
+            "max": 2000.0
+          }
+        ],
+        "sat2000_row_pct": [
+          12.215078901227352,
+          41.320864991233194,
+          32.43717124488603,
+          9.935710111046172
+        ],
+        "any2000_row_pct": 57.80245470485097,
+        "all2000_row_pct": 0.0,
+        "errors": [
+          {
+            "min": -131.0,
+            "mean": -5.727644652250146,
+            "max": 162.0,
+            "mae": 47.895967270601986,
+            "rmse": 66.57025660814553,
+            "p95_abs": 131.0
+          },
+          {
+            "min": -224.0,
+            "mean": -9.967270601987142,
+            "max": 215.0,
+            "mae": 67.28579777907656,
+            "rmse": 90.65754343230682,
+            "p95_abs": 205.0
+          },
+          {
+            "min": -98.0,
+            "mean": -29.779661016949152,
+            "max": 24.0,
+            "mae": 30.997662185856225,
+            "rmse": 42.275148657793906,
+            "p95_abs": 89.0
+          }
+        ],
+        "setpoint": [
+          {
+            "min": -66.0,
+            "mean": -3.3500876680303917,
+            "max": 84.0
+          },
+          {
+            "min": -100.0,
+            "mean": -9.40093512565751,
+            "max": 58.0
+          },
+          {
+            "min": -28.0,
+            "mean": -0.16598480420806547,
+            "max": 1.0
+          }
+        ],
+        "gyro": [
+          {
+            "min": -128.0,
+            "mean": 2.3775569842197544,
+            "max": 152.0
+          },
+          {
+            "min": -245.0,
+            "mean": 0.5663354763296318,
+            "max": 172.0
+          },
+          {
+            "min": -24.0,
+            "mean": 29.613676212741087,
+            "max": 98.0
+          }
+        ],
+        "yaw_i": {
+          "min": -100.0,
+          "mean": -48.86265341905319,
+          "max": -9.0,
+          "first": -9,
+          "last": -100
+        },
+        "debug": [
+          {
+            "min": -20.0,
+            "mean": 661.1449444769141,
+            "max": 999.0
+          },
+          {
+            "min": -20.0,
+            "mean": 524.7112799532437,
+            "max": 914.0
+          },
+          {
+            "min": 36.0,
+            "mean": 367.3921683226184,
+            "max": 883.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1000.0,
+            "max": 1000.0
+          },
+          {
+            "min": -600.0,
+            "mean": -136.42372881355934,
+            "max": 0.0
+          },
+          {
+            "min": -1000.0,
+            "mean": -1000.0,
+            "max": -1000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1000.0,
+            "max": 1000.0
+          },
+          {
+            "min": 97.0,
+            "mean": 107.64874342489772,
+            "max": 117.0
+          }
+        ],
+        "debug_bits_pct": [
+          100.0,
+          0.0,
+          53.2437171244886,
+          0.0,
+          53.2437171244886,
+          100.0,
+          100.0
+        ],
+        "mode_counts": {
+          "1048579.0": 1711
+        },
+        "baro_cm": {
+          "min": -190.0,
+          "mean": -64.2437171244886,
+          "max": 75.0
+        }
+      },
+      "powered": {
+        "rows": 1975,
+        "time_s": [
+          35.849028,
+          38.440283
+        ],
+        "throttle": {
+          "min": 988.0,
+          "mean": 1727.7113924050632,
+          "max": 2000.0
+        },
+        "setpoint_throttle": {
+          "min": -12.0,
+          "mean": 731.2141772151899,
+          "max": 999.0
+        },
+        "motors": [
+          {
+            "min": 1130.0,
+            "mean": 1755.9686075949367,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1812.7422784810126,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1821.6268354430379,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1754.4222784810127,
+            "max": 2000.0
+          }
+        ],
+        "sat2000_row_pct": [
+          10.784810126582279,
+          35.79746835443038,
+          28.55696202531646,
+          8.60759493670886
+        ],
+        "sat2000_time_pct": [
+          10.61736494478544,
+          35.678426090832424,
+          28.893644199432316,
+          8.630837181211419
+        ],
+        "any2000_row_pct": 50.68354430379747,
+        "all2000_row_pct": 0.0,
+        "errors": [
+          {
+            "min": -294.0,
+            "mean": -1.8936708860759495,
+            "max": 190.0,
+            "mae": 53.3053164556962,
+            "rmse": 73.52477581215632,
+            "p95_abs": 149.29999999999995
+          },
+          {
+            "min": -224.0,
+            "mean": 0.3245569620253165,
+            "max": 301.0,
+            "mae": 68.74987341772152,
+            "rmse": 90.33906594294098,
+            "p95_abs": 204.0
+          },
+          {
+            "min": -258.0,
+            "mean": -32.98481012658228,
+            "max": 203.0,
+            "mae": 36.995949367088606,
+            "rmse": 51.38468963722486,
+            "p95_abs": 94.0
+          }
+        ],
+        "setpoint": [
+          {
+            "min": -66.0,
+            "mean": -3.5463291139240507,
+            "max": 84.0
+          },
+          {
+            "min": -100.0,
+            "mean": -4.54379746835443,
+            "max": 58.0
+          },
+          {
+            "min": -41.0,
+            "mean": -1.5534177215189873,
+            "max": 1.0
+          }
+        ],
+        "gyro": [
+          {
+            "min": -172.0,
+            "mean": -1.6526582278481012,
+            "max": 319.0
+          },
+          {
+            "min": -268.0,
+            "mean": -4.868354430379747,
+            "max": 172.0
+          },
+          {
+            "min": -207.0,
+            "mean": 31.431392405063292,
+            "max": 251.0
+          }
+        ],
+        "yaw_i": {
+          "min": -100.0,
+          "mean": -55.60708860759494,
+          "max": -9.0,
+          "first": -9,
+          "last": -98
+        },
+        "debug": [
+          {
+            "min": -1024.0,
+            "mean": 462.43291139240506,
+            "max": 999.0
+          },
+          {
+            "min": -889.0,
+            "mean": 385.04759493670883,
+            "max": 914.0
+          },
+          {
+            "min": 36.0,
+            "mean": 419.88860759493673,
+            "max": 2593.0
+          },
+          {
+            "min": 771.0,
+            "mean": 999.7503797468354,
+            "max": 1000.0
+          },
+          {
+            "min": -600.0,
+            "mean": -77.37468354430379,
+            "max": 1337.0
+          },
+          {
+            "min": -1000.0,
+            "mean": -1000.0,
+            "max": -1000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1000.0,
+            "max": 1000.0
+          },
+          {
+            "min": 97.0,
+            "mean": 107.54683544303798,
+            "max": 123.0
+          }
+        ],
+        "debug_bits_pct": [
+          100.0,
+          0.1518987341772152,
+          56.810126582278485,
+          10.835443037974683,
+          46.278481012658226,
+          100.0,
+          100.0
+        ],
+        "mode_counts": {
+          "1048579.0": 1975
+        },
+        "baro_cm": {
+          "min": -190.0,
+          "mean": -52.00708860759494,
+          "max": 75.0
+        },
+        "dt_us": {
+          "min": 0.0,
+          "mean": 1312.692502532928,
+          "max": 3385.0
+        }
+      },
+      "powered_start_relative_s": 1.931235,
+      "yaw_i_at_minus100_armed_pct": 16.82215743440233,
+      "pid_i_roll_pitch_unique": [
+        [
+          0
+        ],
+        [
+          0
+        ]
+      ],
+      "pitch_mixer_check": {
+        "uncensored_rows": 1243,
+        "sign_rows_gt10us": 681,
+        "sign_agreement_pct": 100.0,
+        "mae_us": 0.22208095626939425,
+        "correlation": 0.9997900068493547
+      }
+    },
+    {
+      "id": 2,
+      "csv": "BTFL_BLACKBOX_LOG_20261012_173733.BBL (2).csv",
+      "sha256": "85047b98387e152fc59b5dfff5f8cbedcc555a09d40237e0c558126aa7c9069b",
+      "bbl_offset": 314198,
+      "audit": {
+        "frames": {
+          "I": 166,
+          "P": 3967,
+          "S": 2,
+          "E": 4
+        },
+        "events": [
+          {
+            "offset": 3832,
+            "type": 0,
+            "values": [
+              6836019
+            ],
+            "previous_main_time_us": 6924777
+          },
+          {
+            "offset": 146990,
+            "type": 15,
+            "values": [
+              4
+            ],
+            "previous_main_time_us": 11849776
+          },
+          {
+            "offset": 146993,
+            "type": 30,
+            "values": [
+              1048578,
+              1048579
+            ],
+            "previous_main_time_us": 11849776
+          },
+          {
+            "offset": 161357,
+            "type": 255,
+            "values": [
+              "End of log"
+            ],
+            "previous_main_time_us": 12349782
+          }
+        ],
+        "header_bytes": 3767,
+        "decoded_bytes": 161370,
+        "padding_bytes": 0,
+        "csv_mismatch_cells": 5,
+        "csv_mismatch_examples": [
+          [
+            0,
+            "flightModeFlags",
+            0,
+            null
+          ],
+          [
+            0,
+            "stateFlags",
+            0,
+            null
+          ],
+          [
+            0,
+            "failsafePhase",
+            0,
+            null
+          ],
+          [
+            0,
+            "rxSignalReceived",
+            0,
+            null
+          ],
+          [
+            0,
+            "rxFlightChannelsValid",
+            0,
+            null
+          ]
+        ],
+        "main_cells_verified": 190118,
+        "known_slow_cells_verified": 20660
+      },
+      "metadata": {
+        "Product": "Blackbox flight data recorder by Nicholas Sherlock",
+        "firmwareType": "3",
+        "firmware": "4.4",
+        "firmwarePatch": "0",
+        "firmwareVersion": "4.4.0",
+        "Firmware revision": "Betaflight 4.4.0 (0000000) ESP32S3",
+        "Firmware date": "Oct  8 2026 09:33:33",
+        "Log start datetime": "0000-01-01T00:00:00.000",
+        "Craft name": "",
+        "frameIntervalI": "25",
+        "frameIntervalPNum": "1",
+        "frameIntervalPDenom": "1",
+        "minthrottle": "1130",
+        "maxthrottle": "2100",
+        "gyroScale": "1.7453292519943295e-8",
+        "motorOutput": "1000,2000",
+        "acc_1G": "2048",
+        "looptime": "1250",
+        "gyro_sync_denom": "1",
+        "pid_process_denom": "1",
+        "thrMid": "50",
+        "thrExpo": "0",
+        "tpa_mode": "0",
+        "tpa_rate": "10",
+        "tpa_breakpoint": "1650",
+        "tpa_low_rate": "20",
+        "tpa_low_breakpoint": "1050",
+        "tpa_low_always": "0",
+        "mixer_type": "LEGACY",
+        "rc_rates": "20,20,30",
+        "rc_expo": "0,0,0",
+        "rates": "40,40,36",
+        "rate_limits": "1998,1998,1998",
+        "rollPID": "40,0,15,15,72",
+        "pitchPID": "35,0,15,15,76",
+        "yawPID": "35,10,0,0,72",
+        "levelPID": "55,0,0",
+        "magPID": "0,,",
+        "d_max_gain": "0",
+        "d_max_advance": "0",
+        "dterm_filter_type": "0",
+        "dterm_lpf_hz": "128",
+        "dterm_lpf_dyn_hz": "60,145",
+        "dterm_lpf_dyn_expo": "5",
+        "dterm_filter2_type": "0",
+        "dterm_lpf2_hz": "128",
+        "yaw_lpf_hz": "90",
+        "dterm_notch_hz": "0",
+        "dterm_notch_cutoff": "0",
+        "itermWindupPointPercent": "80",
+        "iterm_relax": "1",
+        "iterm_relax_type": "1",
+        "iterm_relax_cutoff": "15",
+        "pidAtMinThrottle": "1",
+        "anti_gravity_gain": "0",
+        "anti_gravity_cutoff_hz": "100",
+        "anti_gravity_p_gain": "0",
+        "yawRateAccelLimit": "0",
+        "rateAccelLimit": "0",
+        "pidSumLimit": "660",
+        "pidSumLimitYaw": "660",
+        "deadband": "15",
+        "yaw_deadband": "20",
+        "gyro_lpf": "0",
+        "gyro_soft_type": "0",
+        "gyro_lowpass_hz": "100",
+        "gyro_lowpass_dyn_hz": "170,425",
+        "gyro_lowpass_dyn_expo": "5",
+        "gyro_soft2_type": "0",
+        "gyro_lowpass2_hz": "213",
+        "gyro_notch_hz": "0,0",
+        "gyro_notch_cutoff": "0,0",
+        "gyro_to_use": "0",
+        "dyn_notch_max_hz": "400",
+        "dyn_notch_count": "4",
+        "dyn_notch_q": "300",
+        "dyn_notch_min_hz": "80",
+        "dshot_bidir": "0",
+        "motor_poles": "14",
+        "gyro_rpm_notch_harmonics": "3",
+        "gyro_rpm_notch_q": "500",
+        "gyro_rpm_notch_min": "100",
+        "rpm_filter_fade_range_hz": "30",
+        "rpm_notch_lpf": "150",
+        "acc_lpf_hz": "1500",
+        "acc_hardware": "0",
+        "baro_hardware": "2",
+        "mag_hardware": "2",
+        "gyro_cal_on_first_arm": "0",
+        "airmode_activate_throttle": "40",
+        "serialrx_provider": "2",
+        "unsynced_fast_pwm": "1",
+        "fast_pwm_protocol": "0",
+        "motor_pwm_rate": "416",
+        "digitalIdleOffset": "550",
+        "debug_mode": "69",
+        "features": "33554432",
+        "rates_type": "3",
+        "fields_disabled_mask": "0",
+        "blackbox_high_resolution": "0",
+        "motor_output_limit": "100",
+        "throttle_limit_type": "0",
+        "throttle_limit_percent": "0",
+        "throttle_boost": "0",
+        "throttle_boost_cutoff": "100",
+        "thrust_linear": "0"
+      },
+      "full": {
+        "rows": 4133,
+        "time_s": [
+          6.924777,
+          12.349782
+        ],
+        "throttle": {
+          "min": 988.0,
+          "mean": 1404.931526736027,
+          "max": 1995.0
+        },
+        "setpoint_throttle": {
+          "min": -12.0,
+          "mean": 404.14735059278973,
+          "max": 995.0
+        },
+        "motors": [
+          {
+            "min": 1000.0,
+            "mean": 1498.1151705782725,
+            "max": 2000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1494.4425356883619,
+            "max": 2000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1515.048874909267,
+            "max": 2000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1453.9286232760705,
+            "max": 2000.0
+          }
+        ],
+        "sat2000_row_pct": [
+          1.0404064843939027,
+          2.6615049600774254,
+          10.041132349383016,
+          0.3145414952818776
+        ],
+        "sat2000_time_pct": [
+          1.0598515577404999,
+          2.653656540408719,
+          10.044893967839661,
+          0.3208844968806481
+        ],
+        "any2000_row_pct": 10.113718848294218,
+        "all2000_row_pct": 0.0,
+        "errors": [
+          {
+            "min": -95.0,
+            "mean": -5.6421485603677715,
+            "max": 395.0,
+            "mae": 27.97846600532301,
+            "rmse": 44.242838338578245,
+            "p95_abs": 71.0
+          },
+          {
+            "min": -98.0,
+            "mean": 35.47979675780305,
+            "max": 347.0,
+            "mae": 44.43406726348899,
+            "rmse": 57.85466995595565,
+            "p95_abs": 85.0
+          },
+          {
+            "min": -209.0,
+            "mean": -9.922574401161384,
+            "max": 167.0,
+            "mae": 13.238809581417856,
+            "rmse": 28.14816833463963,
+            "p95_abs": 56.0
+          }
+        ],
+        "setpoint": [
+          {
+            "min": -28.0,
+            "mean": -5.959835470602468,
+            "max": 113.0
+          },
+          {
+            "min": -27.0,
+            "mean": 31.736269053955965,
+            "max": 90.0
+          },
+          {
+            "min": 0.0,
+            "mean": 0.6036777159448342,
+            "max": 32.0
+          }
+        ],
+        "gyro": [
+          {
+            "min": -319.0,
+            "mean": -0.31768691023469636,
+            "max": 173.0
+          },
+          {
+            "min": -271.0,
+            "mean": -3.7435277038470844,
+            "max": 122.0
+          },
+          {
+            "min": -164.0,
+            "mean": 10.526252117106218,
+            "max": 211.0
+          }
+        ],
+        "yaw_i": {
+          "min": -100.0,
+          "mean": -23.525526252117107,
+          "max": 1.0,
+          "first": 0,
+          "last": 0
+        },
+        "debug": [
+          {
+            "min": -1024.0,
+            "mean": -191.70481490442776,
+            "max": 990.0
+          },
+          {
+            "min": -974.0,
+            "mean": -183.46261795306074,
+            "max": 812.0
+          },
+          {
+            "min": 26.0,
+            "mean": 247.5306073070409,
+            "max": 1928.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1000.0,
+            "max": 1000.0
+          },
+          {
+            "min": -936.0,
+            "mean": 8.25066537624002,
+            "max": 652.0
+          },
+          {
+            "min": -1000.0,
+            "mean": -1000.0,
+            "max": -1000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1000.0,
+            "max": 1000.0
+          },
+          {
+            "min": 65.0,
+            "mean": 97.53133317203,
+            "max": 117.0
+          }
+        ],
+        "debug_bits_pct": [
+          100.0,
+          0.0,
+          25.38107911928381,
+          19.840309702395352,
+          5.540769416888459,
+          90.75731913864021,
+          100.0
+        ],
+        "mode_counts": {
+          "1048579.0": 3750,
+          "1048578.0": 382
+        },
+        "baro_cm": {
+          "min": -188.0,
+          "mean": -61.733607548995884,
+          "max": 26.0
+        },
+        "dt_us": {
+          "min": 0.0,
+          "mean": 1312.924733785092,
+          "max": 3761.0
+        }
+      },
+      "armed": {
+        "rows": 3751,
+        "time_s": [
+          6.924777,
+          11.849776
+        ],
+        "throttle": {
+          "min": 988.0,
+          "mean": 1421.7779258864302,
+          "max": 1995.0
+        },
+        "setpoint_throttle": {
+          "min": -12.0,
+          "mean": 420.91975473207145,
+          "max": 995.0
+        },
+        "motors": [
+          {
+            "min": 1130.0,
+            "mean": 1548.8429752066115,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1544.7963209810716,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1567.5011996800854,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1500.1564916022394,
+            "max": 2000.0
+          }
+        ],
+        "sat2000_row_pct": [
+          1.1463609704078912,
+          2.932551319648094,
+          11.063716342308718,
+          0.34657424686750204
+        ],
+        "sat2000_time_pct": [
+          1.1674520136958404,
+          2.9230665833637737,
+          11.064692601968042,
+          0.3534620007029443
+        ],
+        "any2000_row_pct": 11.143695014662756,
+        "all2000_row_pct": 0.0,
+        "errors": [
+          {
+            "min": -95.0,
+            "mean": -5.922687283391095,
+            "max": 395.0,
+            "mae": 30.529458810983737,
+            "rmse": 46.43003697799151,
+            "p95_abs": 72.0
+          },
+          {
+            "min": -98.0,
+            "mean": 31.916288989602773,
+            "max": 347.0,
+            "mae": 41.782458011197015,
+            "rmse": 56.397837509191284,
+            "p95_abs": 87.5
+          },
+          {
+            "min": -209.0,
+            "mean": -10.941082378032524,
+            "max": 167.0,
+            "mae": 14.513996267661957,
+            "rmse": 29.544971798447325,
+            "p95_abs": 58.0
+          }
+        ],
+        "setpoint": [
+          {
+            "min": -28.0,
+            "mean": -6.416955478539056,
+            "max": 113.0
+          },
+          {
+            "min": -27.0,
+            "mean": 27.774993335110636,
+            "max": 90.0
+          },
+          {
+            "min": 0.0,
+            "mean": 0.6651559584110904,
+            "max": 32.0
+          }
+        ],
+        "gyro": [
+          {
+            "min": -319.0,
+            "mean": -0.49426819514796055,
+            "max": 173.0
+          },
+          {
+            "min": -271.0,
+            "mean": -4.1412956544921355,
+            "max": 122.0
+          },
+          {
+            "min": -164.0,
+            "mean": 11.606238336443615,
+            "max": 211.0
+          }
+        ],
+        "yaw_i": {
+          "min": -100.0,
+          "mean": -25.921354305518527,
+          "max": 1.0,
+          "first": 0,
+          "last": -97
+        },
+        "debug": [
+          {
+            "min": -1024.0,
+            "mean": -158.16102372700612,
+            "max": 990.0
+          },
+          {
+            "min": -974.0,
+            "mean": -149.079445481205,
+            "max": 812.0
+          },
+          {
+            "min": 26.0,
+            "mean": 253.26073047187415,
+            "max": 1928.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1000.0,
+            "max": 1000.0
+          },
+          {
+            "min": -936.0,
+            "mean": 9.090909090909092,
+            "max": 652.0
+          },
+          {
+            "min": -1000.0,
+            "mean": -1000.0,
+            "max": -1000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1000.0,
+            "max": 1000.0
+          },
+          {
+            "min": 97.0,
+            "mean": 100.84430818448413,
+            "max": 117.0
+          }
+        ],
+        "debug_bits_pct": [
+          100.0,
+          0.0,
+          27.96587576646228,
+          21.860837110103972,
+          6.105038656358305,
+          100.0,
+          100.0
+        ],
+        "mode_counts": {
+          "1048579.0": 3750
+        },
+        "baro_cm": {
+          "min": -188.0,
+          "mean": -64.77872567315383,
+          "max": 26.0
+        },
+        "dt_us": {
+          "min": 0.0,
+          "mean": 1313.3330666666666,
+          "max": 2521.0
+        }
+      },
+      "armed_runs": [
+        {
+          "start_s": 6.924777,
+          "end_s": 11.849776,
+          "rows": 3751
+        }
+      ],
+      "throttle_ge1500_runs": [
+        {
+          "start_s": 9.576025,
+          "end_s": 11.18477,
+          "rows": 1225
+        }
+      ],
+      "throttle_ge1500": {
+        "rows": 1225,
+        "time_s": [
+          9.576025,
+          11.18477
+        ],
+        "throttle": {
+          "min": 1512.0,
+          "mean": 1774.4302040816326,
+          "max": 1995.0
+        },
+        "setpoint_throttle": {
+          "min": 491.0,
+          "mean": 771.694693877551,
+          "max": 995.0
+        },
+        "motors": [
+          {
+            "min": 1165.0,
+            "mean": 1816.0644897959185,
+            "max": 2000.0
+          },
+          {
+            "min": 1243.0,
+            "mean": 1853.8555102040816,
+            "max": 2000.0
+          },
+          {
+            "min": 1598.0,
+            "mean": 1895.8179591836736,
+            "max": 2000.0
+          },
+          {
+            "min": 1506.0,
+            "mean": 1822.2032653061224,
+            "max": 2000.0
+          }
+        ],
+        "sat2000_row_pct": [
+          3.510204081632653,
+          8.979591836734693,
+          33.87755102040816,
+          1.0612244897959184
+        ],
+        "any2000_row_pct": 34.12244897959184,
+        "all2000_row_pct": 0.0,
+        "errors": [
+          {
+            "min": -95.0,
+            "mean": 22.812244897959182,
+            "max": 395.0,
+            "mae": 45.53061224489796,
+            "rmse": 72.23356108443481,
+            "p95_abs": 123.79999999999995
+          },
+          {
+            "min": -98.0,
+            "mean": 23.55183673469388,
+            "max": 347.0,
+            "mae": 53.07836734693878,
+            "rmse": 75.37415244726044,
+            "p95_abs": 133.5999999999999
+          },
+          {
+            "min": -209.0,
+            "mean": -31.280816326530612,
+            "max": 69.0,
+            "mae": 34.38122448979592,
+            "rmse": 47.213531439836274,
+            "p95_abs": 101.79999999999995
+          }
+        ],
+        "setpoint": [
+          {
+            "min": -28.0,
+            "mean": 13.813061224489797,
+            "max": 113.0
+          },
+          {
+            "min": -27.0,
+            "mean": 11.221224489795919,
+            "max": 84.0
+          },
+          {
+            "min": 0.0,
+            "mean": 0.03346938775510204,
+            "max": 4.0
+          }
+        ],
+        "gyro": [
+          {
+            "min": -319.0,
+            "mean": -8.999183673469387,
+            "max": 173.0
+          },
+          {
+            "min": -271.0,
+            "mean": -12.33061224489796,
+            "max": 102.0
+          },
+          {
+            "min": -66.0,
+            "mean": 31.314285714285713,
+            "max": 209.0
+          }
+        ],
+        "yaw_i": {
+          "min": -100.0,
+          "mean": -39.04244897959184,
+          "max": 1.0,
+          "first": 0,
+          "last": -96
+        },
+        "debug": [
+          {
+            "min": -17.0,
+            "mean": 543.3869387755102,
+            "max": 990.0
+          },
+          {
+            "min": -109.0,
+            "mean": 493.29061224489794,
+            "max": 812.0
+          },
+          {
+            "min": 26.0,
+            "mean": 357.3934693877551,
+            "max": 1928.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1000.0,
+            "max": 1000.0
+          },
+          {
+            "min": -936.0,
+            "mean": -50.09469387755102,
+            "max": 0.0
+          },
+          {
+            "min": -1000.0,
+            "mean": -1000.0,
+            "max": -1000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1000.0,
+            "max": 1000.0
+          },
+          {
+            "min": 97.0,
+            "mean": 100.73877551020408,
+            "max": 117.0
+          }
+        ],
+        "debug_bits_pct": [
+          100.0,
+          0.0,
+          18.693877551020407,
+          0.0,
+          18.693877551020407,
+          100.0,
+          100.0
+        ],
+        "mode_counts": {
+          "1048579.0": 1225
+        },
+        "baro_cm": {
+          "min": -188.0,
+          "mean": -86.56897959183674,
+          "max": 26.0
+        }
+      },
+      "powered": {
+        "rows": 1732,
+        "time_s": [
+          9.576025,
+          11.849776
+        ],
+        "throttle": {
+          "min": 988.0,
+          "mean": 1597.0652424942264,
+          "max": 1995.0
+        },
+        "setpoint_throttle": {
+          "min": -12.0,
+          "mean": 599.4093533487298,
+          "max": 995.0
+        },
+        "motors": [
+          {
+            "min": 1130.0,
+            "mean": 1677.8441108545035,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1706.3781755196305,
+            "max": 2000.0
+          },
+          {
+            "min": 1140.0,
+            "mean": 1762.5542725173211,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1653.519053117783,
+            "max": 2000.0
+          }
+        ],
+        "sat2000_row_pct": [
+          2.4826789838337184,
+          6.351039260969977,
+          23.960739030023095,
+          0.7505773672055427
+        ],
+        "sat2000_time_pct": [
+          2.528728959327561,
+          6.331432069738508,
+          23.966388579928065,
+          0.7656071399198945
+        ],
+        "any2000_row_pct": 24.133949191685915,
+        "all2000_row_pct": 0.0,
+        "errors": [
+          {
+            "min": -95.0,
+            "mean": 15.33256351039261,
+            "max": 395.0,
+            "mae": 37.95842956120092,
+            "rmse": 63.04008219417626,
+            "p95_abs": 115.0
+          },
+          {
+            "min": -98.0,
+            "mean": 39.40357967667436,
+            "max": 347.0,
+            "mae": 60.770785219399535,
+            "rmse": 78.20623605549412,
+            "p95_abs": 130.89999999999964
+          },
+          {
+            "min": -209.0,
+            "mean": -23.79272517321016,
+            "max": 167.0,
+            "mae": 28.730369515011546,
+            "rmse": 43.24782897807007,
+            "p95_abs": 96.0
+          }
+        ],
+        "setpoint": [
+          {
+            "min": -28.0,
+            "mean": 13.699769053117782,
+            "max": 113.0
+          },
+          {
+            "min": -27.0,
+            "mean": 30.373556581986143,
+            "max": 90.0
+          },
+          {
+            "min": 0.0,
+            "mean": 1.4405311778290992,
+            "max": 32.0
+          }
+        ],
+        "gyro": [
+          {
+            "min": -319.0,
+            "mean": -1.6327944572748267,
+            "max": 173.0
+          },
+          {
+            "min": -271.0,
+            "mean": -9.030023094688222,
+            "max": 122.0
+          },
+          {
+            "min": -164.0,
+            "mean": 25.233256351039262,
+            "max": 211.0
+          }
+        ],
+        "yaw_i": {
+          "min": -100.0,
+          "mean": -56.13799076212471,
+          "max": 1.0,
+          "first": 0,
+          "last": -97
+        },
+        "debug": [
+          {
+            "min": -1024.0,
+            "mean": 198.83314087759814,
+            "max": 990.0
+          },
+          {
+            "min": -880.0,
+            "mean": 186.0161662817552,
+            "max": 812.0
+          },
+          {
+            "min": 26.0,
+            "mean": 380.2742494226328,
+            "max": 1928.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1000.0,
+            "max": 1000.0
+          },
+          {
+            "min": -936.0,
+            "mean": -12.8175519630485,
+            "max": 652.0
+          },
+          {
+            "min": -1000.0,
+            "mean": -1000.0,
+            "max": -1000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1000.0,
+            "max": 1000.0
+          },
+          {
+            "min": 97.0,
+            "mean": 100.635103926097,
+            "max": 117.0
+          }
+        ],
+        "debug_bits_pct": [
+          100.0,
+          0.0,
+          21.478060046189377,
+          8.25635103926097,
+          13.221709006928407,
+          100.0,
+          100.0
+        ],
+        "mode_counts": {
+          "1048579.0": 1732
+        },
+        "baro_cm": {
+          "min": -188.0,
+          "mean": -62.5796766743649,
+          "max": 26.0
+        },
+        "dt_us": {
+          "min": 0.0,
+          "mean": 1313.5476603119585,
+          "max": 2521.0
+        }
+      },
+      "powered_start_relative_s": 2.651248,
+      "yaw_i_at_minus100_armed_pct": 4.638762996534258,
+      "pid_i_roll_pitch_unique": [
+        [
+          0
+        ],
+        [
+          0
+        ]
+      ],
+      "pitch_mixer_check": {
+        "uncensored_rows": 2512,
+        "sign_rows_gt10us": 2386,
+        "sign_agreement_pct": 100.0,
+        "mae_us": 0.2224727181813011,
+        "correlation": 0.9999182691695417
+      }
+    },
+    {
+      "id": 3,
+      "csv": "BTFL_BLACKBOX_LOG_20261012_173733.BBL (3).csv",
+      "sha256": "348249bd8c977b73c4486e25d193dc624832a30d9b854caa359d2ee005a6319f",
+      "bbl_offset": 475568,
+      "audit": {
+        "frames": {
+          "I": 109,
+          "P": 2597,
+          "S": 2,
+          "E": 4
+        },
+        "events": [
+          {
+            "offset": 3833,
+            "type": 0,
+            "values": [
+              16177272
+            ],
+            "previous_main_time_us": 16264780
+          },
+          {
+            "offset": 94131,
+            "type": 15,
+            "values": [
+              4
+            ],
+            "previous_main_time_us": 19312271
+          },
+          {
+            "offset": 94134,
+            "type": 30,
+            "values": [
+              1048578,
+              1048579
+            ],
+            "previous_main_time_us": 19312271
+          },
+          {
+            "offset": 108494,
+            "type": 255,
+            "values": [
+              "End of log"
+            ],
+            "previous_main_time_us": 19812279
+          }
+        ],
+        "header_bytes": 3767,
+        "decoded_bytes": 108507,
+        "padding_bytes": 0,
+        "csv_mismatch_cells": 5,
+        "csv_mismatch_examples": [
+          [
+            0,
+            "flightModeFlags",
+            0,
+            null
+          ],
+          [
+            0,
+            "stateFlags",
+            0,
+            null
+          ],
+          [
+            0,
+            "failsafePhase",
+            0,
+            null
+          ],
+          [
+            0,
+            "rxSignalReceived",
+            0,
+            null
+          ],
+          [
+            0,
+            "rxFlightChannelsValid",
+            0,
+            null
+          ]
+        ],
+        "main_cells_verified": 124476,
+        "known_slow_cells_verified": 13525
+      },
+      "metadata": {
+        "Product": "Blackbox flight data recorder by Nicholas Sherlock",
+        "firmwareType": "3",
+        "firmware": "4.4",
+        "firmwarePatch": "0",
+        "firmwareVersion": "4.4.0",
+        "Firmware revision": "Betaflight 4.4.0 (0000000) ESP32S3",
+        "Firmware date": "Oct  8 2026 09:33:33",
+        "Log start datetime": "0000-01-01T00:00:00.000",
+        "Craft name": "",
+        "frameIntervalI": "25",
+        "frameIntervalPNum": "1",
+        "frameIntervalPDenom": "1",
+        "minthrottle": "1130",
+        "maxthrottle": "2100",
+        "gyroScale": "1.7453292519943295e-8",
+        "motorOutput": "1000,2000",
+        "acc_1G": "2048",
+        "looptime": "1250",
+        "gyro_sync_denom": "1",
+        "pid_process_denom": "1",
+        "thrMid": "50",
+        "thrExpo": "0",
+        "tpa_mode": "0",
+        "tpa_rate": "10",
+        "tpa_breakpoint": "1650",
+        "tpa_low_rate": "20",
+        "tpa_low_breakpoint": "1050",
+        "tpa_low_always": "0",
+        "mixer_type": "LEGACY",
+        "rc_rates": "20,20,30",
+        "rc_expo": "0,0,0",
+        "rates": "40,40,36",
+        "rate_limits": "1998,1998,1998",
+        "rollPID": "40,0,15,15,72",
+        "pitchPID": "35,0,15,15,76",
+        "yawPID": "35,10,0,0,72",
+        "levelPID": "55,0,0",
+        "magPID": "0,,",
+        "d_max_gain": "0",
+        "d_max_advance": "0",
+        "dterm_filter_type": "0",
+        "dterm_lpf_hz": "128",
+        "dterm_lpf_dyn_hz": "60,145",
+        "dterm_lpf_dyn_expo": "5",
+        "dterm_filter2_type": "0",
+        "dterm_lpf2_hz": "128",
+        "yaw_lpf_hz": "90",
+        "dterm_notch_hz": "0",
+        "dterm_notch_cutoff": "0",
+        "itermWindupPointPercent": "80",
+        "iterm_relax": "1",
+        "iterm_relax_type": "1",
+        "iterm_relax_cutoff": "15",
+        "pidAtMinThrottle": "1",
+        "anti_gravity_gain": "0",
+        "anti_gravity_cutoff_hz": "100",
+        "anti_gravity_p_gain": "0",
+        "yawRateAccelLimit": "0",
+        "rateAccelLimit": "0",
+        "pidSumLimit": "660",
+        "pidSumLimitYaw": "660",
+        "deadband": "15",
+        "yaw_deadband": "20",
+        "gyro_lpf": "0",
+        "gyro_soft_type": "0",
+        "gyro_lowpass_hz": "100",
+        "gyro_lowpass_dyn_hz": "170,425",
+        "gyro_lowpass_dyn_expo": "5",
+        "gyro_soft2_type": "0",
+        "gyro_lowpass2_hz": "213",
+        "gyro_notch_hz": "0,0",
+        "gyro_notch_cutoff": "0,0",
+        "gyro_to_use": "0",
+        "dyn_notch_max_hz": "400",
+        "dyn_notch_count": "4",
+        "dyn_notch_q": "300",
+        "dyn_notch_min_hz": "80",
+        "dshot_bidir": "0",
+        "motor_poles": "14",
+        "gyro_rpm_notch_harmonics": "3",
+        "gyro_rpm_notch_q": "500",
+        "gyro_rpm_notch_min": "100",
+        "rpm_filter_fade_range_hz": "30",
+        "rpm_notch_lpf": "150",
+        "acc_lpf_hz": "1500",
+        "acc_hardware": "0",
+        "baro_hardware": "2",
+        "mag_hardware": "2",
+        "gyro_cal_on_first_arm": "0",
+        "airmode_activate_throttle": "40",
+        "serialrx_provider": "2",
+        "unsynced_fast_pwm": "1",
+        "fast_pwm_protocol": "0",
+        "motor_pwm_rate": "416",
+        "digitalIdleOffset": "550",
+        "debug_mode": "69",
+        "features": "33554432",
+        "rates_type": "3",
+        "fields_disabled_mask": "0",
+        "blackbox_high_resolution": "0",
+        "motor_output_limit": "100",
+        "throttle_limit_type": "0",
+        "throttle_limit_percent": "0",
+        "throttle_boost": "0",
+        "throttle_boost_cutoff": "100",
+        "thrust_linear": "0"
+      },
+      "full": {
+        "rows": 2706,
+        "time_s": [
+          16.26478,
+          19.812279
+        ],
+        "throttle": {
+          "min": 988.0,
+          "mean": 1438.5794530672579,
+          "max": 1997.0
+        },
+        "setpoint_throttle": {
+          "min": -12.0,
+          "mean": 438.21359940872134,
+          "max": 997.0
+        },
+        "motors": [
+          {
+            "min": 1000.0,
+            "mean": 1518.5169992609017,
+            "max": 2000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1451.6079083518107,
+            "max": 2000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1523.0036954915004,
+            "max": 2000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1458.4039172209905,
+            "max": 2000.0
+          }
+        ],
+        "sat2000_row_pct": [
+          1.3303769401330376,
+          2.9563932002956395,
+          25.831485587583146,
+          4.17590539541759
+        ],
+        "sat2000_time_pct": [
+          1.4119806658155505,
+          2.928091029764913,
+          25.666561146317445,
+          4.085864435761645
+        ],
+        "any2000_row_pct": 26.570583887657058,
+        "all2000_row_pct": 0.0,
+        "errors": [
+          {
+            "min": -423.0,
+            "mean": -6.633776792313378,
+            "max": 783.0,
+            "mae": 150.48447893569846,
+            "rmse": 237.76788369930665,
+            "p95_abs": 561.0
+          },
+          {
+            "min": -330.0,
+            "mean": 73.1869918699187,
+            "max": 735.0,
+            "mae": 92.46858832224686,
+            "rmse": 180.63377175216476,
+            "p95_abs": 497.0
+          },
+          {
+            "min": -340.0,
+            "mean": 0.3237250554323725,
+            "max": 239.0,
+            "mae": 27.75018477457502,
+            "rmse": 50.11755581959656,
+            "p95_abs": 114.0
+          }
+        ],
+        "setpoint": [
+          {
+            "min": -300.0,
+            "mean": -50.67849223946785,
+            "max": 300.0
+          },
+          {
+            "min": -52.0,
+            "mean": 33.92609016999261,
+            "max": 275.0
+          },
+          {
+            "min": -5.0,
+            "mean": -0.14855875831485588,
+            "max": 2.0
+          }
+        ],
+        "gyro": [
+          {
+            "min": -496.0,
+            "mean": -44.04471544715447,
+            "max": 269.0
+          },
+          {
+            "min": -578.0,
+            "mean": -39.26090169992609,
+            "max": 284.0
+          },
+          {
+            "min": -239.0,
+            "mean": -0.4722838137472284,
+            "max": 335.0
+          }
+        ],
+        "yaw_i": {
+          "min": -57.0,
+          "mean": -12.470436067997044,
+          "max": 2.0,
+          "first": 0,
+          "last": 0
+        },
+        "debug": [
+          {
+            "min": -1024.0,
+            "mean": -123.56947524020694,
+            "max": 994.0
+          },
+          {
+            "min": -972.0,
+            "mean": -137.1991869918699,
+            "max": 924.0
+          },
+          {
+            "min": 39.0,
+            "mean": 679.7413155949741,
+            "max": 3048.0
+          },
+          {
+            "min": 656.0,
+            "mean": 980.330007390983,
+            "max": 1000.0
+          },
+          {
+            "min": -1342.0,
+            "mean": -13.624168514412418,
+            "max": 1005.0
+          },
+          {
+            "min": -1000.0,
+            "mean": -1000.0,
+            "max": -1000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1000.0,
+            "max": 1000.0
+          },
+          {
+            "min": 77.0,
+            "mean": 103.0650406504065,
+            "max": 123.0
+          }
+        ],
+        "debug_bits_pct": [
+          100.0,
+          9.312638580931264,
+          57.39098300073909,
+          51.071692535107175,
+          24.944567627494457,
+          85.95713229859572,
+          100.0
+        ],
+        "mode_counts": {
+          "1048579.0": 2325,
+          "1048578.0": 380
+        },
+        "baro_cm": {
+          "min": -167.0,
+          "mean": -0.7357723577235772,
+          "max": 72.0
+        },
+        "dt_us": {
+          "min": 0.0,
+          "mean": 1311.4598890942698,
+          "max": 2694.0
+        }
+      },
+      "armed": {
+        "rows": 2326,
+        "time_s": [
+          16.26478,
+          19.312271
+        ],
+        "throttle": {
+          "min": 988.0,
+          "mean": 1486.7884780739466,
+          "max": 1997.0
+        },
+        "setpoint_throttle": {
+          "min": -12.0,
+          "mean": 486.3568357695615,
+          "max": 997.0
+        },
+        "motors": [
+          {
+            "min": 1130.0,
+            "mean": 1603.2274290627688,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1525.3873602751505,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1608.4471195184867,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1533.2936371453138,
+            "max": 2000.0
+          }
+        ],
+        "sat2000_row_pct": [
+          1.5477214101461736,
+          3.4393809114359417,
+          30.051590713671537,
+          4.858125537403268
+        ],
+        "sat2000_time_pct": [
+          1.6436471838637094,
+          3.4085088356290463,
+          29.8777256438165,
+          4.756240461415637
+        ],
+        "any2000_row_pct": 30.911435941530524,
+        "all2000_row_pct": 0.0,
+        "errors": [
+          {
+            "min": -423.0,
+            "mean": 40.88907996560619,
+            "max": 783.0,
+            "mae": 126.46259673258814,
+            "rmse": 226.4288556151845,
+            "p95_abs": 598.25
+          },
+          {
+            "min": -330.0,
+            "mean": 90.10447119518487,
+            "max": 735.0,
+            "mae": 102.59200343938092,
+            "rmse": 194.4042147440023,
+            "p95_abs": 507.0
+          },
+          {
+            "min": -340.0,
+            "mean": 0.43680137575236455,
+            "max": 239.0,
+            "mae": 30.356835769561478,
+            "rmse": 53.66566350452505,
+            "p95_abs": 120.0
+          }
+        ],
+        "setpoint": [
+          {
+            "min": -300.0,
+            "mean": -9.946689595872742,
+            "max": 300.0
+          },
+          {
+            "min": -52.0,
+            "mean": 44.29922613929493,
+            "max": 275.0
+          },
+          {
+            "min": -5.0,
+            "mean": -0.17282889079965605,
+            "max": 2.0
+          }
+        ],
+        "gyro": [
+          {
+            "min": -496.0,
+            "mean": -50.835769561478934,
+            "max": 269.0
+          },
+          {
+            "min": -578.0,
+            "mean": -45.80524505588994,
+            "max": 284.0
+          },
+          {
+            "min": -239.0,
+            "mean": -0.6096302665520207,
+            "max": 335.0
+          }
+        ],
+        "yaw_i": {
+          "min": -57.0,
+          "mean": -14.507738607050731,
+          "max": 2.0,
+          "first": 0,
+          "last": -20
+        },
+        "debug": [
+          {
+            "min": -1024.0,
+            "mean": -27.28073946689596,
+            "max": 994.0
+          },
+          {
+            "min": -972.0,
+            "mean": -80.6122098022356,
+            "max": 924.0
+          },
+          {
+            "min": 39.0,
+            "mean": 621.6981943250215,
+            "max": 3048.0
+          },
+          {
+            "min": 656.0,
+            "mean": 977.1165090283749,
+            "max": 1000.0
+          },
+          {
+            "min": -1342.0,
+            "mean": -53.33190025795357,
+            "max": 1005.0
+          },
+          {
+            "min": -1000.0,
+            "mean": -1000.0,
+            "max": -1000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1000.0,
+            "max": 1000.0
+          },
+          {
+            "min": 97.0,
+            "mean": 107.32330180567497,
+            "max": 123.0
+          }
+        ],
+        "debug_bits_pct": [
+          100.0,
+          10.834049871023216,
+          50.42992261392949,
+          43.07824591573517,
+          29.019776440240758,
+          100.0,
+          100.0
+        ],
+        "mode_counts": {
+          "1048579.0": 2325
+        },
+        "baro_cm": {
+          "min": -167.0,
+          "mean": -10.06749785038693,
+          "max": 72.0
+        },
+        "dt_us": {
+          "min": 0.0,
+          "mean": 1310.748817204301,
+          "max": 2694.0
+        }
+      },
+      "armed_runs": [
+        {
+          "start_s": 16.26478,
+          "end_s": 19.312271,
+          "rows": 2326
+        }
+      ],
+      "throttle_ge1500_runs": [
+        {
+          "start_s": 17.408522,
+          "end_s": 18.869779,
+          "rows": 1123
+        }
+      ],
+      "throttle_ge1500": {
+        "rows": 1123,
+        "time_s": [
+          17.408522,
+          18.869779
+        ],
+        "throttle": {
+          "min": 1514.0,
+          "mean": 1858.4835262689226,
+          "max": 1997.0
+        },
+        "setpoint_throttle": {
+          "min": 488.0,
+          "mean": 855.5672306322351,
+          "max": 997.0
+        },
+        "motors": [
+          {
+            "min": 1149.0,
+            "mean": 1796.1834372217274,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1691.7346393588602,
+            "max": 2000.0
+          },
+          {
+            "min": 1590.0,
+            "mean": 1914.2626892252895,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1807.9679430097951,
+            "max": 2000.0
+          }
+        ],
+        "sat2000_row_pct": [
+          3.2056990204808544,
+          6.411398040961709,
+          57.257346393588605,
+          10.062333036509349
+        ],
+        "any2000_row_pct": 58.325912733748886,
+        "all2000_row_pct": 0.0,
+        "errors": [
+          {
+            "min": -42.0,
+            "mean": 131.60106856634016,
+            "max": 746.0,
+            "mae": 141.82902938557436,
+            "rmse": 246.3609121197615,
+            "p95_abs": 615.0
+          },
+          {
+            "min": -20.0,
+            "mean": 133.15583259127337,
+            "max": 735.0,
+            "mae": 134.206589492431,
+            "rmse": 226.15775942035992,
+            "p95_abs": 537.0
+          },
+          {
+            "min": -340.0,
+            "mean": -8.272484416740873,
+            "max": 239.0,
+            "mae": 43.479964381121995,
+            "rmse": 67.30549959733086,
+            "p95_abs": 145.79999999999973
+          }
+        ],
+        "setpoint": [
+          {
+            "min": -29.0,
+            "mean": 63.155832591273374,
+            "max": 300.0
+          },
+          {
+            "min": 3.0,
+            "mean": 69.45325022261798,
+            "max": 275.0
+          },
+          {
+            "min": -5.0,
+            "mean": -0.45859305431878894,
+            "max": 0.0
+          }
+        ],
+        "gyro": [
+          {
+            "min": -446.0,
+            "mean": -68.44523597506678,
+            "max": 269.0
+          },
+          {
+            "min": -480.0,
+            "mean": -63.702582368655385,
+            "max": 33.0
+          },
+          {
+            "min": -239.0,
+            "mean": 7.813891362422083,
+            "max": 335.0
+          }
+        ],
+        "yaw_i": {
+          "min": -57.0,
+          "mean": -21.355298308103293,
+          "max": 2.0,
+          "first": 0,
+          "last": -40
+        },
+        "debug": [
+          {
+            "min": -25.0,
+            "mean": 711.1113089937667,
+            "max": 994.0
+          },
+          {
+            "min": -348.0,
+            "mean": 419.40516473731077,
+            "max": 924.0
+          },
+          {
+            "min": 39.0,
+            "mean": 721.1113089937667,
+            "max": 3048.0
+          },
+          {
+            "min": 656.0,
+            "mean": 965.5894924309885,
+            "max": 1000.0
+          },
+          {
+            "min": -1342.0,
+            "mean": -291.7141585040071,
+            "max": 0.0
+          },
+          {
+            "min": -1000.0,
+            "mean": -1000.0,
+            "max": -1000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1000.0,
+            "max": 1000.0
+          },
+          {
+            "min": 97.0,
+            "mean": 109.04808548530721,
+            "max": 123.0
+          }
+        ],
+        "debug_bits_pct": [
+          100.0,
+          17.36420302760463,
+          37.66696349065005,
+          17.36420302760463,
+          55.03116651825467,
+          100.0,
+          100.0
+        ],
+        "mode_counts": {
+          "1048579.0": 1123
+        },
+        "baro_cm": {
+          "min": -167.0,
+          "mean": -39.739091718610865,
+          "max": 72.0
+        }
+      },
+      "powered": {
+        "rows": 1462,
+        "time_s": [
+          17.408522,
+          19.312271
+        ],
+        "throttle": {
+          "min": 988.0,
+          "mean": 1677.5704514363886,
+          "max": 1997.0
+        },
+        "setpoint_throttle": {
+          "min": -12.0,
+          "mean": 681.7633378932968,
+          "max": 997.0
+        },
+        "motors": [
+          {
+            "min": 1130.0,
+            "mean": 1758.6785225718195,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1649.7414500683994,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1792.4042407660738,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1687.9131326949384,
+            "max": 2000.0
+          }
+        ],
+        "sat2000_row_pct": [
+          2.462380300957592,
+          5.471956224350205,
+          47.811217510259915,
+          7.729138166894665
+        ],
+        "sat2000_time_pct": [
+          2.6311241660534024,
+          5.456286516762452,
+          47.82778612096447,
+          7.613713782646768
+        ],
+        "any2000_row_pct": 49.17920656634747,
+        "all2000_row_pct": 0.0,
+        "errors": [
+          {
+            "min": -423.0,
+            "mean": 81.41997264021887,
+            "max": 783.0,
+            "mae": 184.83173734610122,
+            "rmse": 284.79370698868274,
+            "p95_abs": 681.8000000000002
+          },
+          {
+            "min": -330.0,
+            "mean": 131.36525307797538,
+            "max": 735.0,
+            "mae": 151.2325581395349,
+            "rmse": 244.6829182966313,
+            "p95_abs": 549.9000000000001
+          },
+          {
+            "min": -340.0,
+            "mean": 0.7496580027359782,
+            "max": 239.0,
+            "mae": 45.70861833105335,
+            "rmse": 67.32605392877039,
+            "p95_abs": 132.95000000000005
+          }
+        ],
+        "setpoint": [
+          {
+            "min": -300.0,
+            "mean": 0.19699042407660738,
+            "max": 300.0
+          },
+          {
+            "min": -52.0,
+            "mean": 58.508207934336525,
+            "max": 275.0
+          },
+          {
+            "min": -5.0,
+            "mean": -0.2749658002735978,
+            "max": 2.0
+          }
+        ],
+        "gyro": [
+          {
+            "min": -496.0,
+            "mean": -81.22298221614227,
+            "max": 269.0
+          },
+          {
+            "min": -578.0,
+            "mean": -72.85704514363886,
+            "max": 284.0
+          },
+          {
+            "min": -239.0,
+            "mean": -1.024623803009576,
+            "max": 335.0
+          }
+        ],
+        "yaw_i": {
+          "min": -57.0,
+          "mean": -23.062927496580027,
+          "max": 2.0,
+          "first": 0,
+          "last": -20
+        },
+        "debug": [
+          {
+            "min": -1024.0,
+            "mean": 363.52599179206567,
+            "max": 994.0
+          },
+          {
+            "min": -949.0,
+            "mean": 248.2612859097127,
+            "max": 924.0
+          },
+          {
+            "min": 39.0,
+            "mean": 903.6443228454173,
+            "max": 3048.0
+          },
+          {
+            "min": 656.0,
+            "mean": 963.5930232558139,
+            "max": 1000.0
+          },
+          {
+            "min": -1342.0,
+            "mean": -115.26744186046511,
+            "max": 1005.0
+          },
+          {
+            "min": -1000.0,
+            "mean": -1000.0,
+            "max": -1000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1000.0,
+            "max": 1000.0
+          },
+          {
+            "min": 97.0,
+            "mean": 109.5827633378933,
+            "max": 123.0
+          }
+        ],
+        "debug_bits_pct": [
+          100.0,
+          17.236662106703147,
+          48.221614227086185,
+          36.52530779753762,
+          46.16963064295486,
+          100.0,
+          100.0
+        ],
+        "mode_counts": {
+          "1048579.0": 1462
+        },
+        "baro_cm": {
+          "min": -167.0,
+          "mean": -15.948016415868674,
+          "max": 72.0
+        },
+        "dt_us": {
+          "min": 0.0,
+          "mean": 1303.0451745379876,
+          "max": 2657.0
+        }
+      },
+      "powered_start_relative_s": 1.143742,
+      "yaw_i_at_minus100_armed_pct": 0.0,
+      "pid_i_roll_pitch_unique": [
+        [
+          0
+        ],
+        [
+          0
+        ]
+      ],
+      "pitch_mixer_check": {
+        "uncensored_rows": 864,
+        "sign_rows_gt10us": 651,
+        "sign_agreement_pct": 100.0,
+        "mae_us": 0.2097772417328042,
+        "correlation": 0.9993343690716425
+      }
+    },
+    {
+      "id": 4,
+      "csv": "BTFL_BLACKBOX_LOG_20261012_173733.BBL (4).csv",
+      "sha256": "475ae0d2c5257ce5c635f4b6428a58bc5e9210c968f7a580815bc38f6b7334a6",
+      "bbl_offset": 584075,
+      "audit": {
+        "frames": {
+          "I": 245,
+          "P": 5862,
+          "S": 2,
+          "E": 4
+        },
+        "events": [
+          {
+            "offset": 3832,
+            "type": 0,
+            "values": [
+              6164678
+            ],
+            "previous_main_time_us": 6253425
+          },
+          {
+            "offset": 223068,
+            "type": 15,
+            "values": [
+              4
+            ],
+            "previous_main_time_us": 13663422
+          },
+          {
+            "offset": 223071,
+            "type": 30,
+            "values": [
+              1048578,
+              1048579
+            ],
+            "previous_main_time_us": 13663422
+          },
+          {
+            "offset": 238447,
+            "type": 255,
+            "values": [
+              "End of log"
+            ],
+            "previous_main_time_us": 14164682
+          }
+        ],
+        "header_bytes": 3767,
+        "decoded_bytes": 238460,
+        "padding_bytes": 217,
+        "csv_mismatch_cells": 5,
+        "csv_mismatch_examples": [
+          [
+            0,
+            "flightModeFlags",
+            0,
+            null
+          ],
+          [
+            0,
+            "stateFlags",
+            0,
+            null
+          ],
+          [
+            0,
+            "failsafePhase",
+            0,
+            null
+          ],
+          [
+            0,
+            "rxSignalReceived",
+            0,
+            null
+          ],
+          [
+            0,
+            "rxFlightChannelsValid",
+            0,
+            null
+          ]
+        ],
+        "main_cells_verified": 280922,
+        "known_slow_cells_verified": 30530
+      },
+      "metadata": {
+        "Product": "Blackbox flight data recorder by Nicholas Sherlock",
+        "firmwareType": "3",
+        "firmware": "4.4",
+        "firmwarePatch": "0",
+        "firmwareVersion": "4.4.0",
+        "Firmware revision": "Betaflight 4.4.0 (0000000) ESP32S3",
+        "Firmware date": "Oct  8 2026 09:33:33",
+        "Log start datetime": "0000-01-01T00:00:00.000",
+        "Craft name": "",
+        "frameIntervalI": "25",
+        "frameIntervalPNum": "1",
+        "frameIntervalPDenom": "1",
+        "minthrottle": "1130",
+        "maxthrottle": "2100",
+        "gyroScale": "1.7453292519943295e-8",
+        "motorOutput": "1000,2000",
+        "acc_1G": "2048",
+        "looptime": "1250",
+        "gyro_sync_denom": "1",
+        "pid_process_denom": "1",
+        "thrMid": "50",
+        "thrExpo": "0",
+        "tpa_mode": "0",
+        "tpa_rate": "10",
+        "tpa_breakpoint": "1650",
+        "tpa_low_rate": "20",
+        "tpa_low_breakpoint": "1050",
+        "tpa_low_always": "0",
+        "mixer_type": "LEGACY",
+        "rc_rates": "20,20,30",
+        "rc_expo": "0,0,0",
+        "rates": "40,40,36",
+        "rate_limits": "1998,1998,1998",
+        "rollPID": "40,0,15,15,72",
+        "pitchPID": "35,0,15,15,76",
+        "yawPID": "35,10,0,0,72",
+        "levelPID": "55,0,0",
+        "magPID": "0,,",
+        "d_max_gain": "0",
+        "d_max_advance": "0",
+        "dterm_filter_type": "0",
+        "dterm_lpf_hz": "128",
+        "dterm_lpf_dyn_hz": "60,145",
+        "dterm_lpf_dyn_expo": "5",
+        "dterm_filter2_type": "0",
+        "dterm_lpf2_hz": "128",
+        "yaw_lpf_hz": "90",
+        "dterm_notch_hz": "0",
+        "dterm_notch_cutoff": "0",
+        "itermWindupPointPercent": "80",
+        "iterm_relax": "1",
+        "iterm_relax_type": "1",
+        "iterm_relax_cutoff": "15",
+        "pidAtMinThrottle": "1",
+        "anti_gravity_gain": "0",
+        "anti_gravity_cutoff_hz": "100",
+        "anti_gravity_p_gain": "0",
+        "yawRateAccelLimit": "0",
+        "rateAccelLimit": "0",
+        "pidSumLimit": "660",
+        "pidSumLimitYaw": "660",
+        "deadband": "15",
+        "yaw_deadband": "20",
+        "gyro_lpf": "0",
+        "gyro_soft_type": "0",
+        "gyro_lowpass_hz": "100",
+        "gyro_lowpass_dyn_hz": "170,425",
+        "gyro_lowpass_dyn_expo": "5",
+        "gyro_soft2_type": "0",
+        "gyro_lowpass2_hz": "213",
+        "gyro_notch_hz": "0,0",
+        "gyro_notch_cutoff": "0,0",
+        "gyro_to_use": "0",
+        "dyn_notch_max_hz": "400",
+        "dyn_notch_count": "4",
+        "dyn_notch_q": "300",
+        "dyn_notch_min_hz": "80",
+        "dshot_bidir": "0",
+        "motor_poles": "14",
+        "gyro_rpm_notch_harmonics": "3",
+        "gyro_rpm_notch_q": "500",
+        "gyro_rpm_notch_min": "100",
+        "rpm_filter_fade_range_hz": "30",
+        "rpm_notch_lpf": "150",
+        "acc_lpf_hz": "1500",
+        "acc_hardware": "0",
+        "baro_hardware": "2",
+        "mag_hardware": "2",
+        "gyro_cal_on_first_arm": "0",
+        "airmode_activate_throttle": "40",
+        "serialrx_provider": "2",
+        "unsynced_fast_pwm": "1",
+        "fast_pwm_protocol": "0",
+        "motor_pwm_rate": "416",
+        "digitalIdleOffset": "550",
+        "debug_mode": "69",
+        "features": "33554432",
+        "rates_type": "3",
+        "fields_disabled_mask": "0",
+        "blackbox_high_resolution": "0",
+        "motor_output_limit": "100",
+        "throttle_limit_type": "0",
+        "throttle_limit_percent": "0",
+        "throttle_boost": "0",
+        "throttle_boost_cutoff": "100",
+        "thrust_linear": "0"
+      },
+      "full": {
+        "rows": 6107,
+        "time_s": [
+          6.253425,
+          14.164682
+        ],
+        "throttle": {
+          "min": 986.0,
+          "mean": 1656.400032749304,
+          "max": 1996.0
+        },
+        "setpoint_throttle": {
+          "min": -13.0,
+          "mean": 654.136892091043,
+          "max": 996.0
+        },
+        "motors": [
+          {
+            "min": 1000.0,
+            "mean": 1628.2441460618961,
+            "max": 2000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1641.389389225479,
+            "max": 2000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1677.789913214344,
+            "max": 2000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1669.8843949566071,
+            "max": 2000.0
+          }
+        ],
+        "sat2000_row_pct": [
+          22.711642377599475,
+          32.40543638447683,
+          31.570329130505975,
+          28.639266415588672
+        ],
+        "sat2000_time_pct": [
+          22.76879641250436,
+          32.42212963123306,
+          31.538957715569094,
+          28.614163337128346
+        ],
+        "any2000_row_pct": 37.31783199607008,
+        "all2000_row_pct": 21.418044866546587,
+        "errors": [
+          {
+            "min": -483.0,
+            "mean": 25.743736695595217,
+            "max": 639.0,
+            "mae": 56.74946782380874,
+            "rmse": 96.4602720493687,
+            "p95_abs": 205.69999999999982
+          },
+          {
+            "min": -502.0,
+            "mean": -4.865400360242345,
+            "max": 523.0,
+            "mae": 46.010971016865895,
+            "rmse": 96.29719787878417,
+            "p95_abs": 218.0
+          },
+          {
+            "min": -134.0,
+            "mean": 6.007204846897004,
+            "max": 492.0,
+            "mae": 31.95709841165875,
+            "rmse": 77.54290159867148,
+            "p95_abs": 113.0
+          }
+        ],
+        "setpoint": [
+          {
+            "min": -52.0,
+            "mean": 36.23890617324382,
+            "max": 135.0
+          },
+          {
+            "min": -300.0,
+            "mean": -3.7863107908956937,
+            "max": 105.0
+          },
+          {
+            "min": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          }
+        ],
+        "gyro": [
+          {
+            "min": -585.0,
+            "mean": 10.4951694776486,
+            "max": 516.0
+          },
+          {
+            "min": -528.0,
+            "mean": 1.0790895693466513,
+            "max": 344.0
+          },
+          {
+            "min": -492.0,
+            "mean": -6.007204846897004,
+            "max": 134.0
+          }
+        ],
+        "yaw_i": {
+          "min": -100.0,
+          "mean": -14.044866546585885,
+          "max": 9.0,
+          "first": 0,
+          "last": 0
+        },
+        "debug": [
+          {
+            "min": -1027.0,
+            "mean": 308.26379564434257,
+            "max": 991.0
+          },
+          {
+            "min": -975.0,
+            "mean": 232.80006549860815,
+            "max": 980.0
+          },
+          {
+            "min": 42.0,
+            "mean": 319.6739806779106,
+            "max": 2723.0
+          },
+          {
+            "min": 734.0,
+            "mean": 997.8544293433764,
+            "max": 1000.0
+          },
+          {
+            "min": -1389.0,
+            "mean": -75.4747011626003,
+            "max": 164.0
+          },
+          {
+            "min": -1000.0,
+            "mean": -1000.0,
+            "max": -1000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1000.0,
+            "max": 1000.0
+          },
+          {
+            "min": 65.0,
+            "mean": 105.27214671688226,
+            "max": 123.0
+          }
+        ],
+        "debug_bits_pct": [
+          100.0,
+          2.832814802685443,
+          55.13345341411495,
+          21.12330112985099,
+          39.67578188963485,
+          93.66300966104471,
+          100.0
+        ],
+        "mode_counts": {
+          "1048579.0": 5719,
+          "1048578.0": 387
+        },
+        "baro_cm": {
+          "min": -75.0,
+          "mean": -23.847551989520223,
+          "max": 35.0
+        },
+        "dt_us": {
+          "min": 0.0,
+          "mean": 1295.6529642974124,
+          "max": 2633.0
+        }
+      },
+      "armed": {
+        "rows": 5720,
+        "time_s": [
+          6.253425,
+          13.663422
+        ],
+        "throttle": {
+          "min": 986.0,
+          "mean": 1635.48513986014,
+          "max": 1996.0
+        },
+        "setpoint_throttle": {
+          "min": -13.0,
+          "mean": 632.8804195804196,
+          "max": 996.0
+        },
+        "motors": [
+          {
+            "min": 1130.0,
+            "mean": 1670.7494755244754,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1684.784090909091,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1723.6473776223777,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1715.2069930069931,
+            "max": 2000.0
+          }
+        ],
+        "sat2000_row_pct": [
+          24.248251748251747,
+          34.5979020979021,
+          33.70629370629371,
+          30.57692307692308
+        ],
+        "sat2000_time_pct": [
+          24.309024686514714,
+          34.59820564029917,
+          33.67245627764762,
+          30.54980993919431
+        ],
+        "any2000_row_pct": 39.84265734265735,
+        "all2000_row_pct": 22.867132867132867,
+        "errors": [
+          {
+            "min": -387.0,
+            "mean": 35.14300699300699,
+            "max": 254.0,
+            "mae": 46.08986013986014,
+            "rmse": 63.525717494702754,
+            "p95_abs": 125.0
+          },
+          {
+            "min": -502.0,
+            "mean": -6.098426573426574,
+            "max": 224.0,
+            "mae": 38.28269230769231,
+            "rmse": 83.8535947330247,
+            "p95_abs": 176.0
+          },
+          {
+            "min": -134.0,
+            "mean": -7.874300699300699,
+            "max": 397.0,
+            "mae": 19.831293706293707,
+            "rmse": 36.914314410423614,
+            "p95_abs": 69.0
+          }
+        ],
+        "setpoint": [
+          {
+            "min": -52.0,
+            "mean": 36.15541958041958,
+            "max": 135.0
+          },
+          {
+            "min": -296.0,
+            "mean": 1.4484265734265733,
+            "max": 105.0
+          },
+          {
+            "min": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          }
+        ],
+        "gyro": [
+          {
+            "min": -181.0,
+            "mean": 1.0124125874125873,
+            "max": 442.0
+          },
+          {
+            "min": -319.0,
+            "mean": 7.546853146853147,
+            "max": 344.0
+          },
+          {
+            "min": -397.0,
+            "mean": 7.874300699300699,
+            "max": 134.0
+          }
+        ],
+        "yaw_i": {
+          "min": -100.0,
+          "mean": -14.998076923076923,
+          "max": 9.0,
+          "first": 0,
+          "last": -88
+        },
+        "debug": [
+          {
+            "min": -1027.0,
+            "mean": 265.75052447552446,
+            "max": 991.0
+          },
+          {
+            "min": -975.0,
+            "mean": 217.73933566433567,
+            "max": 980.0
+          },
+          {
+            "min": 42.0,
+            "mean": 259.3297202797203,
+            "max": 2247.0
+          },
+          {
+            "min": 890.0,
+            "mean": 999.7938811188811,
+            "max": 1000.0
+          },
+          {
+            "min": -1076.0,
+            "mean": -48.020804195804196,
+            "max": 164.0
+          },
+          {
+            "min": -1000.0,
+            "mean": -1000.0,
+            "max": -1000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1000.0,
+            "max": 1000.0
+          },
+          {
+            "min": 97.0,
+            "mean": 106.6979020979021,
+            "max": 123.0
+          }
+        ],
+        "debug_bits_pct": [
+          100.0,
+          0.3146853146853147,
+          55.89160839160839,
+          19.842657342657343,
+          36.67832167832168,
+          100.0,
+          100.0
+        ],
+        "mode_counts": {
+          "1048579.0": 5719
+        },
+        "baro_cm": {
+          "min": -75.0,
+          "mean": -23.233566433566434,
+          "max": 35.0
+        },
+        "dt_us": {
+          "min": 0.0,
+          "mean": 1295.6805385556916,
+          "max": 2633.0
+        }
+      },
+      "armed_runs": [
+        {
+          "start_s": 6.253425,
+          "end_s": 13.663422,
+          "rows": 5720
+        }
+      ],
+      "throttle_ge1500_runs": [
+        {
+          "start_s": 8.520922,
+          "end_s": 13.663422,
+          "rows": 3971
+        }
+      ],
+      "throttle_ge1500": {
+        "rows": 3971,
+        "time_s": [
+          8.520922,
+          13.663422
+        ],
+        "throttle": {
+          "min": 1505.0,
+          "mean": 1873.0438176781668,
+          "max": 1996.0
+        },
+        "setpoint_throttle": {
+          "min": 494.0,
+          "mean": 871.1747670611936,
+          "max": 996.0
+        },
+        "motors": [
+          {
+            "min": 1218.0,
+            "mean": 1860.9861495844875,
+            "max": 2000.0
+          },
+          {
+            "min": 1338.0,
+            "mean": 1893.3958700579199,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1917.618987660539,
+            "max": 2000.0
+          },
+          {
+            "min": 1605.0,
+            "mean": 1915.5907831780407,
+            "max": 2000.0
+          }
+        ],
+        "sat2000_row_pct": [
+          34.92822966507177,
+          49.83631327121632,
+          48.5520020146059,
+          44.04432132963989
+        ],
+        "any2000_row_pct": 57.3910853689247,
+        "all2000_row_pct": 32.93880634600856,
+        "errors": [
+          {
+            "min": -387.0,
+            "mean": 37.377990430622006,
+            "max": 254.0,
+            "mae": 53.0828506673382,
+            "rmse": 73.44467559123731,
+            "p95_abs": 168.0
+          },
+          {
+            "min": -502.0,
+            "mean": -17.695542684462353,
+            "max": 224.0,
+            "mae": 46.220347519516494,
+            "rmse": 99.63031009941788,
+            "p95_abs": 224.5
+          },
+          {
+            "min": -134.0,
+            "mean": -11.748929740619491,
+            "max": 397.0,
+            "mae": 24.824729287333167,
+            "rmse": 43.48916218322262,
+            "p95_abs": 94.0
+          }
+        ],
+        "setpoint": [
+          {
+            "min": -52.0,
+            "mean": 38.56434147569882,
+            "max": 135.0
+          },
+          {
+            "min": -296.0,
+            "mean": -7.236212540921682,
+            "max": 105.0
+          },
+          {
+            "min": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          }
+        ],
+        "gyro": [
+          {
+            "min": -181.0,
+            "mean": 1.1863510450768069,
+            "max": 442.0
+          },
+          {
+            "min": -319.0,
+            "mean": 10.45933014354067,
+            "max": 344.0
+          },
+          {
+            "min": -397.0,
+            "mean": 11.748929740619491,
+            "max": 134.0
+          }
+        ],
+        "yaw_i": {
+          "min": -100.0,
+          "mean": -22.20070511206245,
+          "max": 9.0,
+          "first": 4,
+          "last": -88
+        },
+        "debug": [
+          {
+            "min": -13.0,
+            "mean": 742.3361873583481,
+            "max": 991.0
+          },
+          {
+            "min": -88.0,
+            "mean": 646.5849911860993,
+            "max": 980.0
+          },
+          {
+            "min": 42.0,
+            "mean": 305.7383530596827,
+            "max": 2247.0
+          },
+          {
+            "min": 890.0,
+            "mean": 999.70309745656,
+            "max": 1000.0
+          },
+          {
+            "min": -1076.0,
+            "mean": -95.761521027449,
+            "max": 0.0
+          },
+          {
+            "min": -1000.0,
+            "mean": -1000.0,
+            "max": -1000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1000.0,
+            "max": 1000.0
+          },
+          {
+            "min": 97.0,
+            "mean": 107.59380508687988,
+            "max": 123.0
+          }
+        ],
+        "debug_bits_pct": [
+          100.0,
+          0.45328632586250317,
+          52.37975321077815,
+          0.45328632586250317,
+          52.83303953664065,
+          100.0,
+          100.0
+        ],
+        "mode_counts": {
+          "1048579.0": 3971
+        },
+        "baro_cm": {
+          "min": -70.0,
+          "mean": -14.182321833291363,
+          "max": 35.0
+        }
+      },
+      "powered": {
+        "rows": 3971,
+        "time_s": [
+          8.520922,
+          13.663422
+        ],
+        "throttle": {
+          "min": 1505.0,
+          "mean": 1873.0438176781668,
+          "max": 1996.0
+        },
+        "setpoint_throttle": {
+          "min": 494.0,
+          "mean": 871.1747670611936,
+          "max": 996.0
+        },
+        "motors": [
+          {
+            "min": 1218.0,
+            "mean": 1860.9861495844875,
+            "max": 2000.0
+          },
+          {
+            "min": 1338.0,
+            "mean": 1893.3958700579199,
+            "max": 2000.0
+          },
+          {
+            "min": 1130.0,
+            "mean": 1917.618987660539,
+            "max": 2000.0
+          },
+          {
+            "min": 1605.0,
+            "mean": 1915.5907831780407,
+            "max": 2000.0
+          }
+        ],
+        "sat2000_row_pct": [
+          34.92822966507177,
+          49.83631327121632,
+          48.5520020146059,
+          44.04432132963989
+        ],
+        "sat2000_time_pct": [
+          35.02767136606709,
+          49.85368983957219,
+          48.519747204666984,
+          44.020223626640735
+        ],
+        "any2000_row_pct": 57.3910853689247,
+        "all2000_row_pct": 32.93880634600856,
+        "errors": [
+          {
+            "min": -387.0,
+            "mean": 37.377990430622006,
+            "max": 254.0,
+            "mae": 53.0828506673382,
+            "rmse": 73.44467559123731,
+            "p95_abs": 168.0
+          },
+          {
+            "min": -502.0,
+            "mean": -17.695542684462353,
+            "max": 224.0,
+            "mae": 46.220347519516494,
+            "rmse": 99.63031009941788,
+            "p95_abs": 224.5
+          },
+          {
+            "min": -134.0,
+            "mean": -11.748929740619491,
+            "max": 397.0,
+            "mae": 24.824729287333167,
+            "rmse": 43.48916218322262,
+            "p95_abs": 94.0
+          }
+        ],
+        "setpoint": [
+          {
+            "min": -52.0,
+            "mean": 38.56434147569882,
+            "max": 135.0
+          },
+          {
+            "min": -296.0,
+            "mean": -7.236212540921682,
+            "max": 105.0
+          },
+          {
+            "min": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          }
+        ],
+        "gyro": [
+          {
+            "min": -181.0,
+            "mean": 1.1863510450768069,
+            "max": 442.0
+          },
+          {
+            "min": -319.0,
+            "mean": 10.45933014354067,
+            "max": 344.0
+          },
+          {
+            "min": -397.0,
+            "mean": 11.748929740619491,
+            "max": 134.0
+          }
+        ],
+        "yaw_i": {
+          "min": -100.0,
+          "mean": -22.20070511206245,
+          "max": 9.0,
+          "first": 4,
+          "last": -88
+        },
+        "debug": [
+          {
+            "min": -13.0,
+            "mean": 742.3361873583481,
+            "max": 991.0
+          },
+          {
+            "min": -88.0,
+            "mean": 646.5849911860993,
+            "max": 980.0
+          },
+          {
+            "min": 42.0,
+            "mean": 305.7383530596827,
+            "max": 2247.0
+          },
+          {
+            "min": 890.0,
+            "mean": 999.70309745656,
+            "max": 1000.0
+          },
+          {
+            "min": -1076.0,
+            "mean": -95.761521027449,
+            "max": 0.0
+          },
+          {
+            "min": -1000.0,
+            "mean": -1000.0,
+            "max": -1000.0
+          },
+          {
+            "min": 1000.0,
+            "mean": 1000.0,
+            "max": 1000.0
+          },
+          {
+            "min": 97.0,
+            "mean": 107.59380508687988,
+            "max": 123.0
+          }
+        ],
+        "debug_bits_pct": [
+          100.0,
+          0.45328632586250317,
+          52.37975321077815,
+          0.45328632586250317,
+          52.83303953664065,
+          100.0,
+          100.0
+        ],
+        "mode_counts": {
+          "1048579.0": 3971
+        },
+        "baro_cm": {
+          "min": -70.0,
+          "mean": -14.182321833291363,
+          "max": 35.0
+        },
+        "dt_us": {
+          "min": 0.0,
+          "mean": 1295.3400503778337,
+          "max": 2621.0
+        }
+      },
+      "powered_start_relative_s": 2.267497,
+      "yaw_i_at_minus100_armed_pct": 5.332167832167832,
+      "pid_i_roll_pitch_unique": [
+        [
+          0
+        ],
+        [
+          0
+        ]
+      ],
+      "pitch_mixer_check": {
+        "uncensored_rows": 2322,
+        "sign_rows_gt10us": 1466,
+        "sign_agreement_pct": 100.0,
+        "mae_us": 0.21007106306140025,
+        "correlation": 0.9998481050591015
+      }
+    }
+  ]
+}

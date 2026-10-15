@@ -4,6 +4,8 @@
 #include "Output/Mixer.h"
 #include "MotionStream.h"
 #include "FlowHoldCapture.h"
+#include "Blackbox/MotorLog.h"
+#include "Device/FlowUart.h"
 #include <limits>
 #include <string>
 
@@ -73,7 +75,7 @@ void additional_gates() {
 void deadband() { Rig r; r.in.config.set("flow_hold_deadband_x",5); r.in.rawX=4; r.tick(); r.frame(); TEST_ASSERT_EQUAL_FLOAT(0,r.frame()); r.in.rawX=-10; r.frame(); TEST_ASSERT_EQUAL_FLOAT(-5,r.hold.telemetry.deadbandedX); }
 void limits() {
   FlowHoldConfig c; TEST_ASSERT_FALSE(c.set("flow_hold_enable",2)); TEST_ASSERT_FALSE(c.set("flow_hold_max_roll_deg",5.01f));
-  TEST_ASSERT_FALSE(c.set("flow_hold_kp_x",-1)); TEST_ASSERT_FALSE(c.set("flow_hold_lpf_hz",0));
+  TEST_ASSERT_FALSE(c.set("flow_hold_kp_x",-1.01f)); TEST_ASSERT_FALSE(c.set("flow_hold_lpf_hz",0));
   TEST_ASSERT_FALSE(c.set("flow_hold_stick_deadband",1)); TEST_ASSERT_FALSE(c.set("flow_hold_sample_timeout_ms",151));
   TEST_ASSERT_FALSE(c.set("flow_hold_kp_x",std::numeric_limits<float>::quiet_NaN()));
   TEST_ASSERT_TRUE(c.set("flow_hold_max_roll_deg",5)); TEST_ASSERT_EQUAL_FLOAT(5,c.maxRoll);
@@ -328,7 +330,7 @@ void v2_setting_validation_and_defaults() {
   TEST_ASSERT_EQUAL(0,c.enable); TEST_ASSERT_EQUAL_FLOAT(0,c.kpY);
   TEST_ASSERT_EQUAL(0,c.swapXY); TEST_ASSERT_EQUAL(0,c.invertX); TEST_ASSERT_EQUAL(0,c.invertY);
   TEST_ASSERT_FALSE(c.set("flow_hold_swap_xy",2)); TEST_ASSERT_FALSE(c.set("flow_hold_invert_x",-1));
-  TEST_ASSERT_FALSE(c.set("flow_hold_invert_y",0.5f)); TEST_ASSERT_FALSE(c.set("flow_hold_kp_y",-1));
+  TEST_ASSERT_FALSE(c.set("flow_hold_invert_y",0.5f)); TEST_ASSERT_FALSE(c.set("flow_hold_kp_y",-1.01f));
   TEST_ASSERT_FALSE(c.set("flow_hold_max_pitch_deg",5.1f)); TEST_ASSERT_FALSE(c.set("flow_hold_lpf_hz_y",0));
   TEST_ASSERT_FALSE(c.set("flow_hold_deadband_y",-1));
   TEST_ASSERT_TRUE(c.set("flow_hold_lpf_hz",4)); TEST_ASSERT_EQUAL_FLOAT(4,c.lpfHz);
@@ -338,7 +340,7 @@ void v2_debug_fields_fit_and_stream() {
   Rig r; twoAxis(r); r.gates.armed=false; r.tick(); r.frame(); r.frame();
   char row[2048]; const int length=r.hold.telemetry.format(row,sizeof(row),r.now);
   TEST_ASSERT_TRUE(length>0 && size_t(length)<sizeof(row)); TEST_ASSERT_EQUAL_CHAR('\n',row[length-1]);
-  for(const char * field:{"raw_y=","bias_x=","bias_y=","filtered_y=","pitch_correction_deg=","roll_active=","pitch_active=","mapped_lateral=","mapped_longitudinal=","roll_stick_centered=","pitch_stick_centered=","preview_roll_deg=","preview_pitch_deg="})
+  for(const char * field:{"raw_y=","bias_x=","bias_y=","filtered_y=","pitch_correction_deg=","roll_active=","pitch_active=","mapped_lateral=","mapped_longitudinal=","roll_stick_centered=","pitch_stick_centered=","preview_roll_deg=","preview_pitch_deg=","x_active=","y_active=","sample_valid=","sample_age_ms=","roll_stick_override=","pitch_stick_override="})
     TEST_ASSERT_NOT_NULL(strstr(row,field));
   Diagnostic::MotionStream s; Diagnostic::MotionEstimator m; Device::FlowState f; Port port;
   s.startHold(r.now,1); TEST_ASSERT_TRUE(s.schedule(r.now,r.now/1000,m,f,&r.hold.telemetry));
@@ -439,13 +441,33 @@ static void testedSettings(FlowHoldConfig& c) {
   const float values[]={1,0.005f,0.005f,50,75,3,3,1,1,0,0,1,0.05f,120};
   for(unsigned i=0;i<14;++i)TEST_ASSERT_TRUE(c.set(names[i],values[i]));
 }
+void save_regression_modes_runtime_and_reload() {
+  // Production Model::save(Store&) and ConfigStorage codec, bounded EEPROM mock.
+  // Native UNIT_TEST CLI save does not use EEPROM; this is persistence coverage,
+  // not a claim of executing Espressif NVS or reproducing the RTOS stack fault.
+  for(int scenario=0;scenario<7;++scenario) {
+    Model writer; MemoryEeprom e;ConfigStorage<MemoryEeprom> store(e);store.begin();
+    if(scenario==1) {const auto read=writer.config.debugMode;TEST_ASSERT_EQUAL(read,writer.config.debugMode);}
+    if(scenario==2)writer.config.debugMode=DEBUG_MOTOR_ALLOCATION;
+    if(scenario==3)writer.config.debugMode=DEBUG_FLOW_HOLD;
+    if(scenario==5) {writer.motion.biasCalibrated=true;writer.motion.biasX=23;writer.motion.zeroCount=100;}
+    if(scenario==6) {writer.flowHoldControlTelemetry.rawX=99;writer.flowHoldDebug.capture(writer.flowHoldControlTelemetry,false,0,0);}
+    writer.save(store);if(scenario==4)writer.save(store);
+    TEST_ASSERT_EQUAL_UINT(scenario==4?2:1,e.commits);
+    store.begin();Model restored;TEST_ASSERT_EQUAL(STORAGE_LOAD_SUCCESS,store.load(restored.config));restored.postLoad();
+    TEST_ASSERT_EQUAL(writer.config.debugMode,restored.config.debugMode);
+    TEST_ASSERT_EQUAL(writer.config.flowAutoZeroOnBoot,restored.config.flowAutoZeroOnBoot);
+    TEST_ASSERT_FALSE(restored.motion.biasCalibrated);
+    TEST_ASSERT_EQUAL_HEX8(0xff,e.saved[4+sizeof(ModelConfig)]);
+  }
+}
 void persistent_settings_save_power_cycle_restore() {
   Model writer; testedSettings(writer.flowHoldConfig);
   writer.motion.biasX=123; writer.motion.biasY=-456; writer.motion.biasCalibrated=true;
   const auto expected=static_cast<const FlowHoldSettings&>(writer.flowHoldConfig);
   MemoryEeprom eeprom; ConfigStorage<MemoryEeprom> store(eeprom); store.begin();
   writer.save(store); TEST_ASSERT_EQUAL_UINT(1,eeprom.commits);
-  TEST_ASSERT_EQUAL_HEX8(9,eeprom.saved[1]);
+  TEST_ASSERT_EQUAL_HEX8(14,eeprom.saved[1]);
   memset(eeprom.bytes,0,sizeof(eeprom.bytes)); store.begin(); // Simulated power loss: committed bytes only.
   Model restored;
   TEST_ASSERT_EQUAL(STORAGE_LOAD_SUCCESS,store.load(restored.config)); restored.postLoad();
@@ -483,7 +505,7 @@ void legacy_config_migration_preserves_entire_prefix() {
   TEST_ASSERT_EQUAL_MEMORY(&old,&m.config,Store::LEGACY_SIZE);
   m.postLoad(); TEST_ASSERT_EQUAL(0,m.flowHoldConfig.enable); TEST_ASSERT_EQUAL_FLOAT(0,m.flowHoldConfig.kpY);
   TEST_ASSERT_EQUAL_UINT(1,e.commits); // Load never rewrites EEPROM automatically.
-  m.save(s); TEST_ASSERT_EQUAL_HEX8(9,e.saved[1]);
+  m.save(s); TEST_ASSERT_EQUAL_HEX8(14,e.saved[1]);
   ModelConfig roundtrip; TEST_ASSERT_EQUAL(STORAGE_LOAD_SUCCESS,s.load(roundtrip));
   TEST_ASSERT_EQUAL(12,roundtrip.pin[PIN_OUTPUT_0]); TEST_ASSERT_EQUAL(23,roundtrip.angleLimit);
 }
@@ -505,11 +527,12 @@ using Motion = Espfc::Diagnostic::MotionEstimator;
 static void startupTick(Motion& m,uint32_t now,bool armed=false) {
   m.tick(now); m.serviceStartupCalibration(now,armed);
 }
-static void startupFrames(Motion& m,uint32_t start,int x=10,int y=-20,unsigned count=100) {
+static void startupFrames(Motion& m,uint32_t start,int x=10,int y=-20,unsigned count=151) {
   for(unsigned i=1;i<=count;++i) {
     const uint32_t now=start+i*40000u;
     Device::FlowSample sample; sample.rawX=x; sample.rawY=y; sample.valid=true; sample.timestampUs=now;
-    m.onFlow(sample,i,{},now,true); startupTick(m,now);
+    Diagnostic::ImuSample imu;imu.valid=true;imu.timestampUs=now;imu.sequence=i;imu.accel.z=Motion::GRAVITY;
+    m.predict(imu,now);m.onFlow(sample,i,{},now,true); startupTick(m,now);
   }
 }
 void startup_invalid_delay_and_success_once() {
@@ -532,39 +555,39 @@ void startup_invalid_delay_and_success_once() {
 }
 void startup_timeout_retries_after_delay() {
   Motion m; m.beginStartupCalibration(0); startupTick(m,1500000);
-  startupTick(m,9500000); TEST_ASSERT_FALSE(m.biasCalibrated);
+  startupTick(m,13500000); TEST_ASSERT_FALSE(m.biasCalibrated);
   TEST_ASSERT_EQUAL_STRING("timeout",m.lastCalibrationResult);
-  startupTick(m,10499999); TEST_ASSERT_EQUAL(Motion::FAILED,m.calibration);
-  startupTick(m,10500000); TEST_ASSERT_EQUAL(Motion::COLLECTING,m.calibration);
-  startupFrames(m,10500000); TEST_ASSERT_TRUE(m.biasCalibrated);
+  startupTick(m,14499999); TEST_ASSERT_EQUAL(Motion::FAILED,m.calibration);
+  startupTick(m,14500000); TEST_ASSERT_EQUAL(Motion::COLLECTING,m.calibration);
+  startupFrames(m,14500000); TEST_ASSERT_TRUE(m.biasCalibrated);
 }
 void startup_invalid_data_and_excess_spread_retry() {
   Motion m; m.beginStartupCalibration(0); startupTick(m,1500000);
   for(unsigned i=1;i<=100;++i)m.calibrationSample(10,-20,false,1500000+i*40000);
-  TEST_ASSERT_EQUAL_UINT(0,m.zeroCount); startupTick(m,9500000);
+  TEST_ASSERT_EQUAL_UINT(0,m.zeroCount); startupTick(m,13500000);
   TEST_ASSERT_FALSE(m.biasCalibrated); TEST_ASSERT_EQUAL_STRING("timeout_invalid_samples",m.lastCalibrationResult);
-  startupTick(m,10500000);
-  for(unsigned i=1;i<=100;++i)m.calibrationSample(i%2 ? -101:101,0,true,10500000+i*40000);
-  startupTick(m,14500000); TEST_ASSERT_FALSE(m.biasCalibrated);
-  TEST_ASSERT_EQUAL_STRING("sample_spread",m.lastCalibrationResult);
+  startupTick(m,14500000);
+  for(unsigned i=1;i<=100;++i)m.calibrationSample(i%2 ? -101:101,0,true,14500000+i*40000);
+  startupTick(m,18500000); TEST_ASSERT_FALSE(m.biasCalibrated);
+  TEST_ASSERT_EQUAL_STRING("flow_variance_too_high",m.lastCalibrationResult);
   TEST_ASSERT_FLOAT_WITHIN(0.001,101,m.stddevX);
-  startupTick(m,15500000); startupFrames(m,15500000);
+  startupTick(m,113500000); startupFrames(m,113500000);
   TEST_ASSERT_TRUE(m.biasCalibrated);
 }
 void calibration_spread_boundary_both_axes() {
   Motion m; m.startCalibration(0);
-  for(unsigned i=1;i<=100;++i)m.calibrationSample(i%2 ? -100:100,i%2 ? 100:-100,true,i*40000);
-  TEST_ASSERT_TRUE(m.biasCalibrated); TEST_ASSERT_FLOAT_WITHIN(0.001,100,m.stddevY);
+  for(unsigned i=1;i<=150;++i)m.calibrationSample(i%2 ? -10:10,i%2 ? 10:-10,true,i*40000);
+  TEST_ASSERT_TRUE(m.biasCalibrated); TEST_ASSERT_FLOAT_WITHIN(0.001,10,m.stddevY);
   m.startCalibration(5000000);
   for(unsigned i=1;i<=100;++i)m.calibrationSample(0,i%2 ? -101:101,true,5000000+i*40000);
-  TEST_ASSERT_FALSE(m.biasCalibrated); TEST_ASSERT_EQUAL_STRING("sample_spread",m.calibrationReason);
+  TEST_ASSERT_FALSE(m.biasCalibrated); TEST_ASSERT_EQUAL_STRING("flow_variance_too_high",m.calibrationReason);
 }
 void startup_manual_override_after_success_no_automatic_restart() {
   Motion m; m.beginStartupCalibration(0); startupTick(m,1500000); startupFrames(m,1500000);
   m.startCalibration(6000000); TEST_ASSERT_FALSE(m.biasCalibrated);
-  for(unsigned i=1;i<=100;++i)m.calibrationSample(30,40,true,6000000+i*40000);
+  for(unsigned i=1;i<=150;++i)m.calibrationSample(30,40,true,6000000+i*40000);
   TEST_ASSERT_TRUE(m.biasCalibrated); TEST_ASSERT_EQUAL_FLOAT(30,m.biasX);
-  m.startCalibration(11000000); startupTick(m,19000000);
+  m.startCalibration(11000000); startupTick(m,23000000);
   TEST_ASSERT_FALSE(m.biasCalibrated); startupTick(m,100000000);
   TEST_ASSERT_EQUAL(Motion::FAILED,m.calibration); // Explicit retry required after boot success.
   m.resetBias(); startupTick(m,200000000); TEST_ASSERT_EQUAL(Motion::IDLE,m.calibration);
@@ -573,18 +596,18 @@ void startup_manual_success_during_settling_and_failed_retry_wait() {
   Motion m; m.beginStartupCalibration(0); m.startCalibration(500000);
   startupFrames(m,500000); startupTick(m,10000000);
   TEST_ASSERT_TRUE(m.startupCalibrationComplete()); TEST_ASSERT_EQUAL_FLOAT(10,m.biasX);
-  m.beginStartupCalibration(0); startupTick(m,1500000); startupTick(m,9500000);
-  m.startCalibration(9700000); startupTick(m,17700000);
-  startupTick(m,18699999); TEST_ASSERT_EQUAL(Motion::FAILED,m.calibration);
-  startupTick(m,18700000); TEST_ASSERT_EQUAL(Motion::COLLECTING,m.calibration);
+  m.beginStartupCalibration(0); startupTick(m,1500000); startupTick(m,13500000);
+  m.startCalibration(13700000); startupTick(m,25700000);
+  startupTick(m,26699999); TEST_ASSERT_EQUAL(Motion::FAILED,m.calibration);
+  startupTick(m,26700000); TEST_ASSERT_EQUAL(Motion::FAILED,m.calibration); // manual takeover disables auto retries
 }
 void startup_armed_inhibits_attempt_and_aborts_collection() {
-  Motion m; m.beginStartupCalibration(0); startupTick(m,2000000,true);
-  TEST_ASSERT_EQUAL(Motion::IDLE,m.calibration); startupTick(m,3500000);
-  TEST_ASSERT_EQUAL(Motion::COLLECTING,m.calibration); startupTick(m,4000000,true);
-  TEST_ASSERT_FALSE(m.biasCalibrated); TEST_ASSERT_EQUAL_STRING("armed_during_startup",m.lastCalibrationResult);
-  startupTick(m,5000000,true); TEST_ASSERT_EQUAL(Motion::FAILED,m.calibration);
-  startupTick(m,6000000); TEST_ASSERT_EQUAL(Motion::COLLECTING,m.calibration);
+  Motion m;m.beginStartupCalibration(0);startupTick(m,2000000,true);
+  startupTick(m,3500000);TEST_ASSERT_EQUAL(Motion::IDLE,m.calibration);
+  m.beginStartupCalibration(0);startupTick(m,1500000);startupTick(m,1600000,true);
+  TEST_ASSERT_EQUAL_STRING("armed_during_calibration",m.lastCalibrationResult);
+  startupTick(m,6000000);TEST_ASSERT_EQUAL(Motion::FAILED,m.calibration);
+  TEST_ASSERT_FALSE(m.biasCalibrated);TEST_ASSERT_FALSE(m.calibrationRetryPending());
 }
 void startup_clock_wrap() {
   Motion m; const uint32_t boot=0xffff0000u;
@@ -772,8 +795,269 @@ void allocation_ab_order_and_stop() {
     for(int i=0;i<4;++i)TEST_ASSERT_EQUAL_INT(1000,model.state.outputUs[i]);
   }
 }
+
+void direct_signed_gains_height_independent() {
+  for(int sign: {-1,1}) {
+    Rig r;
+    TEST_ASSERT_TRUE(r.in.config.set("flow_hold_kp_x",sign*.02f));
+    TEST_ASSERT_TRUE(r.in.config.set("flow_hold_kp_y",sign*.03f));
+    TEST_ASSERT_TRUE(r.in.config.valid());
+    r.in.rawX=100; r.in.rawY=-100;
+    r.in.height.valid=false; r.in.velocity.valid=false;
+    r.tick();r.frame();r.frame();
+    TEST_ASSERT_TRUE(r.hold.telemetry.correction*sign>0);
+    TEST_ASSERT_TRUE(r.hold.telemetry.pitchCorrection*sign<0);
+    TEST_ASSERT_TRUE(fabsf(r.hold.telemetry.correction)<=1);
+    TEST_ASSERT_TRUE(fabsf(r.hold.telemetry.pitchCorrection)<=1);
+    r.gates.pilotRoll=.1f; r.tick();
+    TEST_ASSERT_EQUAL_FLOAT(0,r.hold.telemetry.correction);
+    TEST_ASSERT_TRUE(r.hold.telemetry.pitchActive);
+    r.gates.pilotRoll=0;r.tick();
+    TEST_ASSERT_EQUAL_FLOAT(0,r.hold.telemetry.correction);
+    r.frame();r.frame();TEST_ASSERT_TRUE(r.hold.telemetry.active);
+    r.gates.pilotPitch=.1f;r.tick();
+    TEST_ASSERT_TRUE(r.hold.telemetry.active);
+    TEST_ASSERT_EQUAL_FLOAT(0,r.hold.telemetry.pitchCorrection);
+    r.in.flowValid=false;r.tick();
+    TEST_ASSERT_EQUAL_FLOAT(0,r.hold.telemetry.correction);
+    TEST_ASSERT_EQUAL_FLOAT(0,r.hold.telemetry.pitchCorrection);
+  }
+}
+void direct_signed_gain_save_load() {
+  Model writer; testedSettings(writer.flowHoldConfig);
+  TEST_ASSERT_TRUE(writer.flowHoldConfig.set("flow_hold_kp_x",-.005f));
+  TEST_ASSERT_TRUE(writer.flowHoldConfig.set("flow_hold_kp_y",-.007f));
+  MemoryEeprom e;ConfigStorage<MemoryEeprom> store(e);store.begin();writer.save(store);
+  store.begin();Model restored;TEST_ASSERT_EQUAL(STORAGE_LOAD_SUCCESS,store.load(restored.config));restored.postLoad();
+  TEST_ASSERT_EQUAL_FLOAT(-.005f,restored.flowHoldConfig.kp);
+  TEST_ASSERT_EQUAL_FLOAT(-.007f,restored.flowHoldConfig.kpY);
+}
+void direct_single_axis_actual_target_isolation() {
+  for(int axis=0;axis<2;++axis) {
+    setupModel();Controller c(model);c.begin();Rig r;
+    r.in.config.kp=axis==0?.01f:0;r.in.config.kpY=axis==1?-.01f:0;
+    r.in.rawX=100;r.in.rawY=100;
+    for(int i=0;i<4;++i){r.frame();nowUs=r.now;model.flowHoldInputMailbox.publish(r.in);c.outerLoop();}
+    TEST_ASSERT_TRUE(fabsf(model.state.desiredAngle[axis])>0);
+    TEST_ASSERT_EQUAL_FLOAT(0,model.state.desiredAngle[1-axis]);
+    model.state.modeMask=0;c.outerLoop();
+    TEST_ASSERT_EQUAL_FLOAT(0,model.flowHoldControlTelemetry.correction);
+    TEST_ASSERT_EQUAL_FLOAT(0,model.flowHoldControlTelemetry.pitchCorrection);
+  }
+}
+void flow_hold_debug_uart_to_target() {
+  for(int sign : {-1,1}) for(int invert : {0,1}) for(int swap : {0,1}) {
+    setupModel(); model.config.debugMode=DEBUG_FLOW_HOLD;
+    Controller c(model);c.begin();Rig r;
+    Device::FlowState state;Device::FlowUart parser(state);parser.begin(0);
+    const int16_t y=sign*100;
+    uint8_t packet[14]={0x77,14,0,0,uint8_t(y&255),uint8_t((uint16_t(y)>>8)&255),0,0,0,uint8_t(y&255),uint8_t((uint16_t(y)>>8)&255),0,0,0x99};
+    for(auto b:packet)parser.push(b,r.now);
+    TEST_ASSERT_EQUAL(y,state.sample.rawY);
+    r.in.rawX=state.sample.rawX;r.in.rawY=state.sample.rawY;
+    r.in.biasY=sign*20;r.in.config.kpY=.01f;r.in.config.invertY=invert;r.in.config.swapXY=swap;
+    for(int i=0;i<5;++i){r.frame();nowUs=r.now;model.flowHoldInputMailbox.publish(r.in);c.outerLoop();}
+    const auto& t=model.flowHoldControlTelemetry;const auto& d=model.flowHoldDebug;
+    int axis=swap?0:1;
+    TEST_ASSERT_TRUE(model.state.desiredAngle[axis]*(invert?-sign:sign)>0);
+    TEST_ASSERT_EQUAL_FLOAT(0,model.state.desiredAngle[1-axis]);
+    TEST_ASSERT_EQUAL(Blackbox::FlowLog::q(swap?t.filteredY:t.filteredX),d.fields[0]);
+    TEST_ASSERT_EQUAL(Blackbox::FlowLog::q(swap?t.filteredX:t.filteredY),d.fields[1]);
+    TEST_ASSERT_EQUAL(Blackbox::FlowLog::q(t.correction,1000),d.fields[2]);
+    TEST_ASSERT_EQUAL(Blackbox::FlowLog::q(t.pitchCorrection,1000),d.fields[3]);
+    TEST_ASSERT_EQUAL(0,(d.fields[7]>>3)&63);TEST_ASSERT_EQUAL(0,(d.fields[7]>>9)&63);
+    TEST_ASSERT_BITS(3,3,d.fields[6]);
+    model.state.modeMask=1<<MODE_ARMED;c.outerLoop();
+    TEST_ASSERT_EQUAL(0,d.fields[2]);TEST_ASSERT_EQUAL(0,d.fields[3]);
+    TEST_ASSERT_EQUAL(3,(d.fields[7]>>9)&63);TEST_ASSERT_BITS(3,0,d.fields[6]);
+  }
+}
+void flow_hold_debug_gates_and_timeout() {
+  for(int gate=0;gate<9;++gate) {
+    Rig r;r.in.config.kpY=.01f;r.in.rawY=100;r.frame();r.frame();
+    const int expected[]={1,2,3,4,5,8,9,11,10};
+    switch(gate) {
+      case 0:r.in.config.enable=0;break;case 1:r.gates.armed=false;break;
+      case 2:r.gates.angleMode=false;break;case 3:r.gates.receiver=false;break;
+      case 4:r.gates.throttle=false;break;case 5:r.in.calibrated=false;break;
+      case 6:r.in.flowValid=false;break;case 7:r.gates.pilotPitch=.1f;break;
+      case 8:r.now+=120000;break;
+    }
+    r.tick();Blackbox::FlowHoldDebug d;
+    d.capture(r.hold.telemetry,r.gates.angleMode,r.hold.telemetry.correction,r.hold.telemetry.pitchCorrection);
+    TEST_ASSERT_EQUAL(expected[gate],(d.fields[7]>>9)&63);TEST_ASSERT_EQUAL(0,d.fields[3]);
+    TEST_ASSERT_BITS(2,0,d.fields[6]);
+  }
+  Rig r;Blackbox::FlowHoldDebug d;
+  r.hold.update(r.in,r.gates,r.now+50000);
+  d.capture(r.hold.telemetry,true,0,0);TEST_ASSERT_EQUAL(6,(d.fields[7]>>9)&63);
+  r.in.publishedUs=r.now;r.in.imuUs=r.now-50000;
+  r.hold.update(r.in,r.gates,r.now);
+  d.capture(r.hold.telemetry,true,0,0);TEST_ASSERT_EQUAL(7,(d.fields[7]>>9)&63);
+}
+void flow_hold_debug_encoding_nonmutation() {
+  FlowHoldTelemetry t;t.enabled=true;t.controlMode=1;t.rawX=1e9f;t.rawY=-1e9f;t.velocity.lateral=1e9f;t.velocity.longitudinal=-1e9f;
+  t.reason="new_unknown";t.pitchReason="pilot_override";t.velocity.reason="attitude_or_yaw";
+  Blackbox::FlowHoldDebug d;d.capture(t,true,std::numeric_limits<float>::quiet_NaN(),-5);
+  TEST_ASSERT_EQUAL(32767,d.fields[0]);TEST_ASSERT_EQUAL(-32768,d.fields[1]);
+  TEST_ASSERT_EQUAL(0,d.fields[2]);TEST_ASSERT_EQUAL(-5000,d.fields[3]);
+  TEST_ASSERT_EQUAL(63,(d.fields[7]>>3)&63);TEST_ASSERT_EQUAL(11,(d.fields[7]>>9)&63);TEST_ASSERT_BITS(4,4,d.fields[7]);
+  TEST_ASSERT_EQUAL_FLOAT(1e9f,t.rawX);TEST_ASSERT_EQUAL_FLOAT(0,t.pitchCorrection);
+  TEST_ASSERT_EQUAL(69,DEBUG_MOTOR_ALLOCATION);TEST_ASSERT_EQUAL(70,DEBUG_FLOW_HOLD);TEST_ASSERT_EQUAL(71,DEBUG_MOTOR_OUTPUT);
+}
+void flow_hold_comprehensive_flags_and_pi() {
+  Rig r;r.gates.rxValid=true;r.gates.noFailsafe=true;
+  r.in.rawX=100;r.in.rawY=-100;r.in.config.kp=1;r.in.config.kpY=1;
+  r.in.config.deadband=5;r.in.config.deadbandY=5;
+  r.in.diagnostics.calibrationState=2;r.in.diagnostics.autoZero=true;
+  for(int i=0;i<5;++i)r.frame();
+  const auto t=r.hold.telemetry;Blackbox::FlowHoldDebug d;d.capture(t,true,t.correction,t.pitchCorrection);
+  TEST_ASSERT_EQUAL(0x7fff,d.fields[5]);TEST_ASSERT_BITS(3,3,d.fields[7]);
+  TEST_ASSERT_BITS(0x70,0x50,d.fields[6]);
+  TEST_ASSERT_EQUAL_FLOAT(95,t.deadbandedX);TEST_ASSERT_EQUAL_FLOAT(-95,t.deadbandedY);
+  TEST_ASSERT_TRUE(t.filteredX>0 && t.filteredX<95);
+  TEST_ASSERT_TRUE(t.filteredY<0 && t.filteredY>-95);
+  TEST_ASSERT_TRUE(t.newFrame);r.tick();TEST_ASSERT_FALSE(r.hold.telemetry.newFrame);
+  r.gates.noFailsafe=false;r.gates.receiver=false;r.tick();
+  d.capture(r.hold.telemetry,true,0,0);TEST_ASSERT_BITS(1<<7,0,d.fields[5]);TEST_ASSERT_BITS(3,0,d.fields[6]);
+  FlowHoldTelemetry pi;pi.controlMode=1;pi.velocity.lateral=.123f;pi.velocity.longitudinal=-.456f;
+  pi.velocity.valid=pi.velocity.timingValid=pi.velocity.gyroTimingValid=pi.velocity.rotationValid=true;
+  pi.active=pi.pitchActive=true;pi.velocityPX=1;pi.velocityIX=.5f;pi.velocityPY=-2;pi.velocityIY=-.25f;
+  pi.unclamped=pi.correction=1.5f;pi.pitchUnclamped=pi.pitchCorrection=-2.25f;
+  d.capture(pi,true,pi.correction,pi.pitchCorrection);
+  TEST_ASSERT_EQUAL(123,d.fields[0]);TEST_ASSERT_EQUAL(-456,d.fields[1]);
+  TEST_ASSERT_EQUAL(1500,d.fields[2]);TEST_ASSERT_EQUAL(-2250,d.fields[3]);TEST_ASSERT_BITS(0xf07,0xf07,d.fields[6]);
+  TEST_ASSERT_EQUAL_FLOAT(1,pi.velocityPX);TEST_ASSERT_EQUAL_FLOAT(.5f,pi.velocityIX);
+  pi.flowAgeMs=UINT32_MAX;d.capture(pi,true,0,0);TEST_ASSERT_EQUAL(32767,d.fields[4]);
+  Rig v;v.in.config.velocity.mode=1;v.in.config.heightSettings.activateMs=0;
+  v.in.config.velocity.kpX=v.in.config.velocity.kpY=.5f;
+  v.in.config.velocity.kiX=v.in.config.velocity.kiY=.1f;
+  v.in.velocity.valid=v.in.velocity.heightValid=v.in.velocity.timingValid=v.in.velocity.gyroTimingValid=v.in.velocity.rotationValid=true;
+  v.in.velocity.lateral=.2f;v.in.velocity.longitudinal=-.3f;v.in.velocity.dt=.04f;
+  v.in.height.valid=true;v.in.height.height=.5f;
+  for(int i=0;i<4;++i) {
+    v.in.velocity.timestampUs=v.in.height.timestampUs=v.now+40000;
+    ++v.in.velocity.sequence;v.frame();
+  }
+  const auto& actual=v.hold.telemetry;
+  TEST_ASSERT_TRUE(actual.active);TEST_ASSERT_TRUE(actual.pitchActive);
+  TEST_ASSERT_EQUAL_FLOAT(-.2f,actual.errorX);TEST_ASSERT_EQUAL_FLOAT(.3f,actual.errorY);
+  TEST_ASSERT_EQUAL_FLOAT(-.1f,actual.velocityPX);TEST_ASSERT_EQUAL_FLOAT(.15f,actual.velocityPY);
+  TEST_ASSERT_TRUE(actual.velocityIX<0);TEST_ASSERT_TRUE(actual.velocityIY>0);
+  TEST_ASSERT_FLOAT_WITHIN(.000001f,actual.velocityPX+actual.velocityIX,actual.unclamped);
+  TEST_ASSERT_FLOAT_WITHIN(.000001f,actual.velocityPY+actual.velocityIY,actual.pitchUnclamped);
+  d.capture(actual,true,actual.correction,actual.pitchCorrection);
+  TEST_ASSERT_EQUAL(200,d.fields[0]);TEST_ASSERT_EQUAL(-300,d.fields[1]);
+  TEST_ASSERT_EQUAL(Blackbox::FlowLog::q(actual.correction,1000),d.fields[2]);
+
+}
+void motor_log_preserves_extended_pwm() {
+  using Blackbox::MotorLog;
+  for(int v=1000;v<=2100;++v) TEST_ASSERT_EQUAL(v,MotorLog::command(v,false,2100));
+  TEST_ASSERT_EQUAL(2100,MotorLog::high(false,2100));
+  TEST_ASSERT_EQUAL(2000,MotorLog::high(true,2100));
+  TEST_ASSERT_EQUAL(2000,MotorLog::command(2100,true,2100));
+  TEST_ASSERT_EQUAL(2000,MotorLog::high(false,1920));
+  TEST_ASSERT_EQUAL(1000,MotorLog::command(1000,false,2100));
+}
+void motor_output_stage_debug() {
+  allocationSetup(0,0,0,0);model.state.maxThrottle=2100;
+  for(int i=0;i<4;++i)model.state.outputDisarmed[i]=1000;
+  model.config.debugMode=DEBUG_MOTOR_OUTPUT;Output::Mixer m(model);
+  auto config=Output::Mixers::getMixer(FC_MIXER_QUADX,model.state.customMixer);
+  float out[OUTPUT_CHANNELS]={1,.9f,0,-1};
+  m.writeOutput(config,out);
+  TEST_ASSERT_EQUAL(2100,model.state.outputUs[0]);
+  for(int i=0;i<4;++i){TEST_ASSERT_EQUAL(model.state.outputUs[i],model.state.debug[i]);TEST_ASSERT_EQUAL(0,model.state.debug[i+4]);}
+  model.state.modeMask=0;m.writeOutput(config,out);
+  for(int i=0;i<4;++i){TEST_ASSERT_EQUAL(1000,model.state.debug[i]);TEST_ASSERT_EQUAL(0,model.state.debug[i+4]);}
+}
+void auto_zero_policy_persistence_and_reboot() {
+  using Store=ConfigStorage<MemoryEeprom>;MemoryEeprom e;Store store(e);store.begin();
+  ModelConfig old;old.flowHold.enable=0;old.output.minThrottle=1130;
+  memcpy(e.bytes+4,&old,Store::V9_SIZE);e.bytes[0]=0xa5;e.bytes[1]=9;
+  e.bytes[2]=Store::V9_SIZE&255;e.bytes[3]=Store::V9_SIZE>>8;
+  ModelConfig loaded;loaded.flowAutoZeroOnBoot=0;
+  TEST_ASSERT_EQUAL(STORAGE_LOAD_SUCCESS,store.load(loaded));
+  TEST_ASSERT_EQUAL(1,loaded.flowAutoZeroOnBoot);TEST_ASSERT_EQUAL_MEMORY(&old,&loaded,Store::V9_SIZE);
+  for(int enabled : {0,1}) {
+    loaded.flowAutoZeroOnBoot=enabled;store.write(loaded);ModelConfig restored;
+    TEST_ASSERT_EQUAL(STORAGE_LOAD_SUCCESS,store.load(restored));TEST_ASSERT_EQUAL(enabled,restored.flowAutoZeroOnBoot);
+    Motion m;m.beginStartupCalibration(0,enabled);startupTick(m,1500000);startupFrames(m,1500000);
+    TEST_ASSERT_EQUAL(enabled,m.biasCalibrated);
+    TEST_ASSERT_EQUAL(0,restored.flowHold.enable);
+    if(!enabled){TEST_ASSERT_TRUE(m.startCalibration(7000000));startupFrames(m,7000000);TEST_ASSERT_TRUE(m.biasCalibrated);}
+    m.beginStartupCalibration(0,enabled);TEST_ASSERT_FALSE(m.biasCalibrated);TEST_ASSERT_EQUAL_FLOAT(0,m.biasX);
+  }
+}
+void auto_zero_motion_and_manual_arm_guards() {
+  Motion m;m.beginStartupCalibration(0);startupTick(m,1500000);startupFrames(m,1500000,10,-20,20);
+  TEST_ASSERT_EQUAL(19,m.zeroCount);TEST_ASSERT_FALSE(m.biasCalibrated);
+  m.imu.gyro.x=.2f;m.imu.timestampUs=2340000;
+  startupTick(m,2340000);TEST_ASSERT_EQUAL(Motion::COLLECTING,m.calibration);
+  TEST_ASSERT_EQUAL(0,m.zeroCount);
+  TEST_ASSERT_EQUAL_STRING("gyro_not_stationary",m.calibrationReason);
+  TEST_ASSERT_FALSE(m.biasCalibrated);
+  startupTick(m,4000000,true);TEST_ASSERT_FALSE(m.startCalibration(4000000,true));
+  startupTick(m,5000000);TEST_ASSERT_TRUE(m.startCalibration(5000000));
+  startupFrames(m,5000000,30,40);TEST_ASSERT_TRUE(m.biasCalibrated);
+  m.resetBias();startupTick(m,10000000);TEST_ASSERT_EQUAL(Motion::IDLE,m.calibration);
+}
+void auto_zero_bias_reaches_direct_and_timeout() {
+  Motion m;m.beginStartupCalibration(0);startupTick(m,1500000);startupFrames(m,1500000,30,-40);
+  setupModel();Controller c(model);c.begin();Rig r;r.in.rawX=30;r.in.rawY=-40;
+  r.in.biasX=m.biasX;r.in.biasY=m.biasY;r.in.calibrated=m.biasCalibrated;r.in.config.kpY=.01f;
+  for(int i=0;i<4;++i){r.frame();nowUs=r.now;model.flowHoldInputMailbox.publish(r.in);c.outerLoop();}
+  TEST_ASSERT_EQUAL_FLOAT(0,model.flowHoldControlTelemetry.correctedX);
+  TEST_ASSERT_EQUAL_FLOAT(0,model.flowHoldControlTelemetry.correctedY);
+  TEST_ASSERT_TRUE(model.flowHoldControlTelemetry.active);
+  nowUs+=120000;r.in.publishedUs=r.in.imuUs=nowUs;model.flowHoldInputMailbox.publish(r.in);c.outerLoop();
+  TEST_ASSERT_FALSE(model.flowHoldControlTelemetry.active);
+  TEST_ASSERT_EQUAL_FLOAT(0,model.flowHoldControlTelemetry.correction);
+}
+void auto_zero_parser_noise_and_unique_samples() {
+  Motion m;m.beginStartupCalibration(0);startupTick(m,1500000);
+  Device::FlowState state;Device::FlowUart parser(state);parser.begin(0);
+  for(unsigned i=0;i<101;++i) {
+    const uint32_t now=1540000+i*40000;
+    Diagnostic::ImuSample imu;imu.valid=true;imu.timestampUs=now;imu.sequence=i+1;imu.accel.z=Motion::GRAVITY;
+    m.predict(imu,now);startupTick(m,now);
+    int16_t x=30+(i%2?50:-50),y=-40+(i%2?-50:50);
+    uint8_t packet[14]={0x77,14,uint8_t(x&255),uint8_t(uint16_t(x)>>8),uint8_t(y&255),uint8_t(uint16_t(y)>>8),0,0,0,0,0,0,0,0};
+    for(auto b:packet)parser.push(b,now);
+    TEST_ASSERT_EQUAL(i,state.validFrames);TEST_ASSERT_EQUAL(i?i-1:0,m.zeroCount);
+    packet[13]=0x99;for(auto b:packet)parser.push(b,now);
+    m.onFlow(state.sample,state.validFrames,{},now,true);
+    m.onFlow(state.sample,state.validFrames,{},now,true); // cannot double count
+    TEST_ASSERT_EQUAL(i,m.zeroCount);
+  }
+  TEST_ASSERT_FALSE(m.biasCalibrated);TEST_ASSERT_EQUAL_STRING("flow_variance_too_high",m.calibrationReason);
+  TEST_ASSERT_EQUAL_FLOAT(0,m.biasX);TEST_ASSERT_EQUAL_FLOAT(0,m.biasY);
+  TEST_ASSERT_FLOAT_WITHIN(.001,50,m.stddevX);TEST_ASSERT_FLOAT_WITHIN(.001,50,m.stddevY);
+  TEST_ASSERT_TRUE(state.invalidFrames>=100);
+}
+#include "hover_tests.h"
+#include "saved_bias_tests.h"
+#include "yaw_trim_tests.h"
 int main() {
   UNITY_BEGIN();
+  RUN_TEST(yaw_trim_zero_identity);RUN_TEST(yaw_trim_sign_pilot_and_pid_isolation);RUN_TEST(yaw_trim_limits_and_allocation);
+  RUN_TEST(yaw_trim_disarm_stop_and_failsafe);RUN_TEST(yaw_trim_persistence_migration_and_input_guards);RUN_TEST(yaw_trim_diagnostics);
+  RUN_TEST(saved_bias_boot_precedence_and_gates);RUN_TEST(saved_bias_invalid_fallback);
+  RUN_TEST(saved_bias_cli_guards_and_validation_epoch);RUN_TEST(saved_bias_storage_reboot_clear_and_migration);
+  RUN_TEST(tof_range_and_status);RUN_TEST(tof_tilt_and_imu);RUN_TEST(tof_freshness_recovery_wrap);RUN_TEST(tof_filter_velocity_sign);
+  RUN_TEST(altitude_capture_and_directions);
+  RUN_TEST(altitude_recapture_stability_and_wrap);
+  RUN_TEST(altitude_baseline_headroom);RUN_TEST(altitude_limit_antiwindup);RUN_TEST(altitude_safety_gates);RUN_TEST(altitude_pilot_override_and_disabled_identity);
+  RUN_TEST(hover_height_source_policies);RUN_TEST(hover_settings_persistence_migration);RUN_TEST(hover_setting_validation);RUN_TEST(hover_debug_and_status);
+  RUN_TEST(hover_actual_controller_combinations);RUN_TEST(tof_driver_nonblocking_and_failure);
+  RUN_TEST(auto_zero_parser_noise_and_unique_samples);
+  RUN_TEST(auto_zero_policy_persistence_and_reboot);RUN_TEST(auto_zero_motion_and_manual_arm_guards);
+  RUN_TEST(auto_zero_bias_reaches_direct_and_timeout);
+  RUN_TEST(flow_hold_debug_uart_to_target);RUN_TEST(flow_hold_debug_gates_and_timeout);
+  RUN_TEST(flow_hold_comprehensive_flags_and_pi);RUN_TEST(flow_hold_debug_encoding_nonmutation);RUN_TEST(motor_log_preserves_extended_pwm);RUN_TEST(motor_output_stage_debug);
+  RUN_TEST(direct_signed_gains_height_independent);
+  RUN_TEST(direct_signed_gain_save_load);RUN_TEST(direct_single_axis_actual_target_isolation);
   RUN_TEST(allocation_ab_full_throttle);RUN_TEST(allocation_legacy_reference_sweep);RUN_TEST(allocation_ab_order_and_stop);
   RUN_TEST(allocation_neutral); RUN_TEST(allocation_roll_unsaturated);
   RUN_TEST(allocation_high_throttle); RUN_TEST(allocation_low_throttle);
@@ -797,7 +1081,7 @@ int main() {
   RUN_TEST(capture_cancel_and_restart); RUN_TEST(capture_abort_if_armed_during_record_or_dump);
   RUN_TEST(capture_fields_and_telemetry_unchanged); RUN_TEST(capture_stale_snapshot_marked_invalid);
   RUN_TEST(capture_clock_wrap_and_no_catchup);
-  RUN_TEST(persistent_settings_save_power_cycle_restore); RUN_TEST(persistent_nondefault_axes_and_alias);
+  RUN_TEST(save_regression_modes_runtime_and_reload);RUN_TEST(persistent_settings_save_power_cycle_restore); RUN_TEST(persistent_nondefault_axes_and_alias);
   RUN_TEST(persistent_fresh_and_defaults_disabled); RUN_TEST(legacy_config_migration_preserves_entire_prefix);
   RUN_TEST(persistent_reject_unknown_version_and_sizes); RUN_TEST(persistent_invalid_settings_fail_disabled_keep_other_config);
   RUN_TEST(startup_invalid_delay_and_success_once); RUN_TEST(startup_timeout_retries_after_delay);

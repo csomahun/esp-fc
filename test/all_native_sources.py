@@ -18,3 +18,7 @@ if env.get("PIOTEST_RUNNING_NAME") == "test_fc":
 
 if env.get("PIOTEST_RUNNING_NAME") in ("test_fc", "test_esc", "test_input_crsf", "test_math", "test_msp"):
     env.BuildSources("$BUILD_DIR/legacy_hooks", "$PROJECT_DIR/test/host", src_filter=["+<legacy_hooks.cpp>"])
+
+if env.get("PIOTEST_RUNNING_NAME") == "test_flow_hold":
+    env.BuildSources("$BUILD_DIR/yaw_queue", "$PROJECT_DIR/lib/Espfc/src/Target", src_filter=["+<Queue.cpp>"])
+    env.BuildSources("$BUILD_DIR/tof", "$PROJECT_DIR/lib/Espfc/src/Device/VL53L0X")

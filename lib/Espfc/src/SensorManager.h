@@ -2,6 +2,7 @@
 
 #include "Model.h"
 #include "Fusion.h"
+#include "Device/TofDevice.h"
 #include "Sensor/GyroSensor.h"
 #include "Sensor/AccelSensor.h"
 #include "Sensor/MagSensor.h"
@@ -27,6 +28,8 @@ class SensorManager
 
   private:
     void captureMotionAccel();
+    bool updateTof();
+    Device::TofDevice _tof;
     void publishMotionImu();
     uint32_t _motionAccelSequence = 0;
     Model& _model;

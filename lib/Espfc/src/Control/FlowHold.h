@@ -21,7 +21,7 @@ struct FlowHoldSettings
   {
     const auto range = [](float v, float lo, float hi) { return std::isfinite(v) && v>=lo && v<=hi; };
     return (enable==0 || enable==1) && timeoutMs>=20 && timeoutMs<=150 &&
-      range(kp,0,1) && range(kpY,0,1) && range(deadband,0,32768) && range(deadbandY,0,32768) &&
+      range(kp,-1,1) && range(kpY,-1,1) && range(deadband,0,32768) && range(deadbandY,0,32768) &&
       range(lpfHz,0.1f,10) && range(lpfHzY,0.1f,10) && range(maxRoll,0,5) && range(maxPitch,0,5) &&
       range(stickDeadband,0,0.2f) && (swapXY==0 || swapXY==1) &&
       (invertX==0 || invertX==1) && (invertY==0 || invertY==1);
@@ -39,10 +39,10 @@ struct FlowHoldConfig: FlowHoldSettings
     if(!std::isfinite(v)) return false;
     if(!strcmp(name, "flow_hold_enable")) { if(v != 0 && v != 1) return false; enable = int32_t(v); }
     else if(!strcmp(name, "flow_hold_sample_timeout_ms")) { if(v < 20 || v > 150 || floorf(v) != v) return false; timeoutMs = int32_t(v); }
-    else if(!strcmp(name, "flow_hold_kp_x")) { if(v < 0 || v > 1) return false; kp = v; }
+    else if(!strcmp(name, "flow_hold_kp_x")) { if(v < -1 || v > 1) return false; kp = v; }
     else if(!strcmp(name, "flow_hold_deadband_x")) { if(v < 0 || v > 32768) return false; deadband = v; }
     else if(!strcmp(name, "flow_hold_lpf_hz") || !strcmp(name, "flow_hold_lpf_hz_x")) { if(v < 0.1f || v > 10) return false; lpfHz = v; }
-    else if(!strcmp(name, "flow_hold_kp_y")) { if(v < 0 || v > 1) return false; kpY = v; }
+    else if(!strcmp(name, "flow_hold_kp_y")) { if(v < -1 || v > 1) return false; kpY = v; }
     else if(!strcmp(name, "flow_hold_deadband_y")) { if(v < 0 || v > 32768) return false; deadbandY = v; }
     else if(!strcmp(name, "flow_hold_lpf_hz_y")) { if(v < 0.1f || v > 10) return false; lpfHzY = v; }
     else if(!strcmp(name, "flow_hold_max_pitch_deg")) { if(v < 0 || v > 5) return false; maxPitch = v; }
@@ -57,12 +57,25 @@ struct FlowHoldConfig: FlowHoldSettings
   }
 };
 
+// Diagnostics only; copied with the existing coherent sensor snapshot.
+struct FlowSensorDiagnostics {
+  uint32_t validFrames=0, invalidFrames=0, samples=0;
+  float rateHz=0, stdX=0, stdY=0, scaleX=0, scaleY=0, heightOverride=0;
+  int calibrationState=0;
+  bool autoZero=false;
+  const char* calibrationPhase="unknown";
+  const char* calibrationReason="unknown";
+};
 // Coherent, nonblocking serial-task -> controller-task snapshot.
 struct FlowHoldInput
 {
   FlowHoldConfig config;
+  FlowSensorDiagnostics diagnostics;
   FlowVelocitySample velocity;
   HeightTelemetry height;
+  bool tofHeightSelected=false,tofHeightValid=false;
+  float tofHeight=0;
+  uint32_t tofTimestampUs=0;
   uint32_t publishedUs = 0, flowUs = 0, imuUs = 0, sequence = 0;
   float rawX = 0, biasX = 0;
   float rawY = 0, biasY = 0;
@@ -71,6 +84,7 @@ struct FlowHoldInput
 struct FlowHoldGates
 {
   bool armed = false, angleMode = false, receiver = false, throttle = false, attitude = false;
+  bool rxValid=false, noFailsafe=false; // Diagnostic split of the existing receiver gate.
   float pilotRoll = 0, baseRollDeg = 0;
   float pilotPitch = 0, basePitchDeg = 0;
 };
@@ -81,6 +95,14 @@ struct FlowHoldOffsets
 };
 struct FlowHoldTelemetry
 {
+  FlowVelocitySettings velocitySettings;
+  FlowVelocityPi benchX,benchY; // snapshot of isolated preview, never injected
+  const char* benchReason="not_ready";
+  FlowSensorDiagnostics diagnostics;
+  uint16_t eligibility=0;
+  bool newFrame=false, actualAngle=false;
+  float measuredRoll=0, measuredPitch=0, heading=0, rateRoll=0, ratePitch=0;
+  float appliedRoll=0, appliedPitch=0, errorX=0, errorY=0;
   FlowVelocitySample velocity;
   HeightTelemetry height;
   bool airborne=false; const char* airborneReason="disarmed";
@@ -104,12 +126,12 @@ struct FlowHoldTelemetry
     return std::snprintf(out, size,
       "FLOWHOLD,control_mode=%s,velocity_valid=%d,P_lateral_deg=%.6g,I_lateral_deg=%.6g,P_longitudinal_deg=%.6g,I_longitudinal_deg=%.6g,timestamp_ms=%lu,snapshot_age_ms=%lu,enabled=%d,active=%d,reason_inactive=%s,flow_valid=%d,flow_age_ms=%lu,raw_x=%.6g,corrected_x=%.6g,deadbanded_x=%.6g,filtered_x=%.6g,kp_x=%.6g,unclamped_roll_correction_deg=%.6g,roll_correction_deg=%.6g,max_roll_deg=%.6g,pilot_roll_input=%.6g,pilot_roll_inside_deadband=%d,base_roll_setpoint_deg=%.6g,final_roll_setpoint_deg=%.6g,imu_valid=%d,armed=%d,"
       "raw_y=%.6g,bias_x=%.6g,bias_y=%.6g,corrected_y=%.6g,deadbanded_y=%.6g,filtered_y=%.6g,kp_y=%.6g,mapped_lateral=%.6g,mapped_longitudinal=%.6g,swap_xy=%d,invert_x=%d,invert_y=%d,"
-      "unclamped_pitch_correction_deg=%.6g,pitch_correction_deg=%.6g,max_pitch_deg=%.6g,roll_active=%d,pitch_active=%d,pitch_reason=%s,roll_stick_centered=%d,pitch_stick_centered=%d,pilot_pitch_input=%.6g,base_pitch_setpoint_deg=%.6g,final_pitch_setpoint_deg=%.6g,preview_valid=%d,preview_reason=%s,preview_roll_deg=%.6g,preview_pitch_deg=%.6g\n",
+      "unclamped_pitch_correction_deg=%.6g,pitch_correction_deg=%.6g,max_pitch_deg=%.6g,roll_active=%d,pitch_active=%d,pitch_reason=%s,roll_stick_centered=%d,pitch_stick_centered=%d,pilot_pitch_input=%.6g,base_pitch_setpoint_deg=%.6g,final_pitch_setpoint_deg=%.6g,preview_valid=%d,preview_reason=%s,preview_roll_deg=%.6g,preview_pitch_deg=%.6g,x_active=%d,y_active=%d,sample_valid=%d,sample_age_ms=%lu,roll_stick_override=%d,pitch_stick_override=%d\n",
       controlMode?"VELOCITY_PI":"DIRECT",int(velocity.valid),double(velocityPX),double(velocityIX),double(velocityPY),double(velocityIY),
       (unsigned long)(timestampUs/1000), (unsigned long)(uint32_t(now-timestampUs)/1000), int(enabled), int(active), reason, int(flowValid), (unsigned long)flowAgeMs,
       double(rawX), double(correctedX), double(deadbandedX), double(filteredX), double(kp), double(unclamped), double(correction), double(maxRoll), double(pilotRoll), int(inside), double(baseRoll), double(finalRoll), int(imuValid), int(armed),
       double(rawY), double(biasX), double(biasY), double(correctedY), double(deadbandedY), double(filteredY), double(kpY), double(mappedLateral), double(mappedLongitudinal), int(swapXY), int(invertX), int(invertY),
-      double(pitchUnclamped), double(pitchCorrection), double(maxPitch), int(active), int(pitchActive), pitchReason, int(inside), int(pitchInside), double(pilotPitch), double(basePitch), double(finalPitch), int(previewValid), previewReason, double(previewRoll), double(previewPitch));
+      double(pitchUnclamped), double(pitchCorrection), double(maxPitch), int(active), int(pitchActive), pitchReason, int(inside), int(pitchInside), double(pilotPitch), double(basePitch), double(finalPitch), int(previewValid), previewReason, double(previewRoll), double(previewPitch), int(swapXY ? pitchActive : active), int(swapXY ? active : pitchActive), int(flowValid), (unsigned long)flowAgeMs, int(!inside), int(!pitchInside));
   }
 };
 
@@ -169,6 +191,7 @@ private:
 // Controller-task owned. Only returned offsets enter the existing angle PID.
 class FlowHold
 {
+  bool _diagHaveSequence=false; uint32_t _diagSequence=0;
 public:
   FlowHoldTelemetry telemetry;
   FlowHoldOffsets update(const FlowHoldInput& in, const FlowHoldGates& g, uint32_t now)
@@ -177,7 +200,17 @@ public:
     telemetry = FlowHoldTelemetry();
     auto& t = telemetry;
     t.height=in.height;
-    t.airborne=_airborne.update(in.height,c.heightSettings,g.armed,now);t.airborneReason=_airborne.reason;
+    t.diagnostics=in.diagnostics;
+    t.newFrame=!_diagHaveSequence || _diagSequence!=in.sequence;
+    _diagHaveSequence=true; _diagSequence=in.sequence;
+    if(in.tofHeightSelected) {
+      HeightTelemetry gateHeight;
+      gateHeight.valid=in.tofHeightValid&&uint32_t(now-in.tofTimestampUs)<150000;
+      gateHeight.height=in.tofHeight;gateHeight.timestampUs=in.publishedUs;
+      t.airborne=_airborne.update(gateHeight,c.heightSettings,g.armed,now);
+    } else t.airborne=_airborne.update(in.height,c.heightSettings,g.armed,now);
+    t.airborneReason=_airborne.reason;
+    t.velocitySettings=c.velocity;
     t.velocity=in.velocity; t.calibrated=in.calibrated; t.controlMode=c.velocity.mode;
     t.timestampUs = now; t.enabled = c.enable; t.flowAgeMs = uint32_t(now-in.flowUs)/1000;
     t.flowValid = in.flowValid; t.imuValid = in.imuValid && g.attitude && uint32_t(now-in.imuUs) < 50000;
@@ -186,6 +219,13 @@ public:
     t.kp = c.kp; t.kpY = c.kpY; t.maxRoll = c.maxRoll; t.maxPitch = c.maxPitch;
     t.pilotRoll = g.pilotRoll; t.pilotPitch = g.pilotPitch;
     t.inside = centered(g.pilotRoll, c.stickDeadband); t.pitchInside = centered(g.pilotPitch, c.stickDeadband);
+    t.eligibility=uint16_t(bool(c.enable)) | (uint16_t(in.calibrated)<<1) |
+      (uint16_t(in.flowValid)<<2) | (uint16_t(uint32_t(now-in.flowUs)<uint32_t(c.timeoutMs)*1000u)<<3) |
+      (uint16_t(g.angleMode)<<4) | (uint16_t(g.armed)<<5) | (uint16_t(g.rxValid)<<6) |
+      (uint16_t(g.noFailsafe)<<7) | (uint16_t(g.throttle)<<8) | (uint16_t(t.inside)<<9) |
+      (uint16_t(t.pitchInside)<<10) | (uint16_t(t.imuValid)<<11) |
+      (uint16_t(c.velocity.mode!=1 || in.velocity.heightValid)<<12) |
+      (uint16_t(uint32_t(now-in.publishedUs)<50000)<<13) | (uint16_t(g.receiver)<<14);
     t.baseRoll = g.baseRollDeg; t.basePitch = g.basePitchDeg;
     t.swapXY = c.swapXY; t.invertX = c.invertX; t.invertY = c.invertY;
     // Invert SENSOR axes first; then route X/Y to lateral/longitudinal.
@@ -206,8 +246,17 @@ public:
     else if(!g.angleMode) reason = "not_angle";
     else if(!g.receiver) reason = "receiver_failsafe";
     else if(!g.throttle) reason = "low_throttle";
+    const auto& bv=in.velocity;const auto& bc=c.velocity;
+    const bool benchChanged=_benchRevision!=c.revision;
+    if(benchChanged){_benchX.reset(bv.sequence);_benchY.reset(bv.sequence);_benchRevision=c.revision;}
+    const bool benchOk=!g.armed&&!sensorReason&&bv.valid&&bv.heightValid&&bv.timingValid&&bv.gyroTimingValid&&
+      bv.revision==c.revision&&uint32_t(now-bv.timestampUs)<uint32_t(c.timeoutMs)*1000u&&(!bc.rotEnable||bv.rotationValid)&&!benchChanged;
+    _benchX.update(bv.lateral,bv.dt,bv.sequence,bc.kpX,bc.kiX,bc.iLimitX,bc.maxRoll,benchOk&&t.inside);
+    _benchY.update(bv.longitudinal,bv.dt,bv.sequence,bc.kpY,bc.kiY,bc.iLimitY,bc.maxPitch,benchOk&&t.pitchInside);
+    t.benchX=_benchX;t.benchY=_benchY;t.benchReason=g.armed?"armed_no_preview":benchOk?"isolated_PI":sensorReason?sensorReason:bv.reason;
     if(c.velocity.mode==1) {
       const auto& v=in.velocity; const auto& vc=c.velocity;
+      t.maxRoll=vc.maxRoll;t.maxPitch=vc.maxPitch;
       const bool changed=_velocityRevision!=c.revision;
       if(changed) { _piX.reset(v.sequence); _piY.reset(v.sequence); _velocityRevision=c.revision; }
       const char* velocityReason=sensorReason;
@@ -216,13 +265,14 @@ public:
       if(!velocityReason && vc.rotEnable&&!v.rotationValid) velocityReason="rotation_invalid";
       if(!reason) reason=velocityReason;
       if(!reason&&!t.airborne)reason=t.airborneReason;
-      _piX.update(v.lateral,v.dt,v.sequence,vc.kpX,vc.kiX,vc.iLimitX,vc.maxRoll,!reason&&t.inside&&!changed);
-      _piY.update(v.longitudinal,v.dt,v.sequence,vc.kpY,vc.kiY,vc.iLimitY,vc.maxPitch,!reason&&t.pitchInside&&!changed);
+      _piX.update(v.lateral,v.dt,v.sequence,vc.kpX,vc.kiX,vc.iLimitX,vc.maxRoll,!reason&&t.inside);
+      _piY.update(v.longitudinal,v.dt,v.sequence,vc.kpY,vc.kiY,vc.iLimitY,vc.maxPitch,!reason&&t.pitchInside);
       t.active=_piX.active;t.pitchActive=_piY.active;
       t.reason=reason?reason:(!t.inside?"pilot_override":(t.active?"none":"waiting_velocity_or_gain"));
       t.pitchReason=reason?reason:(!t.pitchInside?"pilot_override":(t.pitchActive?"none":"waiting_velocity_or_gain"));
       t.velocityPX=_piX.p;t.velocityIX=_piX.i;t.velocityPY=_piY.p;t.velocityIY=_piY.i;
       t.unclamped=_piX.unclamped;t.pitchUnclamped=_piY.unclamped;
+      t.errorX=_piX.error;t.errorY=_piY.error;
       t.correction=_piX.output;t.pitchCorrection=_piY.output;t.maxRoll=vc.maxRoll;t.maxPitch=vc.maxPitch;
       t.finalRoll=t.baseRoll+t.correction;t.finalPitch=t.basePitch+t.pitchCorrection;
       // Bench preview is proportional-only, separate from live PI integral state.
@@ -263,7 +313,8 @@ private:
   static bool centered(float input, float deadband) { return std::isfinite(input) && fabsf(input) <= deadband; }
   static float preprocess(float corrected) { return corrected; } // DIRECT intentionally preserves the v2 path.
   FlowHoldAxis _x, _y, _previewX, _previewY;
-  FlowVelocityPi _piX,_piY;
+  FlowVelocityPi _piX,_piY,_benchX,_benchY;
+  uint32_t _benchRevision=0xffffffffu;
   HeightAirborneGate _airborne;
   uint32_t _velocityRevision=0xffffffffu;
 };

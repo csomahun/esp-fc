@@ -3,6 +3,7 @@
 #include "EscDriver.h"
 #include "Math/Utils.h"
 #include "BlackboxBridge.h"
+#include "MotorLog.h"
 extern "C" {
 #include "blackbox/blackbox_fielddefs.h"
 }
@@ -25,6 +26,7 @@ int Blackbox::begin()
   _flowLog.device=_model.config.blackboxDev;
   _flowLog.debugFieldsEnabled=(_model.config.blackboxFieldsDisabledMask & (1u<<FLIGHT_LOG_FIELD_SELECT_DEBUG_LOG))==0;
   _flowLog.mode=(_model.config.debugMode>=DEBUG_FLOW_PITCH && _model.config.debugMode<=DEBUG_HEIGHT_ESTIMATOR)?_model.config.debugMode-DEBUG_FLOW_PITCH+1:0;
+  if(_model.config.debugMode==DEBUG_FLOW_HOLD) _flowLog.mode=FlowLog::HOLD;
   _model.flowLogStatus.publish(_flowLog);
 
 #ifdef USE_FLASHFS
@@ -289,13 +291,22 @@ void FAST_CODE_ATTR Blackbox::updateData()
   rcCommand[AXIS_THRUST] = _model.state.inputBuffer[AXIS_THRUST];
   for(size_t i = 0; i < 4; i++)
   {
-    motor[i] = Math::clamp(_model.state.outputUs[i], (int16_t)1000, (int16_t)2000);
+    motor[i] = MotorLog::command(_model.state.outputUs[i], _model.state.digitalOutput, _model.state.maxThrottle);
     if(_model.state.digitalOutput)
     {
       motor[i] = PWM_TO_DSHOT(motor[i]);
     }
   }
-  if(_flowLog.mode) {
+  if(_model.config.debugMode == DEBUG_TOF_ALT_HOLD) {
+    for(unsigned i=0;i<8;++i)debug[i]=_model.hoverDebug[i];
+  }
+  else if(_model.config.debugMode == DEBUG_FLOW_ESTIMATOR || _model.config.debugMode == DEBUG_FLOW_CALIBRATION) {
+    FlowAxisTrace::encode(_model.flowHoldControlTelemetry,_model.config.debugMode == DEBUG_FLOW_CALIBRATION,debug);
+  }
+  else if(_model.config.debugMode == DEBUG_FLOW_HOLD) {
+    for(unsigned i=0;i<8;++i) debug[i]=_model.flowHoldDebug.fields[i];
+  }
+  else if(_flowLog.mode) {
     int16_t fields[8];
     FlowLog::fill(_flowLog.mode,_model.flowHoldControlTelemetry,degrees(_model.state.angle.x),degrees(_model.state.angle.y),_model.state.output[AXIS_ROLL],_model.state.output[AXIS_PITCH],fields);
     for(unsigned i=0;i<8;++i)debug[i]=fields[i];

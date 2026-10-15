@@ -13,7 +13,7 @@ void tearDown() {}
 static void calibrate(MotionEstimator& m, float x = -30, float y = 7)
 {
   m.startCalibration(0);
-  for(unsigned i = 1; i <= 100; ++i) m.calibrationSample(x, y, true, i * 40000);
+  for(unsigned i = 1; i <= 150; ++i) m.calibrationSample(x, y, true, i * 40000);
 }
 
 static ImuSample imu(uint32_t time, uint32_t sequence, float ax = 0)
@@ -76,12 +76,12 @@ void test_calibration_invalid_nonfinite_and_timeout()
   m.calibrationSample(NAN, 7, true, 2000);
   m.calibrationSample(1, INFINITY, true, 3000);
   TEST_ASSERT_EQUAL(0, m.zeroCount);
-  m.tick(8000000);
+  m.tick(MotionEstimator::ZERO_TIMEOUT_US);
   TEST_ASSERT_EQUAL(MotionEstimator::FAILED, m.calibration);
   TEST_ASSERT_FALSE(m.biasCalibrated);
-  m.startCalibration(8000000);
-  for(unsigned i = 1; i < 100; ++i) m.calibrationSample(10, -20, true, 8000000 + i * 40000);
-  m.tick(16000000);
+  m.startCalibration(MotionEstimator::ZERO_TIMEOUT_US);
+  for(unsigned i = 1; i < 100; ++i) m.calibrationSample(10, -20, true, MotionEstimator::ZERO_TIMEOUT_US + i * 40000);
+  m.tick(2*MotionEstimator::ZERO_TIMEOUT_US);
   TEST_ASSERT_EQUAL(99, m.zeroCount);
   TEST_ASSERT_EQUAL(MotionEstimator::FAILED, m.calibration);
   TEST_ASSERT_FALSE(m.biasCalibrated);
@@ -90,13 +90,13 @@ void test_calibration_invalid_nonfinite_and_timeout()
 void test_calibration_spread_reset_and_failure_invalidates_bias()
 {
   MotionEstimator m; m.startCalibration(0);
-  for(unsigned i = 1; i <= 100; ++i)
+  for(unsigned i = 1; i <= 150; ++i)
     m.calibrationSample(i % 2 ? -32 : -28, i % 2 ? 3 : 11, true, i * 40000);
   TEST_ASSERT_FLOAT_WITHIN(0.0001, -30, m.biasX);
   TEST_ASSERT_FLOAT_WITHIN(0.0001, 7, m.biasY);
   TEST_ASSERT_FLOAT_WITHIN(0.0001, 2, m.stddevX);
   TEST_ASSERT_FLOAT_WITHIN(0.0001, 4, m.stddevY);
-  m.startCalibration(5000000); m.tick(13000000);
+  m.startCalibration(5000000); m.tick(5000000+MotionEstimator::ZERO_TIMEOUT_US);
   TEST_ASSERT_FALSE(m.biasCalibrated);
   TEST_ASSERT_FLOAT_WITHIN(0.0001, -30, m.biasX); // Numbers retained only as invalid diagnostics.
   m.resetBias();
@@ -310,9 +310,10 @@ void test_calibration_ignores_stale_and_batch_and_duplicate()
   m.onFlow(flow(1000),1,{},400000); // stale
   m.onFlow(flow(440000),2,{},440000,false); // unknown batch timing
   TEST_ASSERT_EQUAL(0,m.zeroCount);
+  m.predict(imu(480000,1),480000);
   m.onFlow(flow(480000),3,{},480000);
   m.onFlow(flow(480000),3,{},480000);
-  TEST_ASSERT_EQUAL(1,m.zeroCount);
+  TEST_ASSERT_EQUAL(0,m.zeroCount); // First reliable frame primes contiguous timing.
 }
 
 void test_mailbox_snapshot_and_default()
@@ -764,9 +765,18 @@ void test_packet_statistics_empty_wide_and_bias_change()
   TEST_ASSERT_TRUE(w.biasChanged); TEST_ASSERT_TRUE(w.correctedX==15); // Per-frame active bias, not retroactive.
 }
 
+ #include "bias_validation_tests.h"
+
 int main()
 {
   UNITY_BEGIN();
+  RUN_TEST(test_bias_diagnostic_hardware_skips_and_variance);
+  RUN_TEST(test_bias_diagnostic_fatal_reasons_progress_and_late_query);
+  RUN_TEST(test_bias_timeout_budget_reset_recovery_and_counters);
+  RUN_TEST(test_bias_hardware_contamination_then_clean_validation);
+  RUN_TEST(test_bias_independent_validation_and_mean_drift);
+  RUN_TEST(test_bias_contiguity_motion_timing_and_attitude);
+  RUN_TEST(test_bias_validation_diagnostic_no_mutation);
   RUN_TEST(test_bias_and_raw_preservation);
   RUN_TEST(test_calibration_invalid_nonfinite_and_timeout);
   RUN_TEST(test_calibration_spread_reset_and_failure_invalidates_bias);

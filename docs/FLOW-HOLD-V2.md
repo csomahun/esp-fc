@@ -1,251 +1,174 @@
-# FLOW HOLD V2: two axes with explicit camera mapping
+# FLOW_HOLD layout 2
 
-The DIRECT path described here remains available. For the selectable velocity PI, rotational calibration/capture and logging extension, see [FLOW-VELOCITY-HOLD.md](FLOW-VELOCITY-HOLD.md).
+Mode **FLOW_HOLD=70**; **MOTOR_ALLOCATION=69**, **MOTOR_OUTPUT=71** remain separate.
+This replaces the earlier FLOW_HOLD raw-X/Y layout. Keep build_info and
+flow_hold_status with the BBL: debug mode number alone cannot identify the layout.
 
-For silent disarmed recording and post-capture output on native USB or UART,
-see [FLOW-HOLD-CAPTURE.md](FLOW-HOLD-CAPTURE.md).
+| debug | DIRECT | VELOCITY_PI |
+|---|---|---|
+| 0 | Roll-routed signed/deadbanded/LPF input, raw units | Lateral velocity, m/s ×1000 |
+| 1 | Pitch-routed signed/deadbanded/LPF input, raw units | Longitudinal velocity, m/s ×1000 |
+| 2 | Actually injected roll offset, degrees ×1000 | Same |
+| 3 | Actually injected pitch offset, degrees ×1000 | Same |
+| 4 | Flow sample age, ms | Same |
+| 5 | Eligibility word | Same |
+| 6 | Activity/state word | Same |
+| 7 | Limits and rejection codes | Same |
 
-Disabled in a fresh/default configuration. All FLOW HOLD settings now persist
-through normal CLI `save` and reboot; see [FLOW-HOLD-PERSISTENCE.md](FLOW-HOLD-PERSISTENCE.md).
-Calibration bias and controller/preview state remain temporary. V2 does not modify the experimental velocity estimator, motor
-pins, mixer, receiver, fusion, underlying PID code or flight-mode logic.
+Signed16 fields; float conversion saturates −32768..32767, nonfinite becomes 0.
+Age saturates at 32767. Bias subtraction can exceed signed16: CLI retains floats.
+The current ±5° correction fits. Numeric velocity without validity is not an
+eligible control input. A zero input alone does not prove a valid measurement.
 
-## What source inspection establishes (and does not)
+## Every flag
 
-`Device/FlowUart.h::push` accepts the existing 14-byte `77 0E ... 99` framing.
-It decodes signed little-endian int16 X from offsets 2–3 and Y from 4–5; repeats
-are at 7–8 and 9–10. `signedLE` subtracts 65536 when the sign bit is set. There
-is no camera orientation metadata, axis swap, sign inversion, board rotation,
-sensor alignment or coordinate transform on these fields before FlowHold.
-SerialManager snapshots raw X/Y and the existing calibrated X/Y biases.
+debug[5], bit=1 means satisfied:
 
-These are reverse-engineered candidate motion fields. The repository does not
-establish a manufacturer-defined aircraft direction, tracking quality, checksum
-or exact physical units. Names X/Y alone cannot prove lateral/longitudinal axes.
-The experimental estimator has a separate provisional axis transform; FlowHold
-does not consume that transform or its velocity estimates.
+| Bit | Condition |
+|---|---|
+| 0 | flow_hold_enable |
+| 1 | calibration valid |
+| 2 | flow sample valid |
+| 3 | flow age below configured timeout |
+| 4 | ANGLE active in existing FlowHold gate |
+| 5 | armed |
+| 6 | receiver channels valid, no RX loss |
+| 7 | no RX failsafe, failsafe phase IDLE |
+| 8 | existing `!isThrottleLow()` gate |
+| 9 | roll stick centered |
+| 10 | pitch stick centered |
+| 11 | IMU valid/fresh, attitude finite |
+| 12 | DIRECT, or PI sample heightValid |
+| 13 | serial snapshot younger than 50 ms |
+| 14 | actual combined receiver gate |
+| 15 | reserved zero |
 
-V1 assumed X was lateral, based on the earlier hand measurement that rightward
-motion produced negative corrected X. The new forward/backward flight behavior
-does not establish the current sensor mounting or Y sign. It also does not prove
-that roll injection secretly writes pitch: source injection is explicitly X/roll
-in V1. Incorrect feedback orientation, rotation-induced flow and coupled aircraft
-dynamics remain possible causes; inspect level hand motion before enabling hold.
+debug[6]: bit0 roll active AND ANGLE; bit1 pitch active AND ANGLE;
+bit2 VELOCITY_PI (0 DIRECT); bit3 new UART sequence observed this iteration;
+bit4 auto-zero enabled for this boot; bits5–6 calibration enum (0 IDLE,
+1 COLLECTING, 2 COMPLETE, 3 FAILED); bit7 snapshot exists; bit8 velocity valid;
+bit9 flow timing valid; bit10 gyro timing valid; bit11 rotation compensation valid;
+bit12 airborne gate; bits13–15 reserved zero.
 
-**Actual signs of camera X/Y for the current mounting remain a hardware
-measurement, not a conclusion of this software change.** Raw values may retain
-either sign because of bias: compare `raw_x - bias_x` / `raw_y - bias_y`, not raw
-sign alone. A motion-free transverse component should be near its bias.
+WAIT_SENSOR/WAIT_STATIONARY are COLLECTING sub-states, named in CLI. Bit3 includes
+first observation and does not imply a filter update when disabled. Decimated
+logging may miss the one-iteration flag. PI also requires matching revision,
+freshness, timing, airborne gating and optional rotation validity; height alone
+is insufficient. Per-axis stick override is independent.
 
-## Mapping and control law
+debug[7]: bit0 active roll request clamped; bit1 active pitch request clamped;
+bit2 injected offset nonfinite (encoded zero); bits3–8 roll reason;
+bits9–14 pitch reason; bit15 reserved zero. Decode reasons with `(word>>3)&63`
+and `(word>>9)&63`. Codes:
 
-```
-corrected_x = raw_x - bias_x
-corrected_y = raw_y - bias_y
-sx = invert_x ? -corrected_x : corrected_x
-sy = invert_y ? -corrected_y : corrected_y
-
-swap_xy=0: mapped_lateral=sx, mapped_longitudinal=sy
-swap_xy=1: mapped_lateral=sy, mapped_longitudinal=sx
-```
-
-Mapped telemetry reports these components BEFORE deadband/filter/gain.
-For each sensor component independently: soft deadband, PT1 using actual new
-sample dt, its own Kp, then the destination aircraft-axis clamp. X/Y gains,
-deadbands and LPFs stay with the SENSOR component when swapped. Roll/pitch clamps
-and pilot stick gates stay with the AIRCRAFT axis. For example, with swap=1 and
-kp_y=0, Y contributes no roll correction; a nonzero kp_x may contribute pitch.
-
-Inversion is applied BEFORE swap and applies to the original sensor axis.
-`filtered_x/y` and `deadbanded_x/y` refer to these sign-adjusted sensor components
-in the actual control path, not world velocity. Positive mapped lateral requests
-positive/right roll; positive mapped longitudinal requests positive/nose-down
-pitch (forward). Negative values request left roll and nose-up/backward pitch.
-The default swap=0 and inversions=0 preserve V1's X-to-roll behavior.
-
-Controller::outerLoop adds the two returned offsets in radians to desiredAngle.x
-and desiredAngle.y immediately before the existing outer attitude PIDs. Rate PID,
-mixer, motor mapping and measured attitude are untouched. No height, flow scale,
-integrated displacement or I/D term is used. Preprocessing retains the rotation
-compensation TODO; no gyro compensation is invented here.
-
-## CLI settings and bounds
-
-Use `set <name> <value>` / `get <name>`.
-
-| Setting | Default | Allowed |
-| --- | ---: | --- |
-| flow_hold_enable | 0 | integer 0/1 |
-| flow_hold_kp_x | 0 | 0–1 degrees/count |
-| flow_hold_kp_y | 0 | 0–1 degrees/count |
-| flow_hold_deadband_x | 0 | 0–32768 counts |
-| flow_hold_deadband_y | 0 | 0–32768 counts |
-| flow_hold_lpf_hz_x | 3 | 0.1–10 Hz |
-| flow_hold_lpf_hz_y | 3 | 0.1–10 Hz |
-| flow_hold_max_roll_deg | 1 | 0–5 degrees |
-| flow_hold_max_pitch_deg | 1 | 0–5 degrees |
-| flow_hold_swap_xy | 0 | integer 0/1 |
-| flow_hold_invert_x | 0 | integer 0/1 |
-| flow_hold_invert_y | 0 | integer 0/1 |
-| flow_hold_stick_deadband | 0.05 | 0–0.2 normalized |
-| flow_hold_sample_timeout_ms | 120 | integer 20–150 ms |
-
-Legacy `flow_hold_lpf_hz` remains an alias of `flow_hold_lpf_hz_x`, not a setter
-for both axes. Invalid/nonfinite/out-of-range values leave configuration unchanged.
-
-## Gates and reset behavior
-
-Applied corrections require master enable, armed, Angle mode, non-gimbal mixer,
-valid receiver without failsafe/RX loss, throttle above minCheck, completed bias
-calibration (not collecting), parser-valid flow younger than the configured timeout,
-valid fresh IMU/finite attitude, and a serial input heartbeat younger than 50 ms.
-IMU freshness is also 50 ms, using the existing diagnostic validity definition.
-
-Each axis additionally requires its relevant stick centered and nonzero source
-gain/destination clamp. Roll override clears only the source routed to roll;
-pitch override clears only the source routed to pitch, including when swapped.
-Common gate failure clears both immediately on the controller iteration. A
-configuration/mapping change clears both histories. Bias changes reset their
-source history. Current samples are discarded on reset; one subsequent new frame
-primes time, the following frame starts PT1 from zero. No stale correction is held,
-and no disarmed preview history is transferred into armed control.
-
-## Debug, timed streaming and disarmed preview
-
-```
-flow_hold_debug
-flow_hold_stream 10
+```text
+0 none                       1 disabled
+2 disarmed                   3 not_angle
+4 receiver_failsafe          5 low_throttle
+6 source_stale               7 imu_invalid
+8 bias_uncalibrated           9 flow_invalid
+10 flow_stale                11 pilot_override
+12 zero_gain_or_limit        13 starting
+14 waiting_new_flow          15 velocity_invalid
+16 velocity_timing_invalid   17 rotation_invalid
+18 waiting_velocity_or_gain  19 height_invalid
+20 below_deactivate_height   21 below_activate_height
+22 activation_dwell          23 not_ready
+24 stale_or_calibration      25 height_or_imu_invalid
+26 scale_unconfigured        27 flow_timing
+28 attitude_or_yaw           29 rotation_unconfigured_or_timing
+30 rotation_spike            31 velocity_outlier
+32 priming                   63 unknown
 ```
 
-Existing commands are extended; no new arming or flight-mode command is added.
-Stream rate remains `flow_stream_hz` (default 5 Hz), duration 1–3600 seconds, with
-the same nonblocking TX chunks/backpressure and auto-stop. Existing hardware-UART
-CLI restrictions still apply; one-shot debug is also usable over the existing
-CLI connection. Native USB timed streaming remains unsupported by that transport
-gate. A timed stream ending does not disable flight control.
+The helper's unknown=255 is packed as63. The original controller selects the
+primary reason; other failed basic conditions remain visible in debug[5].
 
-Rows include raw_x/y, bias_x/y, corrected_x/y, deadbanded_x/y, filtered_x/y,
-mapped_lateral/longitudinal, mapping flags, both gains/clamps, roll/pitch corrections,
-roll_active/pitch_active, roll/pitch inactive reasons, roll_stick_centered and
-pitch_stick_centered, base/final angle targets, flow validity/age, IMU validity,
-armed state and telemetry snapshot age. Legacy `active` / `reason_inactive`
-remain roll aliases.
+## Data paths
 
-While DISARMED, independent preview filters calculate `preview_roll_deg` and
-`preview_pitch_deg`. These are hypothetical requests using the configured gains,
-mapping and clamps. They ignore master enable, sticks, mode, receiver and throttle
-for bench observation, but still require calibrated fresh valid flow/IMU and a
-fresh heartbeat. `preview_valid=1` means at least one preview axis has completed
-startup with nonzero gain/limit; a zero-gain axis stays zero. `preview_reason`
-explains unavailable data. Preview is cleared when armed and never enters the
-returned offsets, desiredAngle, PIDs or motor outputs.
+DIRECT: signed UART → bias subtraction/finite handling → sensor invertX/Y →
+per-sensor deadband → per-sensor LPF on new frames → signed gain → swap routing
+with source gain/deadband/LPF → destination angle limit → ANGLE target addition.
+debug[0/1] are routed LPF values BEFORE gain. CLI mapped_lateral/longitudinal are
+BEFORE deadband/LPF. DIRECT has NO rotation or height compensation. Physical signs
+require known sensor orientation and saved invert/swap/gain settings.
 
-Applied `roll_correction_deg` and `pitch_correction_deg` remain EXACTLY ZERO while
-disarmed; actual `filtered_x/y` are also reset. Use the separate preview fields
-to observe hypothetical disarmed commands. With zero gains at boot all requests
-are zero. Mapping telemetry still exposes the corrected sensor orientation.
+PI reuses estimator mapping, scale, height, optional roll/pitch rotational
+subtraction and velocity filtering. Targets are zero; errors are minus velocity.
+Actual P/I/error/unclamped/output variables are copied, not recalculated.
+FLOWVEL exposes raw, mapped, rotational and translational values and gyro inputs.
+Yaw rotation compensation is not implemented. Read estimator validity flags.
 
-## Disarmed bench procedure (no propellers)
+Controller::outerLoop captures base angles before actual addition, final angles
+afterward, injected offsets, measured attitude/heading and outer-PID rate targets.
+The existing mailbox publishes this completed coherent snapshot. CLI does not run
+filters or controllers. In rate mode actual_angle=0 and diagnostic base/final/
+injected angles are zero: they are not active zero-degree commands.
 
-1. Remove propellers, physically isolate motor power, power FC/sensors/receiver
-   normally, and keep the aircraft DISARMED throughout. Keep normal stabilized
-   attitude estimation running. No arming workaround is needed for V2 preview.
-2. Keep `set flow_hold_enable 0`. Place the level camera over a textured surface
-   at fixed height and run existing `flow_calibrate_zero`; wait for success.
-3. Start with swap/invert all zero and collect a `flow_hold_stream 10` window for
-   each direction: RIGHT, LEFT, FORWARD, BACKWARD. Translate the COMPLETE level
-   aircraft without tilting it. Observe corrected components and dominant axis;
-   raw values should move above/below their calibrated biases, not necessarily
-   cross raw zero. Hold still between motions until the LPF settles.
-4. If lateral hand motion dominates X, keep swap=0. If it dominates Y and
-   forward/back motion dominates X, set swap=1. If neither axis cleanly separates
-   the directions, do not enable control: this simple 90-degree/reflection mapping
-   cannot fix an arbitrary mounting angle or an unverified sensor signal.
-5. Choose the inversion on the sensor axis routed to lateral so RIGHT produces
-   mapped_lateral < 0 and LEFT > 0. Choose the inversion on the axis routed to
-   longitudinal so FORWARD produces mapped_longitudinal < 0 and BACKWARD > 0.
-6. Still disarmed with master OFF, set both gains to a small preview value:
+## CLI and scope
 
-   ```text
-   set flow_hold_kp_x 0.01
-   set flow_hold_kp_y 0.01
-   set flow_hold_max_roll_deg 1
-   set flow_hold_max_pitch_deg 1
-   flow_hold_stream 10
-   ```
+`flow_hold_status` is new, disarmed-only, and refuses competing capture/stream.
+It queues one snapshot, pumping at most64 bytes per service call according to
+availableForWrite. ARM or CLI exit cancels sending. No serial flush/wait is added.
+FLOWHOLD reports raw/bias/corrected/deadbanded/filtered X/Y, mapping, gains, limits,
+unclamped/clamped correction, P/I, pilot/base/final commands. FLOWVEL reports
+estimator intermediates, actual used height/source/validity and velocities.
+Additional lines provide frame counters/rate, calibration phase/reason/samples/
+stddev/auto-zero, actual offsets, attitude/heading, rate targets, scales, override
+and PI errors. These are controller-consumed sensor statistics, not live rereads.
+`flow_calibration_status` additionally provides rejects, elapsed time and result.
+`flow_debug` and `flow_hold_debug` remain available.
 
-   Repeat each translation. After filter startup/settling, expect:
+No quality/confidence semantics are known for this experimental UART protocol;
+status prints quality=UNAVAILABLE. Undocumented protocol bytes may exist.
 
-   | Hand motion | Mapped lateral | Mapped longitudinal | Hypothetical request |
-   | --- | --- | --- | --- |
-   | RIGHT | negative | near zero | preview roll negative: LEFT |
-   | LEFT | positive | near zero | preview roll positive: RIGHT |
-   | FORWARD | near zero | negative | preview pitch negative: BACKWARD/nose up |
-   | BACKWARD | near zero | positive | preview pitch positive: FORWARD/nose down |
+Eight channels cannot retain every raw/intermediate signal AND attitude target
+time series. A later CLI snapshot does NOT reconstruct missing flight history.
+Exact attitude/base/final-angle histories are not recoverable from gyro integration
+or raw rcCommand; additional log fields/capture would be needed. This compact mode
+does retain filtered input → applied offset → standard rate/PID → motor response.
 
-   Applied corrections and roll_active/pitch_active must remain zero/false.
-   Opposite hand motions should produce opposite preview signs. If they do not,
-   resolve orientation/bias/rotation effects before any flight activation.
-7. Disconnect the flow data input: preview_valid must become false and preview
-   requests zero at timeout. Covering the lens is not a reliable stale-frame test.
-8. Restore both gains to zero and keep master off when finished. Use `save` to
-   retain verified settings; unsaved changes are lost at reboot.
+Standard gyroADC/setpoint/axisP/I/D/F/rcCommand/motor fields are not disabled.
+Existing field masks/sensor enables still apply. Setpoint is actual desiredRate
+in degrees/s. rcCommand derives from inputBuffer, not processed ANGLE input.
+There is no separate new axisSum: P+I+D+F is reconstructable but need not equal
+limited/TPA-scaled mixer input. Yaw gyro/setpoint/I remain available; heading is CLI.
+baroAlt remains conditional, in cm, and is not automatically FLOW height.
+Height source:0 invalid,1 override,2 fused baro+IMU,3 filtered baro fallback.
+No ToF/VL53L0X support was added.
 
-Under the UNVERIFIED no-swap/no-invert orientation, the target corrected signs
-would be RIGHT X<0/Y≈0, LEFT X>0/Y≈0, FORWARD X≈0/Y<0, BACKWARD X≈0/Y>0. These are
-the desired convention to test, not a claim that this camera currently emits it.
-For other mappings, the source component/sign follows the equations above.
+## Motors
 
-## QUADX motor effects
+MOTOR_ALLOCATION is unchanged. Detailed scaling/bound flags require a second
+comparable recording; separate flights are not synchronized. Earlier logging-only
+work already removed analog 2000 clipping: header/sample use max(2000,maxThrottle),
+bounded to signed16, preserving configured2100. Digital/DShot is unchanged.
+MOTOR_OUTPUT [0..3] is outputUs after stop handling; [4..7] is driver write argument
+(0 means no driver call). motor_output_status reports initialized driver settings,
+not live register readback or a measured electrical pulse. No motor behavior changed.
 
-Verified order: M1/GPIO12 right rear, M2/GPIO13 right front, M3/GPIO21 left rear,
-M4/GPIO14 left front. Existing roll coefficients are [-1,-1,+1,+1], pitch
-coefficients [+1,-1,+1,-1]. Positive roll lowers the right side; positive pitch
-raises the rear/lowers the nose. Arrows describe the corrective contribution with
-ordinary positive PID gains and available output headroom, not an unconditional
-instantaneous motor value in the presence of other PID terms/saturation.
+## Test flight
 
-| Requested correction | M1 / 12 | M2 / 13 | M3 / 21 | M4 / 14 |
-| --- | --- | --- | --- | --- |
-| LEFT roll (negative) | ↑ | ↑ | ↓ | ↓ |
-| RIGHT roll (positive) | ↓ | ↓ | ↑ | ↑ |
-| FORWARD pitch (positive) | ↑ | ↓ | ↑ | ↓ |
-| BACKWARD pitch (negative) | ↓ | ↑ | ↓ | ↑ |
+1. Save build_info/configuration. `set debug_mode FLOW_HOLD`, then `save`.
+2. Boot motionless; first check without props: calibration READY, valid=1,100 samples.
+   Save flow_hold_status. FLOW enabling remains a separate setting.
+3. Only with an otherwise verified, undamaged and controllable aircraft, short
+   ANGLE hover in clear space. This change does not fix the previously reported
+   damaged propeller or disarmed motor-start problem.
+4. Briefly center sticks, observe drift, intervene immediately on instability.
+   Do not permit a wall collision to obtain a longer log.
+5. Land/disarm, download original BBL and decode. Inspect active/reason bits,
+   input→offset sign, setpoint→gyro tracking, then motor bounds. Keep CLI/build info.
+6. For allocation details repeat with MOTOR_ALLOCATION only if the aircraft is safe.
 
-The new real-controller/mixer tests verify all four directions. The preview
-does not actuate these motor contributions while disarmed.
+## Files and validation
 
-## Files changed
+This extension: Control/FlowHold.h, SerialManager.cpp, Controller.cpp,
+Blackbox/FlowHoldDebug.h, Cli.h, test/test_flow_hold/test_flow_hold.cpp, this document.
+Existing uncommitted auto-zero and motor-log work is retained. No PID, gain,
+control gate, mixer, endpoint or driver behavior changes in this extension.
+Diagnostics cost copying/formatting time; no hardware timing benchmark was run.
+CLI queue uses8192 bytes. No flash or motor starts.
 
-- `lib/Espfc/src/Control/FlowHold.h`: independent axes, mapping, telemetry, isolated preview.
-- `lib/Espfc/src/Controller.h` and `Controller.cpp`: two returned angle offsets and pitch stick input.
-- `lib/Espfc/src/SerialManager.cpp`: snapshot raw Y and calibrated bias Y.
-- `lib/Espfc/src/Cli.h`: runtime parameters and expanded debug row/help.
-- `lib/Espfc/src/MotionStream.h`: bounded row capacity increased to 2048 bytes.
-- `test/test_flow_hold/test_flow_hold.cpp`: V2 coverage and retained V1 regressions.
-- `docs/FLOW-HOLD-V1.md`: link to this superseding guide.
-- `docs/FLOW-HOLD-V2.md`: this guide.
-
-The existing CLI exit/reboot/arming-inhibit behavior is unchanged. V2's disarmed
-preview solves orientation inspection without enabling an armed bench workaround;
-it does not introduce a new flight activation interface. Configuration persistence
-was subsequently added through normal `save`; bias still requires calibration
-after reboot, independently of a saved enable flag. This now runs automatically
-once at stationary startup; see [FLOW-STARTUP-CALIBRATION.md](FLOW-STARTUP-CALIBRATION.md).
-
-## Validation results
-
-- `pio test -c test/imu.ini -e native`: **106/106 passed**, comprising 35 FlowHold
-  tests and 71 existing sensor/diagnostic tests. Coverage includes all eight mapping
-  combinations, independent overrides even when swapped, signed X/Y and bias,
-  independent filter dt/deadband, destination clamps, gates, mapping reset, disarmed
-  preview isolation, bounded streaming, real angle PID injection and QUADX signs.
-- `pio test -e native`: all 11 suites attempted; generic native compilation still
-  fails on existing Windows ArduinoFake Print/String overload ambiguity for
-  size_t/unsigned long long in CLI/Logger. This is not an all-suite pass.
-- `pio run -e esp32s3`: **successful**, using the user's existing custom 16 MB S3
-  board configuration unchanged. Flash 956,901 / 6,553,600 bytes (14.6%); RAM
-  84,920 / 327,680 bytes (25.9%). No firmware upload was performed.
-- Logs: `.pio/flow-hold-v2-tests.log`, `.pio/flow-hold-v2-all-native.log`,
-  `.pio/flow-hold-v2-s3-build.log`. Physical camera orientation and flight response
-  are not established by these host tests; use the disarmed procedure above.
+Full native suite:346/346 passed. ESP32-S3:SUCCESS.
+Logs: `.pio/flow-hold-comprehensive-tests.log`, `.pio/flow-hold-comprehensive-build.log`.
