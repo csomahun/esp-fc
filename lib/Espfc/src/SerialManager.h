@@ -10,6 +10,7 @@
 #include "Cli.h"
 #include "Sensor/IrObstacleInput.h"
 #include "Telemetry.h"
+#include "Control/SerialVisitSchedule.h"
 
 namespace Espfc {
 
@@ -24,10 +25,11 @@ class SerialManager
     static Device::SerialDevice * getSerialPortById(SerialPort portId);
 
   private:
+    void serviceFlow(size_t port);
+    int serviceOrdinaryPort();
     void next()
     {
-      _current++;
-      if(_current >= SERIAL_UART_COUNT) _current = 0;
+      _current=SerialVisitSchedule::next(_current,SERIAL_UART_COUNT);
     }
 
     Model& _model;
@@ -40,6 +42,9 @@ class SerialManager
     size_t _current;
     Output::OutputIBUS _ibus;
     Device::FlowUart _flow;
+    FlowHeightContext _heightFailure;
+    TofHeightDiagnostics _heightFrameScratch;
+    HeightReject _tofFrameHeightReason=HeightReject::FRAME_UNAVAILABLE;
     Sensor::IrObstacleInput _ir;
 };
 

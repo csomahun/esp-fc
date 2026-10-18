@@ -31,6 +31,12 @@ class GyroSensor: public BaseSensor
 
   private:
     void calibrate();
+    struct FlowGyroCorrection { VectorFloat bias; bool ready=false; };
+    // filter owns calibration; read owns FLOW production. Never read live bias
+    // across cores while calibration can modify its float components.
+    Diagnostic::Mailbox<FlowGyroCorrection> _flowCorrectionMailbox;
+    FlowGyroCorrection _flowCorrection;
+
 
     Math::Sma<VectorFloat, 8> _sma;
     Math::Sma<VectorFloat, 8> _dyn_notch_sma;

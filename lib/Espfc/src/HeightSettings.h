@@ -14,7 +14,7 @@ struct HeightSettings {
     const auto r=[](float v,float a,float b){return std::isfinite(v)&&v>=a&&v<=b;};
     return r(baroLpf,.5,5)&&r(accelLpf,2,20)&&r(posGain,.2,5)&&r(velGain,.05,4)&&
       r(outlier,.2,3)&&r(noiseThreshold,.03,1)&&r(activate,.08,1)&&r(deactivate,0,activate-.02f)&&
-      activateMs>=250&&activateMs<=2000&&lossMs>=200&&lossMs<=1000&&r(cameraOffset,0,.5);
+      activateMs>=50&&activateMs<=2000&&lossMs>=200&&lossMs<=1000&&r(cameraOffset,0,.5);
   }
   bool set(const char* n,float v) {
     if(!std::isfinite(v))return false;
@@ -28,7 +28,7 @@ struct HeightSettings {
     else if(!strcmp(n,"height_camera_ground_offset_m"))c.cameraOffset=v;
     else if(!strcmp(n,"flow_hold_activate_height_m"))c.activate=v;
     else if(!strcmp(n,"flow_hold_deactivate_height_m"))c.deactivate=v;
-    else if(!strcmp(n,"flow_hold_activate_delay_ms")) {if(floorf(v)!=v||v<250||v>2000)return false;c.activateMs=int(v);}
+    else if(!strcmp(n,"flow_hold_activate_delay_ms")) {if(floorf(v)!=v||v<30||v>2000)return false;c.activateMs=int(v);}
     else if(!strcmp(n,"height_baro_timeout_ms")) {if(floorf(v)!=v||v<200||v>1000)return false;c.lossMs=int(v);}
     else return false;
     if(!c.valid())return false;

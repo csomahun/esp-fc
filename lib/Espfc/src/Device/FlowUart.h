@@ -62,6 +62,8 @@ struct FlowState
   uint32_t validFrames = 0, invalidFrames = 0;
   uint32_t headerErrors = 0, footerErrors = 0, timeoutErrors = 0;
   uint32_t mismatchFrames = 0,bufferedBatchFrames=0,delayedAssemblyFrames=0;
+  uint32_t errorBoundaryFrames=0,unreliableFrames=0,lastUnreliableUs=0;
+  uint8_t lastTimingFlags=0,lastUnreliableFlags=0;
 };
 
 // Experimental 77 0E ... 99 framing. No checksum/quality semantics are known.
@@ -171,6 +173,10 @@ class FlowUart
           const uint32_t errors = _state.invalidFrames + _state.headerErrors;
           if(!isolated)++_state.bufferedBatchFrames;
           if(_state.sample.assemblyUs>5000)++_state.delayedAssemblyFrames;
+          // Diagnostics only; preserve the existing parser eligibility predicate.
+          _state.lastTimingFlags=uint8_t(!isolated)|(uint8_t(errors!=_consumerErrors)<<1)|(uint8_t(_state.sample.assemblyUs>5000)<<2);
+          if(errors!=_consumerErrors)++_state.errorBoundaryFrames;
+          if(_state.lastTimingFlags){++_state.unreliableFrames;_state.lastUnreliableFlags=_state.lastTimingFlags;_state.lastUnreliableUs=now;}
           consume(_state.sample, _state.validFrames,
                   isolated && errors == _consumerErrors && _state.sample.assemblyUs<=5000);
           _consumerErrors = errors;

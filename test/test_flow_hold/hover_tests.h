@@ -79,7 +79,9 @@ void altitude_pilot_override_and_disabled_identity() {
 }
 void hover_height_source_policies() {
   HoverRig r;Diagnostic::HeightSample baro(.8f,r.time,true,2);
-  for(int source=0;source<4;++source){r.c.heightSource=source;auto h=selectHoverHeight(r.c,r.f.state,baro,r.time);
+  for(int source=0;source<4;++source){r.c.heightSource=source;
+    if(source==1)TEST_ASSERT_FALSE(selectHoverHeight(r.c,r.f.state,baro,r.time).valid);
+    r.sample(500);auto h=selectHoverHeight(r.c,r.f.state,baro,r.time);
     if(source==0||source==1){TEST_ASSERT_EQUAL(4,h.source);TEST_ASSERT_EQUAL_FLOAT(.5f,h.meters);}
     else if(source==2){TEST_ASSERT_EQUAL(2,h.source);TEST_ASSERT_EQUAL_FLOAT(.8f,h.meters);}else TEST_ASSERT_FALSE(h.valid);
   }
@@ -94,7 +96,7 @@ void hover_settings_persistence_migration() {
   MemoryEeprom e;ConfigStorage<MemoryEeprom> store(e);store.begin();ModelConfig c;
   c.hover.tofEnable=1;c.hover.altEnable=1;c.hover.heightSource=1;c.hover.kpHeight=.8f;c.hover.kpVelocity=.2f;c.hover.kiVelocity=.1f;
   TEST_ASSERT_EQUAL(STORAGE_SAVE_SUCCESS,store.write(c));ModelConfig restored;TEST_ASSERT_EQUAL(STORAGE_LOAD_SUCCESS,store.load(restored));
-  TEST_ASSERT_EQUAL_MEMORY(&c.hover,&restored.hover,sizeof(HoverSettings));TEST_ASSERT_EQUAL(14,e.bytes[1]);
+  TEST_ASSERT_EQUAL_MEMORY(&c.hover,&restored.hover,sizeof(HoverSettings));TEST_ASSERT_EQUAL(16,e.bytes[1]);
   e.bytes[1]=11;e.bytes[2]=store.V11_SIZE&255;e.bytes[3]=store.V11_SIZE>>8;
   restored.hover.minActivationHeight=.9f;restored.hover.recaptureMs=999;
   TEST_ASSERT_EQUAL(STORAGE_LOAD_SUCCESS,store.load(restored));TEST_ASSERT_EQUAL_MEMORY(&c,&restored,store.V11_SIZE);
@@ -188,4 +190,39 @@ void altitude_baseline_headroom() {
   TEST_ASSERT_FLOAT_WITHIN(.00001,.02f,r.a.state.correction);TEST_ASSERT_EQUAL_FLOAT(0,r.a.state.i);
   r.step(.98f,false);r.sample(500);r.step(-.98f);r.sample(800);
   TEST_ASSERT_FLOAT_WITHIN(.00001,-1,r.step(-.98f));TEST_ASSERT_EQUAL_FLOAT(0,r.a.state.i);
+}
+
+void tof_grace_raw_rejection_and_strict_expiry(){
+ HoverRig r;r.sample(600);r.sample(600);
+ const float filtered=r.f.state.filtered,velocity=r.f.state.velocity;
+ const uint32_t last=r.time;
+ r.f.sample(8190,4,last+40000,0,0,true,r.c);
+ TEST_ASSERT_FALSE(r.f.state.valid);TEST_ASSERT_TRUE(r.f.state.retained);
+ TEST_ASSERT_EQUAL_UINT32(8190,r.f.state.distanceMm);
+ TEST_ASSERT_EQUAL(TofError::RANGE_STATUS,r.f.state.error);
+ TEST_ASSERT_EQUAL_FLOAT(filtered,r.f.state.filtered);TEST_ASSERT_EQUAL_FLOAT(velocity,r.f.state.velocity);
+ const auto h=selectHoverHeight(r.c,r.f.state,{},last+40000);
+ TEST_ASSERT_TRUE(h.valid);TEST_ASSERT_EQUAL_UINT32(last,h.timestampUs);
+ TEST_ASSERT_EQUAL_FLOAT(filtered,h.meters);
+ r.f.sample(8190,4,last+149999,0,0,true,r.c);
+ TEST_ASSERT_TRUE(r.f.state.fresh(last+149999));
+ r.f.tick(last+150000);TEST_ASSERT_FALSE(r.f.state.fresh(last+150000));
+ TEST_ASSERT_FALSE(selectHoverHeight(r.c,r.f.state,{},last+150000).valid);
+ TEST_ASSERT_EQUAL_UINT32(1,r.f.state.graceExpirations);
+ TEST_ASSERT_EQUAL_UINT32(last,r.f.state.controlTimestampUs());
+ TEST_ASSERT_EQUAL(TofError::RANGE_STATUS,r.f.state.error);
+}
+void tof_grace_recovery_preserves_filter(){
+ HoverRig r;r.sample(600);const auto last=r.time;const float filtered=r.f.state.filtered;
+ r.f.sample(8190,4,last+40000,0,0,true,r.c);
+ r.f.sample(600,11,last+80000,0,0,true,r.c);
+ TEST_ASSERT_TRUE(r.f.state.valid);TEST_ASSERT_FALSE(r.f.state.retained);
+ TEST_ASSERT_TRUE(r.f.state.velocityValid);
+ TEST_ASSERT_FLOAT_WITHIN(1e-6,filtered+(.08f/(.08f+1/(6.283185307f*r.c.lpf)))*(.6f-filtered),r.f.state.filtered);
+ TEST_ASSERT_EQUAL_UINT32(last+80000,r.f.state.lastValidUs);
+ r.f.sample(600,11,last+90000,NAN,0,false,r.c);
+ TEST_ASSERT_FALSE(r.f.state.fresh(last+90000));
+ r.f.sample(8190,4,last+100000,0,0,true,r.c);
+ TEST_ASSERT_FALSE(r.f.state.retained); // a soft failure must not resurrect a hard-invalid episode
+
 }

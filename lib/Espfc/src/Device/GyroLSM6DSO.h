@@ -128,7 +128,7 @@ class GyroLSM6DSO: public GyroDevice
     {
       int16_t buffer[3];
 
-      _bus->readFast(_addr, LSM6DSO_REG_OUTX_L_XL, 6, (uint8_t*)buffer);
+      if(_bus->readFast(_addr, LSM6DSO_REG_OUTX_L_XL, 6, (uint8_t*)buffer)!=6)return 0;
 
       v.x = buffer[0];
       v.y = buffer[1];

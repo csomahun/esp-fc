@@ -18,8 +18,8 @@ void flow_time_trace_first_irregular_missing_delayed_and_wrap(){
  r.frame(0,0,1,2,44000);TEST_ASSERT_FLOAT_WITHIN(.000001,.044,r.m.controlVelocity.deltaRoll);
  r.frame(0,0,1,2,80000);TEST_ASSERT_FLOAT_WITHIN(.000001,.080,r.m.controlVelocity.deltaRoll);
  // A missing physical frame is unknowable: host sequence only. An 80 ms gap is integrated as 80 ms.
- r.frame(0,0,1,2,40000,false);TEST_ASSERT_FALSE(r.m.controlVelocity.gyroTimingValid);
- r.frame(0,0,1,2,40000);TEST_ASSERT_FALSE(r.m.controlVelocity.gyroTimingValid);
+ r.frame(0,0,1,2,40000,false);TEST_ASSERT_TRUE(r.m.controlVelocity.retainedTiming);TEST_ASSERT_FALSE(r.m.timeTrace.row(r.m.timeTrace.count-1).timing);TEST_ASSERT_FALSE(r.m.gyroCoverage.integral.valid);
+ r.frame(0,0,1,2,40000);TEST_ASSERT_TRUE(r.m.controlVelocity.retainedTiming);TEST_ASSERT_FALSE(r.m.timeTrace.row(r.m.timeTrace.count-1).timing);
  r.frame(0,0,1,2,40000);TEST_ASSERT_TRUE(r.m.controlVelocity.gyroTimingValid);
  for(unsigned i=0;i<40;++i)r.frame(0,0,1,2,40000);
  TEST_ASSERT_EQUAL(32,r.m.timeTrace.count);TEST_ASSERT_EQUAL(46,r.m.timeTrace.total);
@@ -30,8 +30,8 @@ void flow_time_trace_first_irregular_missing_delayed_and_wrap(){
 }
 
 void flow_time_trace_optical_frame_identity(){
- static_assert(sizeof(Diagnostic::FlowTimeTrace::Row)==100,"Trace row RAM accounting");
- static_assert(sizeof(Diagnostic::FlowTimeTrace)==3212,"Trace RAM accounting");
+ static_assert(sizeof(Diagnostic::FlowTimeTrace::Row)==108,"Trace row RAM accounting");
+ static_assert(sizeof(Diagnostic::FlowTimeTrace)==3468,"Trace RAM accounting");
  Rig r;r.c.enable=0;r.c.velocity.rotEnable=1;
  r.c.velocity.rotXRoll=-9192.99f;r.c.velocity.rotXPitch=189.87f;
  r.c.velocity.rotYRoll=-233.58f;r.c.velocity.rotYPitch=9369.13f;

@@ -111,7 +111,7 @@ void legacy_migration_preserves_prefix() {
     TEST_ASSERT_EQUAL(STORAGE_LOAD_SUCCESS,store.load(loaded));
     TEST_ASSERT_EQUAL_MEMORY(&old,&loaded,prefix);
     TEST_ASSERT_EQUAL(9,loaded.inputYawDeadband);
-    store.write(loaded);TEST_ASSERT_EQUAL(14,e.bytes[1]);
+    store.write(loaded);TEST_ASSERT_EQUAL(16,e.bytes[1]);
   }
 }
 void defaults_and_size_rejection() {

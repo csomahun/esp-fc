@@ -30,6 +30,12 @@ void Fusion::restoreGain()
 
 int FAST_CODE_ATTR Fusion::update()
 {
+  return update(_model.state.accel);
+}
+
+int FAST_CODE_ATTR Fusion::update(const VectorFloat& accel)
+{
+  _accel=accel;
   Stats::Measure measure(_model.state.stats, COUNTER_IMU_FUSION);
 
   if(_model.accelActive())
@@ -82,14 +88,14 @@ int FAST_CODE_ATTR Fusion::update()
 void Fusion::experimentalFusion()
 {
   // Experiment: workaround for 90 deg limit on pitch[y] axis
-  Quaternion r = Quaternion::lerp(Quaternion(), _model.state.accel.accelToQuaternion(), 0.5);
+  Quaternion r = Quaternion::lerp(Quaternion(), _accel.accelToQuaternion(), 0.5);
   _model.state.angle.eulerFromQuaternion(r);
   _model.state.angle *= 2.f;
 }
 
 void Fusion::simpleFusion()
 {
-  _model.state.pose = _model.state.accel.accelToEuler();
+  _model.state.pose = _accel.accelToEuler();
   _model.state.angle.x = _model.state.pose.x;
   _model.state.angle.y = _model.state.pose.y;
   _model.state.angle.z += _model.state.gyroTimer.intervalf * _model.state.gyro.z;
@@ -99,7 +105,7 @@ void Fusion::simpleFusion()
 
 void Fusion::kalmanFusion()
 {
-  _model.state.pose = _model.state.accel.accelToEuler();
+  _model.state.pose = _accel.accelToEuler();
   _model.state.pose.z = _model.state.angle.z;
   const float dt = _model.state.gyroTimer.intervalf;
   for(size_t i = 0; i < 3; i++)
@@ -113,7 +119,7 @@ void Fusion::kalmanFusion()
 
 void Fusion::complementaryFusion()
 {
-  _model.state.pose = _model.state.accel.accelToEuler();
+  _model.state.pose = _accel.accelToEuler();
   _model.state.pose.z = _model.state.angle.z;
   const float dt = _model.state.gyroTimer.intervalf;
   const float alpha = 0.002f;
@@ -132,7 +138,7 @@ void Fusion::complementaryFusionOld()
 {
   const float alpha = 0.01f;
   const float dt = _model.state.gyroTimer.intervalf;
-  _model.state.pose = _model.state.accel.accelToEuler();
+  _model.state.pose = _accel.accelToEuler();
   _model.state.pose.z = _model.state.angle.z;
   _model.state.angle = (_model.state.angle + _model.state.gyro * dt) * (1.f - alpha) + _model.state.pose * alpha;
   _model.state.angleQ = _model.state.angle.eulerToQuaternion();
@@ -200,7 +206,7 @@ void Fusion::rtqfFusion()
 
 void Fusion::updatePoseFromAccelMag()
 {
-  _model.state.pose = _model.state.accel.accelToEuler();
+  _model.state.pose = _accel.accelToEuler();
   //_model.state.accelPose = _model.state.pose;
 
   if(_model.magActive())
@@ -259,7 +265,7 @@ void Fusion::lerpFusion()
 {
   float correctionAlpha = 0.001f; // 0 - 1 => gyro - accel
 
-  _model.state.accelPose = _model.state.accel.accelToEuler();
+  _model.state.accelPose = _accel.accelToEuler();
   _model.state.accelPoseQ = _model.state.accelPose.eulerToQuaternion();
 
   if(_model.magActive())
@@ -293,7 +299,7 @@ void Fusion::madgwickFusion()
   {
     _madgwick.update(
       _model.state.gyroImu.x, _model.state.gyroImu.y, _model.state.gyroImu.z,
-      _model.state.accel.x, _model.state.accel.y, _model.state.accel.z,
+      _accel.x, _accel.y, _accel.z,
       _model.state.mag.x,   _model.state.mag.y,   _model.state.mag.z
     );
   }
@@ -301,7 +307,7 @@ void Fusion::madgwickFusion()
   {
     _madgwick.update(
       _model.state.gyroImu.x, _model.state.gyroImu.y, _model.state.gyroImu.z,
-      _model.state.accel.x, _model.state.accel.y, _model.state.accel.z
+      _accel.x, _accel.y, _accel.z
     );
   }
   _model.state.angleQ = _madgwick.getQuaternion();
@@ -314,7 +320,7 @@ void FAST_CODE_ATTR Fusion::mahonyFusion()
   {
     _mahony.update(
       _model.state.gyroImu.x, _model.state.gyroImu.y, _model.state.gyroImu.z,
-      _model.state.accel.x, _model.state.accel.y, _model.state.accel.z,
+      _accel.x, _accel.y, _accel.z,
       _model.state.mag.x,   _model.state.mag.y,   _model.state.mag.z
     );
   }
@@ -322,7 +328,7 @@ void FAST_CODE_ATTR Fusion::mahonyFusion()
   {
     _mahony.update(
       _model.state.gyroImu.x,  _model.state.gyroImu.y,  _model.state.gyroImu.z,
-      _model.state.accel.x, _model.state.accel.y, _model.state.accel.z
+      _accel.x, _accel.y, _accel.z
     );
   }
   _model.state.angleQ = _mahony.getQuaternion();

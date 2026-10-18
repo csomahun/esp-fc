@@ -1,0 +1,642 @@
+{
+  "source_csv": "C:\\Users\\CSOMA-TLAPTOP\\Downloads\\BTFL_BLACKBOX_LOG_20261016_212730.BBL.csv",
+  "debug_mode": 80,
+  "active_intervals_us": [
+    169902,
+    27516,
+    43603,
+    69755,
+    198609,
+    79996,
+    187513,
+    17531,
+    155075,
+    480012,
+    481257
+  ],
+  "transitions": [
+    {
+      "time_us": 8042536,
+      "reason": 7,
+      "estimator": 7,
+      "seq": 241,
+      "duration_us": 169902,
+      "height_mm": 495,
+      "raw_mm": 500,
+      "flags": 10751,
+      "frames": [
+        {
+          "seq": 239,
+          "time": 7953819,
+          "estimator": 0,
+          "block": 0
+        },
+        {
+          "seq": 240,
+          "time": 7992538,
+          "estimator": 0,
+          "block": 0
+        },
+        {
+          "seq": 241,
+          "time": 8036395,
+          "estimator": 0,
+          "block": 0
+        },
+        {
+          "seq": 242,
+          "time": 8073802,
+          "estimator": 15,
+          "block": 15
+        },
+        {
+          "seq": 243,
+          "time": 8116306,
+          "estimator": 0,
+          "block": 0
+        },
+        {
+          "seq": 244,
+          "time": 8152549,
+          "estimator": 15,
+          "block": 15
+        },
+        {
+          "seq": 245,
+          "time": 8197733,
+          "estimator": 0,
+          "block": 0
+        }
+      ]
+    },
+    {
+      "time_us": 8143822,
+      "reason": 7,
+      "estimator": 7,
+      "seq": 243,
+      "duration_us": 27516,
+      "height_mm": 491,
+      "raw_mm": 492,
+      "flags": 10751,
+      "frames": [
+        {
+          "seq": 241,
+          "time": 8036395,
+          "estimator": 0,
+          "block": 0
+        },
+        {
+          "seq": 242,
+          "time": 8073802,
+          "estimator": 15,
+          "block": 15
+        },
+        {
+          "seq": 243,
+          "time": 8116306,
+          "estimator": 0,
+          "block": 0
+        },
+        {
+          "seq": 244,
+          "time": 8152549,
+          "estimator": 15,
+          "block": 15
+        },
+        {
+          "seq": 245,
+          "time": 8197733,
+          "estimator": 0,
+          "block": 0
+        },
+        {
+          "seq": 246,
+          "time": 8237569,
+          "estimator": 0,
+          "block": 0
+        },
+        {
+          "seq": 247,
+          "time": 8272545,
+          "estimator": 15,
+          "block": 15
+        }
+      ]
+    },
+    {
+      "time_us": 8241336,
+      "reason": 7,
+      "estimator": 7,
+      "seq": 246,
+      "duration_us": 43603,
+      "height_mm": 494,
+      "raw_mm": 498,
+      "flags": 10751,
+      "frames": [
+        {
+          "seq": 244,
+          "time": 8152549,
+          "estimator": 15,
+          "block": 15
+        },
+        {
+          "seq": 245,
+          "time": 8197733,
+          "estimator": 0,
+          "block": 0
+        },
+        {
+          "seq": 246,
+          "time": 8237569,
+          "estimator": 0,
+          "block": 0
+        },
+        {
+          "seq": 247,
+          "time": 8272545,
+          "estimator": 15,
+          "block": 15
+        },
+        {
+          "seq": 248,
+          "time": 8316577,
+          "estimator": 0,
+          "block": 0
+        },
+        {
+          "seq": 249,
+          "time": 8353816,
+          "estimator": 0,
+          "block": 0
+        },
+        {
+          "seq": 250,
+          "time": 8392549,
+          "estimator": 15,
+          "block": 15
+        }
+      ]
+    },
+    {
+      "time_us": 8386332,
+      "reason": 7,
+      "estimator": 7,
+      "seq": 249,
+      "duration_us": 69755,
+      "height_mm": 496,
+      "raw_mm": 497,
+      "flags": 10751,
+      "frames": [
+        {
+          "seq": 247,
+          "time": 8272545,
+          "estimator": 15,
+          "block": 15
+        },
+        {
+          "seq": 248,
+          "time": 8316577,
+          "estimator": 0,
+          "block": 0
+        },
+        {
+          "seq": 249,
+          "time": 8353816,
+          "estimator": 0,
+          "block": 0
+        },
+        {
+          "seq": 250,
+          "time": 8392549,
+          "estimator": 15,
+          "block": 15
+        },
+        {
+          "seq": 251,
+          "time": 8436458,
+          "estimator": 0,
+          "block": 0
+        },
+        {
+          "seq": 252,
+          "time": 8472622,
+          "estimator": 0,
+          "block": 0
+        },
+        {
+          "seq": 253,
+          "time": 8510034,
+          "estimator": 0,
+          "block": 0
+        }
+      ]
+    },
+    {
+      "time_us": 8635067,
+      "reason": 13,
+      "estimator": 13,
+      "seq": 256,
+      "duration_us": 198609,
+      "height_mm": 492,
+      "raw_mm": 492,
+      "flags": 10751,
+      "frames": [
+        {
+          "seq": 254,
+          "time": 8556305,
+          "estimator": 0,
+          "block": 0,
+          "seq_interval_us": 46271
+        },
+        {
+          "seq": 255,
+          "time": 8591390,
+          "estimator": 0,
+          "block": 0,
+          "seq_interval_us": 35085
+        },
+        {
+          "seq": 256,
+          "time": 8635067,
+          "estimator": 13,
+          "block": 13,
+          "seq_interval_us": 43677
+        },
+        {
+          "seq": 257,
+          "time": 8675062,
+          "estimator": 13,
+          "block": 13,
+          "seq_interval_us": 39995
+        },
+        {
+          "seq": 258,
+          "time": 8716300,
+          "estimator": 15,
+          "block": 15,
+          "seq_interval_us": 41238
+        },
+        {
+          "seq": 259,
+          "time": 8756304,
+          "estimator": 0,
+          "block": 0,
+          "seq_interval_us": 40004
+        },
+        {
+          "seq": 260,
+          "time": 8791392,
+          "estimator": 0,
+          "block": 0,
+          "seq_interval_us": 35088
+        }
+      ]
+    },
+    {
+      "time_us": 8836300,
+      "reason": 13,
+      "estimator": 13,
+      "seq": 261,
+      "duration_us": 79996,
+      "height_mm": 493,
+      "raw_mm": 496,
+      "flags": 10751,
+      "frames": [
+        {
+          "seq": 259,
+          "time": 8756304,
+          "estimator": 0,
+          "block": 0,
+          "seq_interval_us": 40004
+        },
+        {
+          "seq": 260,
+          "time": 8791392,
+          "estimator": 0,
+          "block": 0,
+          "seq_interval_us": 35088
+        },
+        {
+          "seq": 261,
+          "time": 8836300,
+          "estimator": 13,
+          "block": 13,
+          "seq_interval_us": 44908
+        },
+        {
+          "seq": 262,
+          "time": 8872575,
+          "estimator": 13,
+          "block": 13,
+          "seq_interval_us": 36275
+        },
+        {
+          "seq": 263,
+          "time": 8910095,
+          "estimator": 15,
+          "block": 15,
+          "seq_interval_us": 37520
+        },
+        {
+          "seq": 264,
+          "time": 8953814,
+          "estimator": 0,
+          "block": 0,
+          "seq_interval_us": 43719
+        },
+        {
+          "seq": 265,
+          "time": 8992539,
+          "estimator": 0,
+          "block": 0,
+          "seq_interval_us": 38725
+        }
+      ]
+    },
+    {
+      "time_us": 9141327,
+      "reason": 7,
+      "estimator": 7,
+      "seq": 268,
+      "duration_us": 187513,
+      "height_mm": 504,
+      "raw_mm": 506,
+      "flags": 10751,
+      "frames": [
+        {
+          "seq": 266,
+          "time": 9035142,
+          "estimator": 0,
+          "block": 0
+        },
+        {
+          "seq": 267,
+          "time": 9072573,
+          "estimator": 0,
+          "block": 0
+        },
+        {
+          "seq": 268,
+          "time": 9111305,
+          "estimator": 0,
+          "block": 0
+        },
+        {
+          "seq": 269,
+          "time": 9152602,
+          "estimator": 11,
+          "block": 7
+        },
+        {
+          "seq": 270,
+          "time": 9191406,
+          "estimator": 15,
+          "block": 15
+        },
+        {
+          "seq": 271,
+          "time": 9235050,
+          "estimator": 0,
+          "block": 26
+        },
+        {
+          "seq": 272,
+          "time": 9272631,
+          "estimator": 15,
+          "block": 15
+        }
+      ]
+    },
+    {
+      "time_us": 9608822,
+      "reason": 7,
+      "estimator": 7,
+      "seq": 280,
+      "duration_us": 17531,
+      "height_mm": 509,
+      "raw_mm": 512,
+      "flags": 10751,
+      "frames": [
+        {
+          "seq": 278,
+          "time": 9517539,
+          "estimator": 0,
+          "block": 26
+        },
+        {
+          "seq": 279,
+          "time": 9553792,
+          "estimator": 15,
+          "block": 15
+        },
+        {
+          "seq": 280,
+          "time": 9591291,
+          "estimator": 0,
+          "block": 0
+        },
+        {
+          "seq": 281,
+          "time": 9635233,
+          "estimator": 15,
+          "block": 15
+        },
+        {
+          "seq": 282,
+          "time": 9672577,
+          "estimator": 0,
+          "block": 0
+        },
+        {
+          "seq": 283,
+          "time": 9716288,
+          "estimator": 0,
+          "block": 0
+        },
+        {
+          "seq": 284,
+          "time": 9756305,
+          "estimator": 0,
+          "block": 0
+        }
+      ]
+    },
+    {
+      "time_us": 9827652,
+      "reason": 7,
+      "estimator": 7,
+      "seq": 285,
+      "duration_us": 155075,
+      "height_mm": 521,
+      "raw_mm": 524,
+      "flags": 10751,
+      "frames": [
+        {
+          "seq": 283,
+          "time": 9716288,
+          "estimator": 0,
+          "block": 0
+        },
+        {
+          "seq": 284,
+          "time": 9756305,
+          "estimator": 0,
+          "block": 0
+        },
+        {
+          "seq": 285,
+          "time": 9791392,
+          "estimator": 0,
+          "block": 0
+        },
+        {
+          "seq": 286,
+          "time": 9833798,
+          "estimator": 13,
+          "block": 7
+        },
+        {
+          "seq": 287,
+          "time": 9872635,
+          "estimator": 13,
+          "block": 13
+        },
+        {
+          "seq": 288,
+          "time": 9916413,
+          "estimator": 15,
+          "block": 15
+        },
+        {
+          "seq": 289,
+          "time": 9955057,
+          "estimator": 0,
+          "block": 0
+        }
+      ]
+    },
+    {
+      "time_us": 10435069,
+      "reason": 13,
+      "estimator": 13,
+      "seq": 301,
+      "duration_us": 480012,
+      "height_mm": 544,
+      "raw_mm": 545,
+      "flags": 10751,
+      "frames": [
+        {
+          "seq": 299,
+          "time": 10355077,
+          "estimator": 0,
+          "block": 0,
+          "seq_interval_us": 44798
+        },
+        {
+          "seq": 300,
+          "time": 10392579,
+          "estimator": 0,
+          "block": 0,
+          "seq_interval_us": 37502
+        },
+        {
+          "seq": 301,
+          "time": 10435069,
+          "estimator": 13,
+          "block": 13,
+          "seq_interval_us": 42490
+        },
+        {
+          "seq": 302,
+          "time": 10472538,
+          "estimator": 13,
+          "block": 13,
+          "seq_interval_us": 37469
+        },
+        {
+          "seq": 303,
+          "time": 10510202,
+          "estimator": 15,
+          "block": 15,
+          "seq_interval_us": 37664
+        },
+        {
+          "seq": 304,
+          "time": 10553818,
+          "estimator": 0,
+          "block": 0,
+          "seq_interval_us": 43616
+        },
+        {
+          "seq": 305,
+          "time": 10591485,
+          "estimator": 0,
+          "block": 0,
+          "seq_interval_us": 37667
+        }
+      ]
+    },
+    {
+      "time_us": 11035075,
+      "reason": 13,
+      "estimator": 13,
+      "seq": 316,
+      "duration_us": 481257,
+      "height_mm": 487,
+      "raw_mm": 478,
+      "flags": 10751,
+      "frames": [
+        {
+          "seq": 314,
+          "time": 10952545,
+          "estimator": 0,
+          "block": 0,
+          "seq_interval_us": 43558
+        },
+        {
+          "seq": 315,
+          "time": 10991314,
+          "estimator": 0,
+          "block": 0,
+          "seq_interval_us": 38769
+        },
+        {
+          "seq": 316,
+          "time": 11035075,
+          "estimator": 13,
+          "block": 13,
+          "seq_interval_us": 43761
+        },
+        {
+          "seq": 317,
+          "time": 11072578,
+          "estimator": 13,
+          "block": 13,
+          "seq_interval_us": 37503
+        },
+        {
+          "seq": 318,
+          "time": 11110171,
+          "estimator": 15,
+          "block": 15,
+          "seq_interval_us": 37593
+        },
+        {
+          "seq": 319,
+          "time": 11153823,
+          "estimator": 0,
+          "block": 2,
+          "seq_interval_us": 43652
+        },
+        {
+          "seq": 320,
+          "time": 11191531,
+          "estimator": 0,
+          "block": 2,
+          "seq_interval_us": 37708
+        }
+      ]
+    }
+  ],
+  "note": "CSV observations bound transition times; not exact controller counter timestamps. Parser and raw dt not encoded in mode 80."
+}

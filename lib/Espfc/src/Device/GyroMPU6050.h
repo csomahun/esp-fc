@@ -206,7 +206,7 @@ class GyroMPU6050: public GyroDevice
     {
       uint8_t buffer[6];
 
-      _bus->readFast(_addr, MPU6050_RA_ACCEL_XOUT_H, 6, buffer);
+      if(_bus->readFast(_addr, MPU6050_RA_ACCEL_XOUT_H, 6, buffer)!=6)return 0;
 
       v.x = (((int16_t)buffer[0]) << 8) | buffer[1];
       v.y = (((int16_t)buffer[2]) << 8) | buffer[3];

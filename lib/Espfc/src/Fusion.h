@@ -13,6 +13,7 @@ class Fusion
     int begin();
     void restoreGain();
     int update();
+    int update(const VectorFloat& accel);
 
     void experimentalFusion();
     void simpleFusion();
@@ -30,6 +31,7 @@ class Fusion
   private:
     Model& _model;
     bool _first;
+    VectorFloat _accel;
     Madgwick _madgwick;
     Mahony _mahony;
 };

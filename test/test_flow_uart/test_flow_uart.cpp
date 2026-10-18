@@ -1,5 +1,6 @@
 #include <unity.h>
 #include "Device/FlowUart.h"
+#include "Control/SerialVisitSchedule.h"
 #include <vector>
 
 using namespace Espfc::Device;
@@ -320,9 +321,53 @@ void test_coherent_axes_and_delayed_fragment_timing() {
  serial.append(frames[1],14);serial.append(frames[1],14);parser.update(serial,88000,consume);TEST_ASSERT_FALSE(timing);TEST_ASSERT_EQUAL(2,state.bufferedBatchFrames);
 }
 
+void test_parser_reports_exact_unreliable_causes_at_normal_frame_intervals(){
+ FlowState state;FlowUart parser(state);parser.begin(0);FakeSerial serial;
+ bool reliable=false;
+ auto cb=[&](const FlowSample&,uint32_t,bool okay){reliable=okay;};
+ serial.append(frames[0],14);parser.update(serial,40000,cb);TEST_ASSERT_TRUE(reliable);
+ // A single noise byte preceding a complete frame: 15 bytes also marks backlog.
+ const uint8_t noise=0;serial.append(&noise,1);serial.append(frames[0],14);
+ parser.update(serial,80000,cb);TEST_ASSERT_FALSE(reliable);TEST_ASSERT_EQUAL(3,state.lastTimingFlags);
+ TEST_ASSERT_EQUAL_UINT32(1,state.errorBoundaryFrames);
+ serial.append(frames[0],7);parser.update(serial,114000,cb);
+ serial.append(frames[0]+7,7);parser.update(serial,120000,cb);
+ TEST_ASSERT_FALSE(reliable);TEST_ASSERT_EQUAL(4,state.lastTimingFlags);TEST_ASSERT_EQUAL_UINT32(6000,state.sample.assemblyUs);
+ serial.append(frames[0],14);parser.update(serial,160000,cb);TEST_ASSERT_TRUE(reliable);
+ TEST_ASSERT_EQUAL(0,state.lastTimingFlags);TEST_ASSERT_EQUAL_UINT32(2,state.unreliableFrames);
+ TEST_ASSERT_EQUAL_UINT32(120000,state.lastUnreliableUs);
+}
+
+void test_priority_flow_polling_and_ordinary_progress(){
+ FlowState state;FlowUart parser(state);parser.begin(0);FakeSerial serial;
+ unsigned flowVisits=0,ordinary[5]={},callbacks=0;size_t current=0;bool reliable=false;
+ for(unsigned visit=0;visit<20;++visit){
+  if(visit==2)serial.append(frames[0],7);
+  if(visit==3)serial.append(frames[0]+7,7);
+  Espfc::SerialVisitSchedule::flow(true,2,5,[&](size_t p){TEST_ASSERT_EQUAL(2,p);++flowVisits;parser.update(serial,visit*1250,[&](const FlowSample&,uint32_t,bool good){++callbacks;reliable=good;});});
+  Espfc::SerialVisitSchedule::ordinary(true,2,current,[&]{++ordinary[current];});
+  current=Espfc::SerialVisitSchedule::next(current,5);
+ }
+ TEST_ASSERT_EQUAL_UINT32(20,flowVisits);TEST_ASSERT_EQUAL_UINT32(1,callbacks);
+ TEST_ASSERT_EQUAL_UINT32(14,serial.reads);TEST_ASSERT_TRUE(reliable);
+ TEST_ASSERT_EQUAL_UINT32(1250,state.sample.assemblyUs);
+ TEST_ASSERT_EQUAL_UINT32(0,state.delayedAssemblyFrames);
+ for(unsigned p=0;p<5;++p)TEST_ASSERT_EQUAL_UINT32(p==2?0:4,ordinary[p]);
+ FlowState oldState;FlowUart oldParser(oldState);oldParser.begin(0);FakeSerial oldSerial;bool oldReliable=true;
+ for(unsigned visit=0;visit<20;++visit){
+  if(visit==2)oldSerial.append(frames[0],7);
+  if(visit==3)oldSerial.append(frames[0]+7,7);
+  if(visit%5==2)oldParser.update(oldSerial,visit*1250,[&](const FlowSample&,uint32_t,bool okay){oldReliable=okay;});
+ }
+ TEST_ASSERT_FALSE(oldReliable);TEST_ASSERT_EQUAL_UINT32(6250,oldState.sample.assemblyUs);
+ TEST_ASSERT_EQUAL_UINT32(1,oldState.delayedAssemblyFrames);
+}
+
 int main()
 {
   UNITY_BEGIN();
+  RUN_TEST(test_priority_flow_polling_and_ordinary_progress);
+  RUN_TEST(test_parser_reports_exact_unreliable_causes_at_normal_frame_intervals);
   RUN_TEST(test_coherent_axes_and_delayed_fragment_timing);
   RUN_TEST(test_bad_frame_immediately_invalidates_and_recovers);
   RUN_TEST(test_captured_packets);

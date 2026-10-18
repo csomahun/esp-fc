@@ -1,8 +1,10 @@
 #pragma once
 #include "Control/FlowVelocity.h"
+#include "Control/FlowYawDiagnostics.h"
 #include <cstring>
 #include "FlowRotationSettle.h"
 #include <type_traits>
+#include <cstddef>
 namespace Espfc { namespace Diagnostic {
 class FlowRotationCapture {
 public:
@@ -15,6 +17,7 @@ public:
   bool settlePassed=false;
   FlowRotationSettle settle;
   FlowVelocitySettings settings;
+  FlowYawSettings yawSettings;
   uint32_t revision=0,biasEpoch=0;
   int swapXY=0,invertX=0,invertY=0;
   struct Summary {
@@ -170,6 +173,7 @@ public:
     // Single captures remain measurements. Only repeatable, held-out consensus
     // may print application commands through the explicit recommend command.
     const size_t used=strlen(out);if(used<n)std::snprintf(out+used,n-used,"NOT APPLIED; collect history and independent hold-out before requesting a recommendation\n");
+    const size_t tail=strlen(out);if(tail<n)std::snprintf(out+tail,n-tail,"FLOWROT YAW_COVERAGE captured_rows=%u dropped=%u duration_us=%lu yaw_source=production_shared_causal_ZOH enabled=%d\n",count,dropped,(unsigned long)_duration,int(_compact));
   }
   static const char* prerequisite(bool biasValid,bool calibrating,bool imuValid,uint32_t imuAge,bool armed) {
     if(armed)return "armed";
@@ -202,9 +206,9 @@ public:
     f.height=hs/f.valid;f.heightStd=sqrt(fmax(0,hss/f.valid-f.height*f.height));
     f.reason=f.heightStd>f.height*.1?"height_not_constant":"ready";return f;
   }
-  void calibrationMode(const FlowVelocitySettings& c,uint32_t rev,int swap,int ix,int iy){settings=c;revision=rev;swapXY=swap;invertX=ix;invertY=iy;_configured=true;}
+  void calibrationMode(const FlowVelocitySettings& c,uint32_t rev,int swap,int ix,int iy){settings=c;revision=rev;swapXY=swap;invertX=ix;invertY=iy;_configured=true;_compact=true;}
   void translationMode(const FlowVelocitySettings& c,uint32_t rev,int swap,int ix,int iy) {
-    translation=true;_configured=true;settings=c;revision=rev;swapXY=swap;invertX=ix;invertY=iy;
+    translation=true;_compact=false;_configured=true;settings=c;revision=rev;swapXY=swap;invertX=ix;invertY=iy;
   }
   bool busy() const {return state==CAPTURING||state==DUMPING;}
   const char* startRotation(uint32_t now,uint32_t seconds,bool armed,bool biasValid,bool calibrating,bool imuValid,uint32_t imuAge,bool segments=false) {
@@ -215,6 +219,7 @@ public:
   bool start(uint32_t now,uint32_t seconds,bool armed,bool segments=false) {
     if(armed||busy()||(segments?seconds!=14:(seconds<1||seconds>10)))return false;
     segmented=segments;_compact=segments;abortReason="none";settlePassed=false;settle.reset();_segmentsDumped=_settleDumped=false;
+    yawSettings=FlowYawSettings();
     translation=false;biasEpoch=0;_configured=false;configurationChanged=false;state=CAPTURING;_start=now;_duration=seconds*1000000u;count=dropped=_dump=0;_haveSequence=false;return true;
   }
   void cancel() {state=CANCELLED;count=0;}
@@ -223,7 +228,7 @@ public:
     if(armed){state=ABORTED_ARMED;count=0;return;}
     if(state==CAPTURING){checkSettle(now);if(state==CAPTURING&&uint32_t(now-_start)>=_duration)state=DUMPING;}
   }
-  void observe(const FlowVelocitySample& sample,uint32_t now,bool armed) {
+  void observe(const FlowVelocitySample& sample,uint32_t now,bool armed,const FlowYawDiagnostics::Sample* yaw=nullptr) {
     tick(now,armed);if(state!=CAPTURING)return;
     if(_haveSequence&&_sequence==sample.sequence)return;
     _sequence=sample.sequence;_haveSequence=true;
@@ -234,11 +239,11 @@ public:
     if(!_configured){revision=sample.revision;_configured=true;}
     if(segmented&&!sample.calibrated){settle.latch("bias_invalid",now,_start);configurationChanged=true;fail("configuration_or_bias_changed");return;}
     if(segmented)settle.observeFlow(sample.timestampUs,_start,sample.intervalStartUs,sample.dt,sample.timingValid&&sample.gyroTimingValid,sample.calibrated);
-    store(count++,sample);
+    store(count++,sample,yaw);
   }
   FlowVelocitySample sample(unsigned n) const {
     FlowVelocitySample v;
-    if(!_compact){std::memcpy(&v,_storage+n*sizeof(v),sizeof(v));return v;}
+    if(!_compact){std::memcpy(static_cast<void*>(&v),_storage+n*FULL_ROW_BYTES,FULL_ROW_BYTES);return v;}
     RotationRow r;std::memcpy(&r,_storage+n*sizeof(r),sizeof(r));
     v.timestampUs=r.timestampUs;
     v.sequence=r.sequence;
@@ -274,6 +279,22 @@ public:
         return true;
       }
       std::snprintf(out,size,"FLOWROT,timestamp_us=%lu,sequence=%lu,gyro_timestamp_us=%lu,gyro_age_us=%lu,raw_x=%.9g,raw_y=%.9g,bias_x=%.9g,bias_y=%.9g,corrected_x=%.9g,corrected_y=%.9g,gyro_roll_rad_s=%.9g,gyro_pitch_rad_s=%.9g,flow_dt_s=%.9g,gyro_dt_s=%.9g,delta_roll_rad=%.9g,delta_pitch_rad=%.9g,flow_timing_valid=%d,gyro_timing_valid=%d,calibration_valid=%d,attitude_roll_rad=%.7g,attitude_pitch_rad=%.7g\n",(unsigned long)s.timestampUs,(unsigned long)s.sequence,(unsigned long)s.gyroTimestampUs,(unsigned long)(s.timestampUs-s.gyroTimestampUs),double(s.rawX),double(s.rawY),double(s.biasX),double(s.biasY),double(s.correctedX),double(s.correctedY),double(s.gyroRoll),double(s.gyroPitch),double(s.dt),double(s.gyroDt),double(s.deltaRoll),double(s.deltaPitch),int(s.timingValid),int(s.gyroTimingValid),int(s.calibrated),double(s.attitudeRoll),double(s.attitudePitch));
+      if(_compact){RotationRow r;std::memcpy(&r,_storage+(_dump-1)*sizeof(r),sizeof(r));
+        const size_t used=strlen(out);
+        if(used&&used<size)std::snprintf(out+used-1,size-used+1,",gyro_yaw_rad_s=%.9g,delta_yaw_rad=%.9g,yaw_integration_valid=%d,yaw_tail_us=%lu,guard_gyro_yaw_rad_s=%.9g,rotation_comp_enabled=%d,diag_translational_x=%.9g,diag_translational_y=%.9g,diag_rotation_valid=%d,interval_start_us=%lu\n",
+          double(r.yaw.rate),double(r.yaw.delta),int(r.yaw.valid),(unsigned long)r.yaw.tail,double(r.yaw.guardRate),int(settings.rotEnable),
+          double(s.correctedX-(settings.rotEnable?settings.rotXRoll*s.deltaRoll+settings.rotXPitch*s.deltaPitch:0)),
+          double(s.correctedY-(settings.rotEnable?settings.rotYRoll*s.deltaRoll+settings.rotYPitch*s.deltaPitch:0)),
+          int(s.gyroTimingValid&&(!settings.rotEnable||((fabsf(settings.rotXRoll)+fabsf(settings.rotXPitch)>0)&&(fabsf(settings.rotYRoll)+fabsf(settings.rotYPitch)>0)))),(unsigned long)s.intervalStartUs);
+      }
+      if(_compact){RotationRow r;std::memcpy(&r,_storage+(_dump-1)*sizeof(r),sizeof(r));
+        const bool valid=s.gyroTimingValid&&yawSettings.valid()&&(!settings.rotEnable||!yawSettings.required()||r.yaw.valid);
+        const float rx=settings.rotEnable?settings.rotXRoll*s.deltaRoll+settings.rotXPitch*s.deltaPitch:0;
+        const float ry=settings.rotEnable?settings.rotYRoll*s.deltaRoll+settings.rotYPitch*s.deltaPitch:0;
+        const float yx=settings.rotEnable&&r.yaw.valid?yawSettings.x*r.yaw.delta:0;
+        const float yy=settings.rotEnable&&r.yaw.valid?yawSettings.y*r.yaw.delta:0;
+        const size_t used=strlen(out);if(used&&used<size)std::snprintf(out+used-1,size-used+1,",rotational_x_roll_pitch=%.9g,rotational_y_roll_pitch=%.9g,rotational_x_yaw=%.9g,rotational_y_yaw=%.9g,rotational_x_total=%.9g,rotational_y_total=%.9g,translation_x=%.9g,translation_y=%.9g,yaw_compensation_valid=%d,flow_rot_x_yaw=%.9g,flow_rot_y_yaw=%.9g\n",double(rx),double(ry),double(yx),double(yy),double(rx+yx),double(ry+yy),double(s.correctedX-(rx+yx)),double(s.correctedY-(ry+yy)),int(valid&&(!settings.rotEnable||((fabsf(settings.rotXRoll)+fabsf(settings.rotXPitch)>0)&&(fabsf(settings.rotYRoll)+fabsf(settings.rotYPitch)>0)))),double(yawSettings.x),double(yawSettings.y));
+      }
       if(segmented){const size_t used=strlen(out);if(used&&used<size)std::snprintf(out+used-1,size-used+1,",mode=SEGMENTED,elapsed_us=%lu,interval_start_us=%lu,phase=%s,fit_window=%d\n",(unsigned long)(s.timestampUs-_start),(unsigned long)s.intervalStartUs,phaseName(phase(s.timestampUs)),int(activeRow(s)));}
     } else if(translation) {
       const auto a=summary();const double n=count?count:1,k=a.valid?a.valid:1;
@@ -294,14 +315,16 @@ private:
     float dt,deltaRoll,deltaPitch,gyroDt,attitudeRoll,attitudePitch;
     float rawX,rawY,biasX,biasY,correctedX,correctedY,gyroRoll,gyroPitch;
     bool calibrated,timingValid,gyroTimingValid;
+    FlowYawDiagnostics::Sample yaw;
   };
+  static constexpr size_t FULL_ROW_BYTES=offsetof(FlowVelocitySample,deltaYaw);
   static_assert(std::is_trivially_copyable<FlowVelocitySample>::value,"capture storage requires trivial samples");
-  static_assert(SEGMENTED_CAPACITY*sizeof(RotationRow)<=CAPACITY*sizeof(FlowVelocitySample),"segmented rows must fit original buffer");
-  unsigned char _storage[CAPACITY*sizeof(FlowVelocitySample)];
+  static_assert(SEGMENTED_CAPACITY*sizeof(RotationRow)<=CAPACITY*FULL_ROW_BYTES,"segmented rows must fit original buffer");
+  unsigned char _storage[CAPACITY*FULL_ROW_BYTES];
   bool _compact=false;
-  void store(unsigned n,const FlowVelocitySample& v){
-    if(!_compact){std::memcpy(_storage+n*sizeof(v),&v,sizeof(v));return;}
-    RotationRow r;
+  void store(unsigned n,const FlowVelocitySample& v,const FlowYawDiagnostics::Sample* yaw){
+    if(!_compact){std::memcpy(_storage+n*FULL_ROW_BYTES,&v,FULL_ROW_BYTES);return;}
+    RotationRow r{};r.yaw=yaw?*yaw:FlowYawDiagnostics::Sample{};
     r.timestampUs=v.timestampUs;
     r.sequence=v.sequence;
     r.revision=v.revision;

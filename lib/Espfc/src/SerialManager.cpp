@@ -171,17 +171,23 @@ int FAST_CODE_ATTR SerialManager::update()
   Stats::Measure measure(_model.state.stats, COUNTER_SERIAL);
   _ir.update();
   const auto& fh=_model.flowHoldConfig;
-  _model.motion.configureVelocity(fh.velocity,fh.revision,fh.swapXY,fh.invertX,fh.invertY);
+  _model.motion.configureVelocity(fh.velocity,fh.revision,fh.swapXY,fh.invertX,fh.invertY,fh.yaw);
   uint32_t motionNow = micros();
   _model.heightEstimator.config=fh.heightSettings;
   _model.heightEstimator.context(_model.isActive(MODE_ARMED),motionNow);
+  _model.motion.useProducerGyroHistory();
+  _model.motion.usePublicationDiagnostics(_model.imuPipeline);
   Diagnostic::ImuSample motionImu;
-  if(_model.motionImuMailbox.read(motionImu)) {
+  const bool imuMailboxRead=_model.motionImuMailbox.read(motionImu);
+  motionNow=micros(); // assess freshness after the concurrent mailbox copy
+  _model.motion.gyroCoverage.serialVisit(motionNow,imuMailboxRead);
+  if(imuMailboxRead) {
     _model.motion.predict(motionImu, motionNow);
     _cli.observeGyroAngle(motionImu,micros());
     _model.heightEstimator.imu(motionImu,micros());
     _cli.observeHeightImu(motionImu,micros());
   }
+  _model.motion.consumeGyro(_model.flowGyroQueue,micros());
   _cli.tickGyroAngle(micros());
   Diagnostic::HeightPressureSample pressure;
   if(_model.heightPressureMailbox.read(pressure)&&_model.heightEstimator.pressure(pressure,micros()))_cli.observeHeightPressure(pressure,micros());
@@ -190,10 +196,16 @@ int FAST_CODE_ATTR SerialManager::update()
   _model.motion.heightSourcePolicy=_model.config.hover.heightSource;
   _model.motion.height=selectHoverHeight(_model.config.hover,_model.hoverInput.tof,_model.heightEstimator.flowHeight(motionNow),motionNow);
   _model.motion.tick(motionNow);
+  if(_model.state.flow.active)_flow.tick(micros());
+  SerialVisitSchedule::flow(_model.state.flow.active,_model.state.flow.serialIndex,SERIAL_UART_COUNT,[this](size_t port){serviceFlow(port);});
+  _cli.observeFlowDiagnostics(micros());
+  motionNow=micros();
   _model.motion.serviceStartupCalibration(motionNow, _model.isActive(MODE_ARMED) || _model.isSwitchActive(MODE_ARMED));
   // Runtime configuration and sensor diagnostics belong to this task; the
   // controller receives one coherent snapshot and rejects a stale heartbeat.
   FlowHoldInput hold;
+  _model.motion.gyroCoverage.sensorReadMaxGapUs=_model.hoverReadTiming.maxDt;
+  hold.gyroCoverage=_model.motion.gyroCoverage;
   hold.config = _model.flowHoldConfig;
   hold.diagnostics.validFrames=_model.state.flow.validFrames;
   hold.diagnostics.invalidFrames=_model.state.flow.invalidFrames;
@@ -209,9 +221,14 @@ int FAST_CODE_ATTR SerialManager::update()
   hold.velocity=_model.motion.controlVelocity;
   hold.height=_model.heightEstimator.state;
   const auto chosenHeight=_model.motion.selectedHeight(motionNow);
+  hold.tofDiag.capture(_model.hoverInput,chosenHeight,hold.config.velocity,hold.velocity,motionNow,_tofFrameHeightReason,&_model.config.hover);
+  if(hold.velocity.heightGateUs==motionNow&&hold.velocity.heightGateReason!=HeightReject::NONE)
+    _heightFailure.capture(hold.tofDiag,hold.velocity);
+  hold.heightFailure=_heightFailure;
+  hold.yaw=_model.motion.imu.euler.z;
   hold.tofHeightSelected=_model.config.hover.heightSource==1 || chosenHeight.source==4;
   hold.tofHeightValid=chosenHeight.valid&&_model.hoverInput.tof.fresh(motionNow);
-  hold.tofHeight=chosenHeight.meters;hold.tofTimestampUs=_model.hoverInput.tof.timestampUs;
+  hold.tofHeight=chosenHeight.meters;hold.tofTimestampUs=_model.hoverInput.tof.controlTimestampUs();
   hold.publishedUs = motionNow;
   hold.flowUs = _model.state.flow.sample.timestampUs;
   hold.sequence = _model.state.flow.validFrames;
@@ -230,40 +247,45 @@ int FAST_CODE_ATTR SerialManager::update()
   _cli.updateFlowCapture(micros());
   _cli.updateMotionCalibration();
 
-  //D("serial", _current);
-  SerialPortState& ss = _model.state.serial[_current];
-  const SerialPortConfig& sc = _model.config.serial[_current];
-  Device::SerialDevice * stream = ss.stream;
+  SerialVisitSchedule::ordinary(_model.state.flow.active,_model.state.flow.serialIndex,_current,[this]{serviceOrdinaryPort();});
+  next();return 1;
+}
 
-  if(_model.state.flow.active) _flow.tick(micros());
-  _cli.observeFlowDiagnostics(micros());
-  if(_model.state.flow.active && _model.state.flow.serialIndex == static_cast<int>(_current))
-  {
+void SerialManager::serviceFlow(size_t port)
+{
+  auto* stream=_model.state.serial[port].stream;
+  _model.imuPipeline.event(ImuPipelineDiagnostics::FLOW_POLL,micros());
     if(stream) _flow.update(*stream, micros(), [this](const Device::FlowSample& sample, uint32_t sequence, bool timingReliable) {
       const uint32_t publishObservedUs=micros();
       _model.motion.serviceStartupCalibration(micros(), _model.isActive(MODE_ARMED) || _model.isSwitchActive(MODE_ARMED));
       auto height = selectHoverHeight(_model.config.hover,_model.hoverInput.tof,_model.heightEstimator.flowHeight(sample.timestampUs),sample.timestampUs);
+      _model.motion.consumeGyro(_model.flowGyroQueue,sample.timestampUs);
       _model.motion.onFlow(sample, sequence, height, sample.timestampUs, timingReliable,publishObservedUs);
+      _tofFrameHeightReason=TofHeightDiagnostics::selectionReason(_model.hoverInput,_model.motion.selectedHeight(sample.timestampUs),_model.flowHoldConfig.velocity,sample.timestampUs,&_model.config.hover);
+      if(_model.motion.controlVelocity.heightGateReason!=HeightReject::NONE){
+        _heightFrameScratch.capture(_model.hoverInput,_model.motion.selectedHeight(sample.timestampUs),_model.flowHoldConfig.velocity,_model.motion.controlVelocity,sample.timestampUs,_tofFrameHeightReason,&_model.config.hover);
+        _heightFailure.capture(_heightFrameScratch,_model.motion.controlVelocity);
+      }
       _cli.onFlowDiagnosticFrame(sample.timestampUs, timingReliable);
     });
-    next();
-    return 1;
-  }
+}
 
+int SerialManager::serviceOrdinaryPort()
+{
+  SerialPortState& ss=_model.state.serial[_current];
+  const SerialPortConfig& sc=_model.config.serial[_current];
+  Device::SerialDevice* stream=ss.stream;
   bool serialRx = sc.functionMask & SERIAL_FUNCTION_RX_SERIAL;
   if(stream && _cli.serviceFlowCapture(*stream, ss.cliCmd.index != 0))
   {
-    next();
     return 1;
   }
   if(stream && _cli.serviceIrStream(*stream, _current, ss.cliCmd.index != 0))
   {
-    next();
     return 1;
   }
   if(stream && _cli.serviceMotionStream(*stream, _current, ss.cliCmd.index != 0))
   {
-    next();
     return 1;
   }
   if(stream && !serialRx)
@@ -311,7 +333,6 @@ int FAST_CODE_ATTR SerialManager::update()
   }
 #endif
 
-  next();
 
   return 1;
 }

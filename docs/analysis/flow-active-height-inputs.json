@@ -1,0 +1,66 @@
+[
+  {
+    "file": "BTFL_BLACKBOX_LOG_20261016_124059.BBL.csv",
+    "sha256": "b472c38059153aebb4c18e1218829833db979ca98d11395855cd24eff520687e",
+    "debug_mode": [
+      "\"debug_mode\",79"
+    ],
+    "rows": 9363,
+    "armed_rows": 9006,
+    "active_rows": 0,
+    "velocity_valid_rows": 0,
+    "estimator_codes": {
+      "11": 6841,
+      "13": 272,
+      "12": 1358,
+      "14": 535
+    }
+  },
+  {
+    "file": "BTFL_BLACKBOX_LOG_20261016_124059.BBL (1).csv",
+    "sha256": "b6c3678d6c946711f8c85b69d8422bd6321852af8f514ccfbb1599b2f250f119",
+    "debug_mode": [
+      "\"debug_mode\",79"
+    ],
+    "rows": 3553,
+    "armed_rows": 3208,
+    "active_rows": 0,
+    "velocity_valid_rows": 0,
+    "estimator_codes": {
+      "11": 3208
+    }
+  },
+  {
+    "file": "BTFL_BLACKBOX_LOG_20261016_124059.BBL (2).csv",
+    "sha256": "e48afe7d9bca50539d595a01b2a2773c5b6bec30a808e081543df6a8bce47263",
+    "debug_mode": [
+      "\"debug_mode\",79"
+    ],
+    "rows": 2261,
+    "armed_rows": 1904,
+    "active_rows": 0,
+    "velocity_valid_rows": 0,
+    "estimator_codes": {
+      "11": 1232,
+      "13": 54,
+      "12": 280,
+      "14": 338
+    }
+  },
+  {
+    "file": "BTFL_BLACKBOX_LOG_20261016_124059.BBL (3).csv",
+    "sha256": "8d16dec0afdfa76e57a0c72f77a9401103a92cc819c0391ad4910723a173ec96",
+    "debug_mode": [
+      "\"debug_mode\",79"
+    ],
+    "rows": 3020,
+    "armed_rows": 2662,
+    "active_rows": 0,
+    "velocity_valid_rows": 0,
+    "estimator_codes": {
+      "11": 1875,
+      "12": 709,
+      "14": 78
+    }
+  }
+]

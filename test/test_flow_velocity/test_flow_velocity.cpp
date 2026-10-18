@@ -12,7 +12,7 @@ struct Rig {
  FlowHoldConfig c;
  uint32_t now=0,seq=0,imuSeq=0;
  Rig(){c.heightSettings.activateMs=0; /* gate timing tested separately */ c.enable=1;c.invertY=1;c.revision=1;c.velocity.scaleX=c.velocity.scaleY=0.001f;c.velocity.heightOverride=1;c.velocity.mode=1;c.velocity.kpX=c.velocity.kpY=0.5f;c.velocity.kiX=c.velocity.kiY=0.1f;sync();m.biasCalibrated=true;}
- void sync(){m.configureVelocity(c.velocity,c.revision,c.swapXY,c.invertX,c.invertY);}
+ void sync(){m.configureVelocity(c.velocity,c.revision,c.swapXY,c.invertX,c.invertY,c.yaw);}
  void frame(int x,int y,float roll=0,float pitch=0,uint32_t dt=40000,bool reliable=true,float height=1,uint8_t source=2){
    const auto end=now+dt;
    while(now!=end){uint32_t step=end-now;if(step>1000)step=1000;now+=step;
@@ -134,7 +134,7 @@ void all_new_settings_roundtrip_and_runtime_reset(){
  e.bytes[1]=2;e.bytes[2]=0;TEST_ASSERT_EQUAL(STORAGE_ERR_BAD_SIZE,store.load(restored.config));
 }
 void settings_reject_unsafe_values(){
- FlowHoldConfig c;TEST_ASSERT_FALSE(c.set("flow_vel_max_roll_deg",1.01f));TEST_ASSERT_FALSE(c.set("flow_vel_ki_x",NAN));TEST_ASSERT_FALSE(c.set("flow_rot_comp_enable",.5f));
+ FlowHoldConfig c;TEST_ASSERT_FALSE(c.set("flow_vel_max_roll_deg",5.01f));TEST_ASSERT_FALSE(c.set("flow_vel_ki_x",NAN));TEST_ASSERT_FALSE(c.set("flow_rot_comp_enable",.5f));
  TEST_ASSERT_FALSE(c.set("flow_scale_x",-1));TEST_ASSERT_FALSE(c.set("flow_min_height",0));TEST_ASSERT_FALSE(c.set("flow_max_height",.05f));
  TEST_ASSERT_EQUAL(0,c.velocity.mode);TEST_ASSERT_EQUAL(0,c.velocity.rotEnable);TEST_ASSERT_EQUAL(0,c.enable);
 }
@@ -172,7 +172,7 @@ void estimator_wrap_long_gap_tilt_and_yaw() {
  Rig r;r.now=0xffff0000u;r.ready(-10,10);TEST_ASSERT_TRUE(r.m.controlVelocity.valid);
  r.frame(0,0,0,0,121000);TEST_ASSERT_FALSE(r.m.controlVelocity.valid);
  r.ready();r.m.imu.euler.y=.4f;r.m.tick(r.now);TEST_ASSERT_FALSE(r.m.controlVelocity.valid);
- r.ready();r.m.imu.gyro.z=.6f;r.m.tick(r.now);TEST_ASSERT_FALSE(r.m.controlVelocity.valid);
+ r.ready();r.m.imu.gyro.z=2.1f;r.m.tick(r.now);TEST_ASSERT_FALSE(r.m.controlVelocity.valid);
 }
 void wrong_direction_drift_gets_opposite_PI_and_preview_is_separate() {
  Rig r;r.ready(20,-20);FlowHold h;auto g=gates();h.update(r.input(),g,r.now);
@@ -264,13 +264,65 @@ void tof_velocity_height_scaling_and_loss() {
  r.frame(-20,20,0,0,40000,true,.5f,2);TEST_ASSERT_FALSE(r.m.controlVelocity.valid);
  r.frame(-20,20,0,0,40000,true,.5f,2);TEST_ASSERT_TRUE(r.m.controlVelocity.valid);
 }
+#include "gyro_queue_tests.h"
+#include "active_gate_diag_tests.h"
+#include "active_height_diag_tests.h"
+#include "pi_validation_tests.h"
+#include "gyro_coverage_diag_tests.h"
 #include "axis_diagnostics_tests.h"
 #include "time_association_tests.h"
 #include "gyro_angle_tests.h"
 #include "rotation_consensus_tests.h"
 #include "segmented_rotation_tests.h"
 #include "settle_diagnostics_tests.h"
+#include "imu_publication_tests.h"
+#include "robustness_tests.h"
+#include "tof_continuity_tests.h"
+#include "yaw_diagnostics_tests.h"
+#include "yaw_compensation_tests.h"
+#include "position_hold_tests.h"
 int main(int,char**){UNITY_BEGIN();
+ RUN_TEST(position_real_controller_reads_ch7_not_neighboring_aux);RUN_TEST(position_edges_once_and_recapture);RUN_TEST(position_transforms_match_project_quaternion_axes);
+ RUN_TEST(position_integrates_new_samples_and_targets_back_to_anchor);RUN_TEST(position_invalid_freeze_expiry_and_explicit_recapture);
+ RUN_TEST(position_disarm_failsafe_nonfinite_and_configuration_require_recapture);
+ RUN_TEST(position_existing_pi_receives_targets_and_pilot_override_keeps_position);
+ RUN_TEST(position_existing_gates_authoritative_and_disabled_identity);RUN_TEST(position_settings_v15_prefix_migration_and_roundtrip);
+ RUN_TEST(position_blackbox_flags_units_saturation_and_append_only);
+ RUN_TEST(yaw_comp_timing_retention_requires_yaw_only_when_configured);RUN_TEST(yaw_comp_signed_residuals_and_unchanged_guard);RUN_TEST(yaw_comp_zero_missing_coverage_and_combined_axes);
+ RUN_TEST(yaw_comp_shared_window_wrap_and_invalid_axes);RUN_TEST(yaw_comp_settings_persist_and_v14_migration);
+ RUN_TEST(yaw_comp_capture_preserves_old_residual_and_appends_total);
+ RUN_TEST(yaw_diag_high_yaw_does_not_bypass_production_guard);RUN_TEST(yaw_diag_zero_signed_and_combined_axes);RUN_TEST(yaw_diag_wrap_invalid_gap_tail_and_overflow);RUN_TEST(yaw_diag_capture_append_only_and_no_control_mutation);
+ RUN_TEST(tof_continuity_bad_startup_then_normal_activation);
+ RUN_TEST(tof_continuity_raw_below_min_preserves_pi_and_immediate_recovery);
+ RUN_TEST(tof_continuity_keeps_149999_expires_150000_without_velocity_stale);
+ RUN_TEST(tof_continuity_source_and_configuration_change_disqualify_retention);
+ RUN_TEST(tof_continuity_raw_failure_cannot_mask_hard_imu_or_tilt);
+ RUN_TEST(tof_continuity_wrap_and_estimator_range_checks);
+ RUN_TEST(robustness_isolated_timing_hold_and_recovery_preserve_live_state);RUN_TEST(robustness_repeated_rejects_keep_original_age_and_expire_at_120ms);
+ RUN_TEST(robustness_all_soft_inputs_preserve_one_active_session);RUN_TEST(robustness_timing_hold_does_not_mask_independent_gates);
+ RUN_TEST(robustness_direct_gyro_loss_immediately_cancels_timing_hold);RUN_TEST(robustness_exact_attitude_causes_and_hard_failures);
+ RUN_TEST(robustness_soft_attitude_expiry_and_unsafe_soft_data);RUN_TEST(robustness_reset_and_corruption_cannot_reuse_cached_attitude);
+ RUN_TEST(gyro_queue_loss_boundary_survives_endpoint_limited_drain);
+ RUN_TEST(publication_survives_full_control_event_queue_and_wrap);RUN_TEST(publication_retries_busy_output_without_refusion_or_timestamp_refresh);
+ RUN_TEST(publication_stale_input_and_pending_expire_at_existing_50ms);RUN_TEST(publication_accounts_coalescing_invalid_accel_and_empty_input);
+ RUN_TEST(flow_timing_isolated_bad_parser_frame_retains_velocity_and_reanchors);
+ RUN_TEST(active_pi_survives_imu_and_tof_glitches_without_dwell_reset);
+ RUN_TEST(imu_grace_preserves_estimator_and_expires_without_refresh);RUN_TEST(imu_grace_recovers_and_hard_invalid_never_retains);
+ RUN_TEST(direct_gyro_repeated_accel_and_delayed_fusion);
+ RUN_TEST(direct_gyro_stale_fusion_does_not_clear_history_and_read_failure_does);
+ RUN_TEST(direct_gyro_rates_timestamps_and_fusion_independence);
+ RUN_TEST(gyro_queue_preserves_intermediate_samples_and_exact_integral);RUN_TEST(gyro_queue_ring_wrap_and_endpoint_cutoff);
+ RUN_TEST(gyro_queue_overflow_is_explicit_and_recovers);RUN_TEST(gyro_queue_invalid_order_and_micros_wrap);RUN_TEST(gyro_queue_preserves_gap_and_tail_limits);
+ RUN_TEST(active_height_same_snapshot_encoding_and_boundaries);RUN_TEST(active_height_independent_failure_counters);
+ RUN_TEST(active_height_latched_failure_and_recovery);RUN_TEST(active_height_no_sample_wrap_saturation_and_readonly);
+ RUN_TEST(active_gate_latched_estimator_invalidations);RUN_TEST(active_gate_sensor_priority_and_airborne_loss);RUN_TEST(active_gate_priority_and_estimator_detail);RUN_TEST(active_gate_transitions_dwell_and_independent_override);
+ RUN_TEST(active_gate_real_estimator_recovery_and_resets);RUN_TEST(active_gate_actual_reset_paths_and_direct_identity);RUN_TEST(active_gate_encoding_status_time_wrap);
+ RUN_TEST(gyro_coverage_window_failure_reasons_and_boundaries);RUN_TEST(gyro_coverage_history_overwrite_order_and_wrap);
+ RUN_TEST(gyro_coverage_spacing_and_integral_identity);RUN_TEST(gyro_coverage_estimator_priming_stale_and_counters);
+ RUN_TEST(gyro_coverage_publication_consumption_and_update_gaps);RUN_TEST(gyro_coverage_encoding_cli_and_snapshot);
+ RUN_TEST(pi_estimator_transition_matrix_and_cache_boundary);RUN_TEST(pi_gyro_gap_rejects_even_without_rotation);
+ RUN_TEST(pi_all_axis_mappings_and_independent_scale_dt);RUN_TEST(pi_current_matrix_combined_rotation_and_persisted_bias);
+ RUN_TEST(pi_stationary_tof_bias_jitter_noise_sequence);RUN_TEST(pi_numeric_p_and_i_dynamics);RUN_TEST(pi_live_axis_limits_and_mode_fault_resets);RUN_TEST(pi_debug_flags_reasons_status_and_nonmutation);
  RUN_TEST(settle_stationary_boundary_and_first_failure);RUN_TEST(settle_exact_gate_diagnostics);RUN_TEST(settle_partial_fit_is_incomplete);
  RUN_TEST(segmented_transfer_exclusion_and_boundaries);RUN_TEST(segmented_settle_and_context_failures);RUN_TEST(segmented_excitation_and_r2_unchanged);RUN_TEST(segmented_history_holdout_no_mutation);RUN_TEST(segmented_duration_and_missing_settle);
  RUN_TEST(rotation_consensus_repeatability_outlier_and_insufficient);RUN_TEST(rotation_consensus_sign_swap_singular_and_context);

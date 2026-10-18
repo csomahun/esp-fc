@@ -199,6 +199,11 @@ FlowHoldOffsets Controller::updateFlowHold()
   g.receiver = _model.state.inputChannelsValid && !_model.state.inputRxLoss && !_model.state.inputRxFailSafe && _model.state.failsafe.phase == FC_FAILSAFE_IDLE;
   g.throttle = !_model.isThrottleLow();
   g.attitude = std::isfinite(_model.state.angle.x) && std::isfinite(_model.state.angle.y) && std::isfinite(_model.state.angle.z);
+  const auto channel=_flowHoldInput.config.position.auxChannel;
+  g.positionChannelPresent=channel>=4&&channel<16&&size_t(channel)<_model.state.inputChannelCount;
+  const float aux=g.positionChannelPresent?_model.state.inputUs[channel]:0;
+  g.positionChannelPresent=g.positionChannelPresent&&std::isfinite(aux)&&aux>=880&&aux<=2120;
+  g.positionAux=g.positionChannelPresent?uint16_t(aux):0;
   g.pilotRoll = _model.state.input[AXIS_ROLL];
   g.baseRollDeg = g.pilotRoll * _model.config.angleLimit;
   g.pilotPitch = _model.state.input[AXIS_PITCH];

@@ -1,5 +1,6 @@
 #ifndef _ESPFC_MODEL_H_
 #define _ESPFC_MODEL_H_
+#include "Control/FlowYawDiagnostics.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -593,7 +594,12 @@ class Model
       if(!config.flowHold.valid()) config.flowHold = FlowHoldSettings();
       if(!config.flowVelocity.valid()) {config.flowVelocity=FlowVelocitySettings();config.flowHold.enable=0;}
       static_cast<FlowHoldSettings&>(flowHoldConfig) = config.flowHold;
+      if(!config.flowYaw.valid()){config.flowYaw=FlowYawSettings();config.flowHold.enable=0;}
       flowHoldConfig.velocity=config.flowVelocity;
+      flowHoldConfig.yaw=config.flowYaw;
+      if(!config.flowPosition.valid())config.flowPosition=FlowPositionSettings();
+      flowHoldConfig.position=config.flowPosition;
+      flowHoldConfig.enable=config.flowHold.enable;
       if(!config.heightSettings.valid()){config.heightSettings=HeightSettings();config.flowHold.enable=0;flowHoldConfig.enable=0;}
       flowHoldConfig.heightSettings=config.heightSettings;
       ++flowHoldConfig.revision;
@@ -611,6 +617,8 @@ class Model
     {
       config.flowHold = static_cast<const FlowHoldSettings&>(flowHoldConfig);
       config.flowVelocity=flowHoldConfig.velocity;
+      config.flowYaw=flowHoldConfig.yaw;
+      config.flowPosition=flowHoldConfig.position;
       config.heightSettings=flowHoldConfig.heightSettings;
       // store current sensor calibration
       for(size_t i = 0; i < 3; i++)
@@ -646,6 +654,9 @@ class Model
     Blackbox::FlowHoldDebug flowHoldDebug; // same controller/Blackbox task
     FlowHoldTelemetry flowHoldControlTelemetry; // controller + Blackbox task only
     Diagnostic::Mailbox<Diagnostic::ImuSample> motionAccelMailbox, motionImuMailbox;
+    FlowGyroQueue flowGyroQueue;
+
+    ImuPipelineDiagnostics imuPipeline;
     Diagnostic::HeightSample motionHeight;
     Logger logger;
 

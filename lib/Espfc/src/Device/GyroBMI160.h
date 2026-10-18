@@ -207,7 +207,7 @@ class GyroBMI160: public GyroDevice
     {
       uint8_t buffer[6];
 
-      _bus->readFast(_addr, BMI160_RA_ACCEL_X_L, 6, buffer);
+      if(_bus->readFast(_addr, BMI160_RA_ACCEL_X_L, 6, buffer)!=6)return 0;
 
       v.x = (((int16_t)buffer[1]) << 8) | buffer[0];
       v.y = (((int16_t)buffer[3]) << 8) | buffer[2];

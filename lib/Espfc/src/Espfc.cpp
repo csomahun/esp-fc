@@ -96,10 +96,8 @@ int FAST_CODE_ATTR Espfc::update(bool externalTrigger)
 int FAST_CODE_ATTR Espfc::updateOther()
 {
 #if defined(ESPFC_MULTI_CORE)
-  if(_model.state.appQueue.isEmpty())
-  {
-    return 0;
-  }
+  _model.imuPipeline.event(ImuPipelineDiagnostics::WORKER,micros());
+  if(_model.state.appQueue.isEmpty())return _sensor.fusion();
   Event e = _model.state.appQueue.receive();
 
   Stats::Measure measure(_model.state.stats, COUNTER_CPU_1);
@@ -119,13 +117,13 @@ int FAST_CODE_ATTR Espfc::updateOther()
       }
       _sensor.postLoop();
       break;
-    case EVENT_ACCEL_READ:
-      _sensor.fusion();
+    case EVENT_ACCEL_READ: // legacy event; accel mailbox is now authoritative
       break;
     default:
       break;
       // nothing
   }
+  _sensor.fusion(); // independent of accel events and gyro queue saturation
 #endif
 
   return 1;

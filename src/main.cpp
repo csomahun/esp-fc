@@ -41,7 +41,7 @@ Espfc::Espfc espfc;
 
     bool IRAM_ATTR gyroTimerIsr(void* args)
     {
-      BaseType_t xHigherPriorityTaskWoken;
+      BaseType_t xHigherPriorityTaskWoken = pdFALSE;
       vTaskNotifyGiveFromISR(gyroTaskHandle, &xHigherPriorityTaskWoken);
       return xHigherPriorityTaskWoken == pdTRUE;
     }
@@ -72,6 +72,7 @@ Espfc::Espfc espfc;
       {
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY); // wait for timer isr notification
         espfc.update(true);
+        if(pidTaskHandle)xTaskNotifyGive(pidTaskHandle);
       }
     }
 
@@ -79,7 +80,8 @@ Espfc::Espfc espfc;
     {
       while(true)
       {
-        espfc.updateOther();
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        for(unsigned work=0;work<64&&espfc.updateOther();++work) {} // bounded queue drain, then block
       }
     }
 
@@ -91,7 +93,7 @@ Espfc::Espfc espfc;
       // APP(1): free
       espfc.load();
       xTaskCreateUniversal(gyroTask, "gyroTask", 8192, NULL, 24, &gyroTaskHandle, 1);
-      xTaskCreateUniversal(pidTask,  "pidTask",  8192, NULL,  1, &pidTaskHandle,  0);
+      xTaskCreateUniversal(pidTask,  "pidTask",  8192, NULL, 24, &pidTaskHandle,  0);
       vTaskDelete(NULL); // delete arduino loop task
     }
 

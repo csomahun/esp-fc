@@ -2,7 +2,12 @@
 
 #include "Filter.h"
 #include "HeightSettings.h"
+#include "FlowPosition.h"
 #include "Control/FlowVelocity.h"
+#include "Control/FlowActiveGateDiagnostics.h"
+#include "Control/FlowActiveHeightDiagnostics.h"
+#include "Control/TofHeightDiagnostics.h"
+#include "Control/FlowGyroCoverageDiagnostics.h"
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -20,7 +25,7 @@ struct FlowHoldSettings
   bool valid() const
   {
     const auto range = [](float v, float lo, float hi) { return std::isfinite(v) && v>=lo && v<=hi; };
-    return (enable==0 || enable==1) && timeoutMs>=20 && timeoutMs<=150 &&
+    return (enable==0 || enable==1) && timeoutMs>=20 && timeoutMs<=300 &&
       range(kp,-1,1) && range(kpY,-1,1) && range(deadband,0,32768) && range(deadbandY,0,32768) &&
       range(lpfHz,0.1f,10) && range(lpfHzY,0.1f,10) && range(maxRoll,0,5) && range(maxPitch,0,5) &&
       range(stickDeadband,0,0.2f) && (swapXY==0 || swapXY==1) &&
@@ -32,13 +37,15 @@ struct FlowHoldSettings
 struct FlowHoldConfig: FlowHoldSettings
 {
   FlowVelocitySettings velocity;
+  FlowYawSettings yaw;
+  FlowPositionSettings position;
   HeightSettings heightSettings;
   uint32_t revision = 0;
   bool set(const char * name, float v)
   {
     if(!std::isfinite(v)) return false;
     if(!strcmp(name, "flow_hold_enable")) { if(v != 0 && v != 1) return false; enable = int32_t(v); }
-    else if(!strcmp(name, "flow_hold_sample_timeout_ms")) { if(v < 20 || v > 150 || floorf(v) != v) return false; timeoutMs = int32_t(v); }
+    else if(!strcmp(name, "flow_hold_sample_timeout_ms")) { if(v < 20 || v > 300 || floorf(v) != v) return false; timeoutMs = int32_t(v); }
     else if(!strcmp(name, "flow_hold_kp_x")) { if(v < -1 || v > 1) return false; kp = v; }
     else if(!strcmp(name, "flow_hold_deadband_x")) { if(v < 0 || v > 32768) return false; deadband = v; }
     else if(!strcmp(name, "flow_hold_lpf_hz") || !strcmp(name, "flow_hold_lpf_hz_x")) { if(v < 0.1f || v > 10) return false; lpfHz = v; }
@@ -51,7 +58,7 @@ struct FlowHoldConfig: FlowHoldSettings
     else if(!strcmp(name, "flow_hold_invert_y")) { if(v != 0 && v != 1) return false; invertY = int32_t(v); }
     else if(!strcmp(name, "flow_hold_max_roll_deg")) { if(v < 0 || v > 5) return false; maxRoll = v; }
     else if(!strcmp(name, "flow_hold_stick_deadband")) { if(v < 0 || v > 0.2f) return false; stickDeadband = v; }
-    else if(!heightSettings.set(name,v)&&!velocity.set(name,v)) return false;
+    else if(!heightSettings.set(name,v)&&!velocity.set(name,v)&&!yaw.set(name,v)&&!position.set(name,v)) return false;
     ++revision;
     return true;
   }
@@ -69,12 +76,15 @@ struct FlowSensorDiagnostics {
 // Coherent, nonblocking serial-task -> controller-task snapshot.
 struct FlowHoldInput
 {
+  FlowHeightContext heightFailure;
+  TofHeightDiagnostics tofDiag;
+  FlowGyroCoverageDiagnostics gyroCoverage;
   FlowHoldConfig config;
   FlowSensorDiagnostics diagnostics;
   FlowVelocitySample velocity;
   HeightTelemetry height;
   bool tofHeightSelected=false,tofHeightValid=false;
-  float tofHeight=0;
+  float tofHeight=0,yaw=0;
   uint32_t tofTimestampUs=0;
   uint32_t publishedUs = 0, flowUs = 0, imuUs = 0, sequence = 0;
   float rawX = 0, biasX = 0;
@@ -85,6 +95,7 @@ struct FlowHoldGates
 {
   bool armed = false, angleMode = false, receiver = false, throttle = false, attitude = false;
   bool rxValid=false, noFailsafe=false; // Diagnostic split of the existing receiver gate.
+  bool positionChannelPresent=false;uint16_t positionAux=0;
   float pilotRoll = 0, baseRollDeg = 0;
   float pilotPitch = 0, basePitchDeg = 0;
 };
@@ -95,7 +106,15 @@ struct FlowHoldOffsets
 };
 struct FlowHoldTelemetry
 {
+  FlowPositionState position;FlowPositionSettings positionSettings;
+  float targetRightVelocity=0,targetForwardVelocity=0;
+  FlowActiveGateDiagnostics activeGate;
+  FlowActiveHeightDiagnostics activeHeight;
+  TofHeightDiagnostics tofDiag;
+  FlowGyroCoverageDiagnostics gyroCoverage;
   FlowVelocitySettings velocitySettings;
+  uint32_t velocityTimeoutUs=120000;
+  float velocityStickDeadband=0;
   FlowVelocityPi benchX,benchY; // snapshot of isolated preview, never injected
   const char* benchReason="not_ready";
   FlowSensorDiagnostics diagnostics;
@@ -196,6 +215,8 @@ public:
   FlowHoldTelemetry telemetry;
   FlowHoldOffsets update(const FlowHoldInput& in, const FlowHoldGates& g, uint32_t now)
   {
+    const uint32_t resetsX=_piX.resets,resetsY=_piY.resets;
+    if(!g.attitude)++_activeGate.controllerAttitudeNonfinite;
     const auto& c = in.config;
     telemetry = FlowHoldTelemetry();
     auto& t = telemetry;
@@ -210,7 +231,9 @@ public:
       t.airborne=_airborne.update(gateHeight,c.heightSettings,g.armed,now);
     } else t.airborne=_airborne.update(in.height,c.heightSettings,g.armed,now);
     t.airborneReason=_airborne.reason;
-    t.velocitySettings=c.velocity;
+    t.tofDiag=in.tofDiag;
+    t.gyroCoverage=in.gyroCoverage;
+    t.velocitySettings=c.velocity;t.velocityTimeoutUs=c.velocity.mode==1?std::min(uint32_t(c.timeoutMs)*1000u,300000u):uint32_t(c.timeoutMs)*1000u;t.velocityStickDeadband=c.stickDeadband;
     t.velocity=in.velocity; t.calibrated=in.calibrated; t.controlMode=c.velocity.mode;
     t.timestampUs = now; t.enabled = c.enable; t.flowAgeMs = uint32_t(now-in.flowUs)/1000;
     t.flowValid = in.flowValid; t.imuValid = in.imuValid && g.attitude && uint32_t(now-in.imuUs) < 50000;
@@ -240,6 +263,8 @@ public:
     else if(!in.calibrated) sensorReason = "bias_uncalibrated";
     else if(!in.flowValid || !std::isfinite(x) || !std::isfinite(y)) sensorReason = "flow_invalid";
     else if(uint32_t(now-in.flowUs) >= uint32_t(c.timeoutMs)*1000u) sensorReason = "flow_stale";
+    if(c.velocity.mode==1&&!c.velocity.valid())sensorReason="configuration_reset";
+    if(c.velocity.mode==1&&(!std::isfinite(in.velocity.lateral)||!std::isfinite(in.velocity.longitudinal)||!std::isfinite(in.velocity.dt)||!std::isfinite(c.velocity.kpX)||!std::isfinite(c.velocity.kpY)||!std::isfinite(c.velocity.kiX)||!std::isfinite(c.velocity.kiY)))sensorReason="nonfinite_PI_input";
     const char * reason = sensorReason;
     if(!c.enable) reason = "disabled";
     else if(!g.armed) reason = "disarmed";
@@ -250,7 +275,7 @@ public:
     const bool benchChanged=_benchRevision!=c.revision;
     if(benchChanged){_benchX.reset(bv.sequence);_benchY.reset(bv.sequence);_benchRevision=c.revision;}
     const bool benchOk=!g.armed&&!sensorReason&&bv.valid&&bv.heightValid&&bv.timingValid&&bv.gyroTimingValid&&
-      bv.revision==c.revision&&uint32_t(now-bv.timestampUs)<uint32_t(c.timeoutMs)*1000u&&(!bc.rotEnable||bv.rotationValid)&&!benchChanged;
+      bv.revision==c.revision&&uint32_t(now-bv.timestampUs)<t.velocityTimeoutUs&&(!bc.rotEnable||bv.rotationValid)&&!benchChanged;
     _benchX.update(bv.lateral,bv.dt,bv.sequence,bc.kpX,bc.kiX,bc.iLimitX,bc.maxRoll,benchOk&&t.inside);
     _benchY.update(bv.longitudinal,bv.dt,bv.sequence,bc.kpY,bc.kiY,bc.iLimitY,bc.maxPitch,benchOk&&t.pitchInside);
     t.benchX=_benchX;t.benchY=_benchY;t.benchReason=g.armed?"armed_no_preview":benchOk?"isolated_PI":sensorReason?sensorReason:bv.reason;
@@ -260,13 +285,25 @@ public:
       const bool changed=_velocityRevision!=c.revision;
       if(changed) { _piX.reset(v.sequence); _piY.reset(v.sequence); _velocityRevision=c.revision; }
       const char* velocityReason=sensorReason;
-      if(!velocityReason && (!v.valid || !v.heightValid || v.revision!=c.revision || uint32_t(now-v.timestampUs)>=uint32_t(c.timeoutMs)*1000u)) velocityReason="velocity_invalid";
+      if(!velocityReason && (!v.valid || !v.heightValid || v.revision!=c.revision || uint32_t(now-v.timestampUs)>=t.velocityTimeoutUs)) velocityReason="velocity_invalid";
       if(!velocityReason && (!v.timingValid||!v.gyroTimingValid)) velocityReason="velocity_timing_invalid";
       if(!velocityReason && vc.rotEnable&&!v.rotationValid) velocityReason="rotation_invalid";
       if(!reason) reason=velocityReason;
       if(!reason&&!t.airborne)reason=t.airborneReason;
-      _piX.update(v.lateral,v.dt,v.sequence,vc.kpX,vc.kiX,vc.iLimitX,vc.maxRoll,!reason&&t.inside);
-      _piY.update(v.longitudinal,v.dt,v.sequence,vc.kpY,vc.kiY,vc.iLimitY,vc.maxPitch,!reason&&t.pitchInside);
+      const bool positionReset=_position.update(c.position,c.revision,now,g.armed,g.receiver,g.positionChannelPresent,g.positionAux,
+        !reason&&!v.retainedTiming&&v.rotationValid,v.sequence,v.timestampUs,v.dt,v.lateral,v.longitudinal,v.attitudeYaw,in.yaw);
+      if(positionReset){_piX.reset(v.sequence);_piY.reset(v.sequence);}
+      t.position=_position.state;t.positionSettings=c.position;
+      if(t.position.reason==FlowPositionState::POS_INVALID){
+        if(!std::isfinite(in.yaw)||!std::isfinite(v.attitudeYaw)||fabsf(in.yaw)>3.142f||fabsf(v.attitudeYaw)>3.142f)t.position.reason=FlowPositionState::POS_YAW_INVALID;
+        else if(v.retainedTiming)t.position.reason=FlowPositionState::POS_TIMING_RETAINED;
+        else if(!v.rotationValid)t.position.reason=FlowPositionState::POS_ROTATION_REQUIRED;
+        else if(uint32_t(now-v.timestampUs)>=120000)t.position.reason=FlowPositionState::POS_SAMPLE_STALE;
+      }
+      t.targetRightVelocity=t.position.active&&t.inside?t.position.bodyRight:0;
+      t.targetForwardVelocity=t.position.active&&t.pitchInside?t.position.bodyForward:0;
+      _piX.update(v.lateral,v.dt,v.sequence,vc.kpX,vc.kiX,vc.iLimitX,vc.maxRoll,!reason&&t.inside,t.targetRightVelocity);
+      _piY.update(v.longitudinal,v.dt,v.sequence,vc.kpY,vc.kiY,vc.iLimitY,vc.maxPitch,!reason&&t.pitchInside,t.targetForwardVelocity);
       t.active=_piX.active;t.pitchActive=_piY.active;
       t.reason=reason?reason:(!t.inside?"pilot_override":(t.active?"none":"waiting_velocity_or_gain"));
       t.pitchReason=reason?reason:(!t.pitchInside?"pilot_override":(t.pitchActive?"none":"waiting_velocity_or_gain"));
@@ -279,9 +316,21 @@ public:
       t.previewValid=!g.armed&&!velocityReason;
       t.previewReason=t.previewValid?"disarmed_velocity_P_only":(g.armed?"armed_no_preview":(velocityReason?velocityReason:"velocity_preview_unavailable"));
       if(t.previewValid) {if(t.inside)t.previewRoll=fmaxf(-vc.maxRoll,fminf(vc.maxRoll,-vc.kpX*v.lateral));if(t.pitchInside)t.previewPitch=fmaxf(-vc.maxPitch,fminf(vc.maxPitch,-vc.kpY*v.longitudinal));}
+      if(in.velocity.retainedTiming&&t.active&&t.pitchActive&&!_timingHold){
+        _timingHold=true;_timingHoldResetSum=_piX.resets+_piY.resets;_timingHeldSequence=in.velocity.sequence;
+      }
+      if(_timingHold&&!in.velocity.retainedTiming){
+        if(in.velocity.valid&&in.velocity.sequence!=_timingHeldSequence&&t.active&&t.pitchActive&&_timingHoldResetSum==_piX.resets+_piY.resets)++_activeGate.timingRecoveredWithoutPiReset;
+        _timingHold=false;
+      }
+      _activeGate.observe(t,in,g,now,_piX,_piY,resetsX,resetsY,changed);t.activeGate=_activeGate;
+      _activeHeight.observe(in,_activeGate,now);t.activeHeight=_activeHeight;
       return {t.correction,t.pitchCorrection};
     }
+    _timingHold=false;
     _piX.reset(in.velocity.sequence);_piY.reset(in.velocity.sequence);_velocityRevision=~c.revision;
+    _position.update(c.position,c.revision,now,g.armed,g.receiver,g.positionChannelPresent,g.positionAux,false,in.velocity.sequence,in.velocity.timestampUs,in.velocity.dt,in.velocity.lateral,in.velocity.longitudinal,in.velocity.attitudeYaw,in.yaw);
+    t.position=_position.state;t.positionSettings=c.position;
     const float limitX = c.swapXY ? c.maxPitch : c.maxRoll;
     const float limitY = c.swapXY ? c.maxRoll : c.maxPitch;
     const auto rx = _x.update(in, x, in.biasX, c.kp, c.deadband, c.lpfHz, limitX, reason, c.swapXY ? t.pitchInside : t.inside);
@@ -307,13 +356,19 @@ public:
     t.previewReason = previewGate ? previewGate : (t.previewValid ? "disarmed_only" : "waiting_flow_or_gain");
     t.previewRoll = c.swapXY ? py.correction : px.correction;
     t.previewPitch = c.swapXY ? px.correction : py.correction;
+    _activeGate.observe(t,in,g,now,_piX,_piY,resetsX,resetsY,false);t.activeGate=_activeGate;
+    _activeHeight.observe(in,_activeGate,now);t.activeHeight=_activeHeight;
     return {t.correction, t.pitchCorrection};
   }
 private:
   static bool centered(float input, float deadband) { return std::isfinite(input) && fabsf(input) <= deadband; }
   static float preprocess(float corrected) { return corrected; } // DIRECT intentionally preserves the v2 path.
+  FlowActiveGateDiagnostics _activeGate;
+  FlowActiveHeightDiagnostics _activeHeight;
   FlowHoldAxis _x, _y, _previewX, _previewY;
+  FlowPositionHold _position;
   FlowVelocityPi _piX,_piY,_benchX,_benchY;
+  bool _timingHold=false;uint32_t _timingHoldResetSum=0,_timingHeldSequence=0;
   uint32_t _benchRevision=0xffffffffu;
   HeightAirborneGate _airborne;
   uint32_t _velocityRevision=0xffffffffu;

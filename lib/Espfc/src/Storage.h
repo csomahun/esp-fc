@@ -30,7 +30,7 @@ template<class Backend> class ConfigStorage
 {
   public:
     static constexpr uint8_t EEPROM_MAGIC = 0xA5;
-    static constexpr uint8_t EEPROM_VERSION = 0x0E;
+    static constexpr uint8_t EEPROM_VERSION = 0x10;
     static constexpr size_t EEPROM_SIZE = 2048;
     static constexpr size_t LEGACY_SIZE = offsetof(ModelConfig, flowHold);
     static constexpr size_t V2_SIZE = offsetof(ModelConfig, flowVelocity);
@@ -38,6 +38,8 @@ template<class Backend> class ConfigStorage
     static constexpr size_t V4_SIZE = offsetof(ModelConfig, inputYawDeadband);
     static constexpr size_t V8_SIZE = offsetof(ModelConfig, mixerAttitudePriority);
     static constexpr size_t V10_SIZE = offsetof(ModelConfig, hover);
+    static constexpr size_t V15_SIZE = offsetof(ModelConfig, flowPosition);
+    static constexpr size_t V14_SIZE = offsetof(ModelConfig, flowYaw);
     static constexpr size_t V13_SIZE = offsetof(ModelConfig, yawStaticTrim);
     static constexpr size_t V12_SIZE = offsetof(ModelConfig, flowSavedBias);
     static constexpr size_t V11_SIZE = V10_SIZE + offsetof(HoverSettings, minActivationHeight);
@@ -50,7 +52,7 @@ template<class Backend> class ConfigStorage
       static_assert(std::is_trivially_copyable<ModelConfig>::value, "Raw config must be trivially copyable");
       static_assert(std::is_standard_layout<ModelConfig>::value, "EEPROM requires fixed layout");
       static_assert(alignof(ModelConfig)==alignof(FlowHoldSettings), "Review legacy tail padding");
-      static_assert(V2_SIZE==LEGACY_SIZE+sizeof(FlowHoldSettings) && V3_SIZE==V2_SIZE+sizeof(FlowVelocitySettings) && V4_SIZE==V3_SIZE+sizeof(HeightSettings) && V8_SIZE==V4_SIZE+4 && V9_SIZE==V8_SIZE+4 && V10_SIZE==V9_SIZE+4 && V12_SIZE==V10_SIZE+sizeof(HoverSettings) && V13_SIZE==V12_SIZE+sizeof(FlowSavedBias) && sizeof(ModelConfig)==V13_SIZE+sizeof(float), "Append-only layout required");
+      static_assert(V2_SIZE==LEGACY_SIZE+sizeof(FlowHoldSettings) && V3_SIZE==V2_SIZE+sizeof(FlowVelocitySettings) && V4_SIZE==V3_SIZE+sizeof(HeightSettings) && V8_SIZE==V4_SIZE+4 && V9_SIZE==V8_SIZE+4 && V10_SIZE==V9_SIZE+4 && V12_SIZE==V10_SIZE+sizeof(HoverSettings) && V13_SIZE==V12_SIZE+sizeof(FlowSavedBias) && V14_SIZE==V13_SIZE+sizeof(float) && V15_SIZE==V14_SIZE+sizeof(FlowYawSettings) && sizeof(ModelConfig)==V15_SIZE+sizeof(FlowPositionSettings), "Append-only layout required");
       return 1;
     }
 
@@ -74,7 +76,7 @@ template<class Backend> class ConfigStorage
       uint16_t size = 0;
       size = EEPROM.read(addr++);
       size |= EEPROM.read(addr++) << 8;
-      const size_t expected = version==1 ? LEGACY_SIZE : version==2 ? V2_SIZE : version==3 ? V3_SIZE : version==14 ? sizeof(ModelConfig) : version==13 ? V13_SIZE : version==12 ? V12_SIZE : version==11 ? V11_SIZE : version==10 ? V10_SIZE : version==9 ? V9_SIZE : version==8 ? V8_SIZE : V4_SIZE + (version-4)*4;
+      const size_t expected = version==1 ? LEGACY_SIZE : version==2 ? V2_SIZE : version==3 ? V3_SIZE : version==16 ? sizeof(ModelConfig) : version==15 ? V15_SIZE : version==14 ? V14_SIZE : version==13 ? V13_SIZE : version==12 ? V12_SIZE : version==11 ? V11_SIZE : version==10 ? V10_SIZE : version==9 ? V9_SIZE : version==8 ? V8_SIZE : V4_SIZE + (version-4)*4;
       if(size != expected)
       {
         return STORAGE_ERR_BAD_SIZE;
@@ -82,6 +84,8 @@ template<class Backend> class ConfigStorage
 
       // Accept only the exact old layout for this target. Preserve its entire
       // prefix; initialize just the new settings. Unknown sizes remain rejected.
+      config.flowPosition=FlowPositionSettings();
+      config.flowYaw=FlowYawSettings();
       config.yawStaticTrim=0.f;
       config.flowSavedBias=FlowSavedBias();
       config.hover=HoverSettings();
@@ -101,6 +105,8 @@ template<class Backend> class ConfigStorage
       config.mixerAttitudePriority = version < 9 || priority > 1 ? true : priority != 0;
       if(version < 10 || (config.flowAutoZeroOnBoot != 0 && config.flowAutoZeroOnBoot != 1)) config.flowAutoZeroOnBoot=1;
       if(!config.flowHold.valid()) config.flowHold = FlowHoldSettings();
+      if(!config.flowPosition.valid())config.flowPosition=FlowPositionSettings();
+      if(!config.flowYaw.valid()){config.flowYaw=FlowYawSettings();config.flowHold.enable=0;}
       if(!config.flowVelocity.valid()) {config.flowVelocity=FlowVelocitySettings();config.flowHold.enable=0;}
       if(!config.heightSettings.valid()) {config.heightSettings=HeightSettings();config.flowHold.enable=0;}
       if(!config.hover.valid())config.hover=HoverSettings();

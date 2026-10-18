@@ -25,3 +25,10 @@ set flow_hold_max_roll_deg 0.5
 set flow_hold_kp_y 0.002
 set flow_hold_deadband_y 10
 set flow_hold_max_pitch_deg 0.5
+
+
+direct mode
+flow_hold_kp_x -0.008
+flow_hold_kp_y 0.008
+flow_hold_max_roll_deg 1.5
+flow_hold_max_pitch_deg 1.5

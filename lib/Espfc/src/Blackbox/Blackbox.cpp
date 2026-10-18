@@ -1,3 +1,4 @@
+#include "Blackbox/FlowVelocityPiDebug.h"
 #include "Blackbox.h"
 #include "Hardware.h"
 #include "EscDriver.h"
@@ -27,6 +28,7 @@ int Blackbox::begin()
   _flowLog.debugFieldsEnabled=(_model.config.blackboxFieldsDisabledMask & (1u<<FLIGHT_LOG_FIELD_SELECT_DEBUG_LOG))==0;
   _flowLog.mode=(_model.config.debugMode>=DEBUG_FLOW_PITCH && _model.config.debugMode<=DEBUG_HEIGHT_ESTIMATOR)?_model.config.debugMode-DEBUG_FLOW_PITCH+1:0;
   if(_model.config.debugMode==DEBUG_FLOW_HOLD) _flowLog.mode=FlowLog::HOLD;
+  if(_model.config.debugMode==DEBUG_FLOW_POSITION) _flowLog.mode=FlowLog::POSITION;
   _model.flowLogStatus.publish(_flowLog);
 
 #ifdef USE_FLASHFS
@@ -297,7 +299,25 @@ void FAST_CODE_ATTR Blackbox::updateData()
       motor[i] = PWM_TO_DSHOT(motor[i]);
     }
   }
-  if(_model.config.debugMode == DEBUG_TOF_ALT_HOLD) {
+  if(_model.config.debugMode == DEBUG_FLOW_POSITION) {
+    encodeFlowPosition(_model.flowHoldControlTelemetry,debug);
+  }
+  else if(_model.config.debugMode == DEBUG_FLOW_ACTIVE_HEIGHT_DIAG) {
+    _model.flowHoldControlTelemetry.activeHeight.encode(debug,micros());
+  }
+  else if(_model.config.debugMode == DEBUG_FLOW_ACTIVE_GATE_DIAG) {
+    _model.flowHoldControlTelemetry.activeGate.encode(debug,micros());
+  }
+  else if(_model.config.debugMode == DEBUG_FLOW_GYRO_COVERAGE_DIAG) {
+    _model.flowHoldControlTelemetry.gyroCoverage.encode(debug,micros());
+  }
+  else if(_model.config.debugMode == DEBUG_TOF_HEIGHT_DIAG) {
+    _model.flowHoldControlTelemetry.tofDiag.encode(debug,micros());
+  }
+  else if(_model.config.debugMode == DEBUG_FLOW_VELOCITY_PI) {
+    FlowVelocityPiDebug::encode(_model.flowHoldControlTelemetry,debug);
+  }
+  else if(_model.config.debugMode == DEBUG_TOF_ALT_HOLD) {
     for(unsigned i=0;i<8;++i)debug[i]=_model.hoverDebug[i];
   }
   else if(_model.config.debugMode == DEBUG_FLOW_ESTIMATOR || _model.config.debugMode == DEBUG_FLOW_CALIBRATION) {

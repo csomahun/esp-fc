@@ -117,7 +117,7 @@ void settings_v3_migration_v4_roundtrip_runtime_reset() {
  TEST_ASSERT_EQUAL_FLOAT(1.5,restored.flowHoldConfig.heightSettings.baroLpf);
  const char* names[]={"height_baro_lpf_hz","height_accel_lpf_hz","height_fusion_pos_gain","height_fusion_vel_gain","height_baro_outlier_m","height_baro_noise_threshold_m","height_camera_ground_offset_m","flow_hold_activate_height_m","flow_hold_deactivate_height_m","flow_hold_activate_delay_ms","height_baro_timeout_ms"};
  float values[]={2,10,3,2,1,.2,.04,.2,.1,500,600};for(int i=0;i<11;++i)TEST_ASSERT_TRUE(restored.flowHoldConfig.set(names[i],values[i]));
- restored.heightEstimator.state.height=20;restored.heightEstimator.state.baseline=true;restored.save(store);TEST_ASSERT_EQUAL(14,m.data[1]);
+ restored.heightEstimator.state.height=20;restored.heightEstimator.state.baseline=true;restored.save(store);TEST_ASSERT_EQUAL(16,m.data[1]);
  Model boot;TEST_ASSERT_EQUAL(STORAGE_LOAD_SUCCESS,store.load(boot.config));boot.postLoad();TEST_ASSERT_EQUAL_MEMORY(&restored.flowHoldConfig.heightSettings,&boot.flowHoldConfig.heightSettings,sizeof(HeightSettings));TEST_ASSERT_FALSE(boot.heightEstimator.state.baseline);TEST_ASSERT_EQUAL_FLOAT(0,boot.heightEstimator.state.height);
  TEST_ASSERT_FALSE(boot.flowHoldConfig.set("height_baro_lpf_hz",NAN));TEST_ASSERT_FALSE(boot.flowHoldConfig.set("flow_hold_deactivate_height_m",.5));
  TEST_ASSERT_FALSE(boot.flowHoldConfig.set("height_baro_timeout_ms",1e20));

@@ -2,6 +2,7 @@
 
 #include "Model.h"
 #include "Fusion.h"
+#include "MotionImuPublisher.h"
 #include "Device/TofDevice.h"
 #include "Sensor/GyroSensor.h"
 #include "Sensor/AccelSensor.h"
@@ -28,10 +29,15 @@ class SensorManager
 
   private:
     void captureMotionAccel();
+    bool readMotionAccel();
+    MotionImuPublisher _imuPublisher;
     bool updateTof();
     Device::TofDevice _tof;
-    void publishMotionImu();
+    Diagnostic::ImuSample _tofLastImu;
+    bool _tofImuRetained=false;
+    bool publishMotionImu(const Diagnostic::ImuSample& sample);
     uint32_t _motionAccelSequence = 0;
+    GyroPublicationDiagnostics _gyroPublication;
     Model& _model;
     Sensor::GyroSensor _gyro;
     Sensor::AccelSensor _accel;

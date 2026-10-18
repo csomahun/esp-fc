@@ -2,7 +2,7 @@
 #include "Control/FlowHold.h"
 namespace Espfc { namespace Blackbox {
 struct FlowLog {
-  enum Mode {NONE=0,PITCH=1,LATERAL=2,PI_TERMS=3,HEIGHT=4,ROTATION=5,HEIGHT_ESTIMATOR=6,HOLD=7};
+  enum Mode {NONE=0,PITCH=1,LATERAL=2,PI_TERMS=3,HEIGHT=4,ROTATION=5,HEIGHT_ESTIMATOR=6,HOLD=7,POSITION=8};
   static int16_t q(float value,float scale=1) {
     if(!std::isfinite(value))return 0;
     return int16_t(lrintf(fmaxf(-32768,fminf(32767,value*scale))));
@@ -18,6 +18,7 @@ struct FlowLog {
   }
   static const char* mapping(int mode) {
     switch(mode) {
+      case POSITION:return "0=local_forward_mm 1=local_right_mm 2=local_target_forward_mm_s 3=local_target_right_mm_s 4=PI_target_right_mm_s 5=PI_target_forward_mm_s 6=position_flags_reason 7=sequence_low10_downstream_reason_high6";
       case HOLD:return "0=flags 1=raw_x_counts 2=raw_y_counts 3=applied_roll_millideg 4=applied_pitch_millideg 5=roll_reason 6=pitch_reason 7=velocity_reason";
       case HEIGHT_ESTIMATOR:return "0=raw_height_mm 1=filtered_height_mm 2=fused_height_mm 3=vertical_velocity_mm_s 4=vertical_accel_mm_s2 5=source_valid_baro_airborne_armed_flags 6=longitudinal_mm_s 7=pitch_correction_millideg";
       case PITCH:return "0=source_raw_counts 1=source_bias_counts 2=source_rotation_counts 3=longitudinal_mm_s 4=pitch_correction_millideg 5=base_pitch_centideg 6=measured_pitch_centideg 7=flags_age";
@@ -31,7 +32,8 @@ struct FlowLog {
   static void fill(int mode,const FlowHoldTelemetry& t,float roll,float pitch,float rollOutput,float pitchOutput,int16_t (&out)[8]) {
     const auto& v=t.velocity;
     for(auto& x:out)x=0;
-    if(mode==HEIGHT_ESTIMATOR) {
+    if(mode==POSITION) {encodeFlowPosition(t,out);}
+    else if(mode==HEIGHT_ESTIMATOR) {
       const auto& h=t.height;
       out[0]=q(h.raw,1000);out[1]=q(h.filtered,1000);out[2]=q(h.height,1000);out[3]=q(h.velocity,1000);out[4]=q(h.accelFiltered,1000);
       out[5]=int16_t(h.source|(int(h.valid)<<2)|(int(h.baroValid)<<3)|(int(t.airborne)<<4)|(int(t.armed)<<5));

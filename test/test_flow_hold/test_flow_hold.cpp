@@ -1,6 +1,10 @@
 #include <unity.h>
 #include <ArduinoFake.h>
 #include "Controller.h"
+#include "Fusion.h"
+#include "Device/GyroMPU6050.h"
+#include "Device/GyroBMI160.h"
+#include "Device/GyroLSM6DSO.h"
 #include "Output/Mixer.h"
 #include "MotionStream.h"
 #include "FlowHoldCapture.h"
@@ -76,7 +80,7 @@ void deadband() { Rig r; r.in.config.set("flow_hold_deadband_x",5); r.in.rawX=4;
 void limits() {
   FlowHoldConfig c; TEST_ASSERT_FALSE(c.set("flow_hold_enable",2)); TEST_ASSERT_FALSE(c.set("flow_hold_max_roll_deg",5.01f));
   TEST_ASSERT_FALSE(c.set("flow_hold_kp_x",-1.01f)); TEST_ASSERT_FALSE(c.set("flow_hold_lpf_hz",0));
-  TEST_ASSERT_FALSE(c.set("flow_hold_stick_deadband",1)); TEST_ASSERT_FALSE(c.set("flow_hold_sample_timeout_ms",151));
+  TEST_ASSERT_FALSE(c.set("flow_hold_stick_deadband",1)); TEST_ASSERT_FALSE(c.set("flow_hold_sample_timeout_ms",301));
   TEST_ASSERT_FALSE(c.set("flow_hold_kp_x",std::numeric_limits<float>::quiet_NaN()));
   TEST_ASSERT_TRUE(c.set("flow_hold_max_roll_deg",5)); TEST_ASSERT_EQUAL_FLOAT(5,c.maxRoll);
 }
@@ -467,7 +471,7 @@ void persistent_settings_save_power_cycle_restore() {
   const auto expected=static_cast<const FlowHoldSettings&>(writer.flowHoldConfig);
   MemoryEeprom eeprom; ConfigStorage<MemoryEeprom> store(eeprom); store.begin();
   writer.save(store); TEST_ASSERT_EQUAL_UINT(1,eeprom.commits);
-  TEST_ASSERT_EQUAL_HEX8(14,eeprom.saved[1]);
+  TEST_ASSERT_EQUAL_HEX8(16,eeprom.saved[1]);
   memset(eeprom.bytes,0,sizeof(eeprom.bytes)); store.begin(); // Simulated power loss: committed bytes only.
   Model restored;
   TEST_ASSERT_EQUAL(STORAGE_LOAD_SUCCESS,store.load(restored.config)); restored.postLoad();
@@ -505,7 +509,7 @@ void legacy_config_migration_preserves_entire_prefix() {
   TEST_ASSERT_EQUAL_MEMORY(&old,&m.config,Store::LEGACY_SIZE);
   m.postLoad(); TEST_ASSERT_EQUAL(0,m.flowHoldConfig.enable); TEST_ASSERT_EQUAL_FLOAT(0,m.flowHoldConfig.kpY);
   TEST_ASSERT_EQUAL_UINT(1,e.commits); // Load never rewrites EEPROM automatically.
-  m.save(s); TEST_ASSERT_EQUAL_HEX8(14,e.saved[1]);
+  m.save(s); TEST_ASSERT_EQUAL_HEX8(16,e.saved[1]);
   ModelConfig roundtrip; TEST_ASSERT_EQUAL(STORAGE_LOAD_SUCCESS,s.load(roundtrip));
   TEST_ASSERT_EQUAL(12,roundtrip.pin[PIN_OUTPUT_0]); TEST_ASSERT_EQUAL(23,roundtrip.angleLimit);
 }
@@ -986,7 +990,7 @@ void auto_zero_policy_persistence_and_reboot() {
     Motion m;m.beginStartupCalibration(0,enabled);startupTick(m,1500000);startupFrames(m,1500000);
     TEST_ASSERT_EQUAL(enabled,m.biasCalibrated);
     TEST_ASSERT_EQUAL(0,restored.flowHold.enable);
-    if(!enabled){TEST_ASSERT_TRUE(m.startCalibration(7000000));startupFrames(m,7000000);TEST_ASSERT_TRUE(m.biasCalibrated);}
+    if(!enabled){TEST_ASSERT_TRUE(m.startCalibration(9000000));startupFrames(m,9000000);TEST_ASSERT_TRUE(m.biasCalibrated);}
     m.beginStartupCalibration(0,enabled);TEST_ASSERT_FALSE(m.biasCalibrated);TEST_ASSERT_EQUAL_FLOAT(0,m.biasX);
   }
 }
@@ -1037,14 +1041,50 @@ void auto_zero_parser_noise_and_unique_samples() {
   TEST_ASSERT_TRUE(state.invalidFrames>=100);
 }
 #include "hover_tests.h"
+#include "tof_height_diag_tests.h"
 #include "saved_bias_tests.h"
 #include "yaw_trim_tests.h"
+void accel_drivers_report_failed_and_short_reads_without_changing_sample(){
+ struct Bus:Device::BusDevice {
+  int8_t length=6;
+  BusType getType()const override{return BUS_SPI;}
+  int8_t read(uint8_t,uint8_t,uint8_t n,uint8_t* out)override{for(int i=0;i<length&&i<n;++i)out[i]=uint8_t(i+1);return length;}
+  int8_t readFast(uint8_t a,uint8_t r,uint8_t n,uint8_t* out)override{return read(a,r,n,out);}
+  bool write(uint8_t,uint8_t,uint8_t,const uint8_t*)override{return true;}
+ } bus;
+ Device::GyroMPU6050 mpu;Device::GyroBMI160 bmi;Device::GyroLSM6DSO lsm;
+ for(Device::GyroDevice* dev:{static_cast<Device::GyroDevice*>(&mpu),static_cast<Device::GyroDevice*>(&bmi),static_cast<Device::GyroDevice*>(&lsm)}){
+  dev->setBus(&bus,0x68);
+  for(int n=-1;n<6;++n){bus.length=n;VectorInt16 v(101,202,303);
+   TEST_ASSERT_EQUAL(0,dev->readAccel(v));TEST_ASSERT_EQUAL(101,v.x);TEST_ASSERT_EQUAL(202,v.y);TEST_ASSERT_EQUAL(303,v.z);
+  }
+  bus.length=6;VectorInt16 v;TEST_ASSERT_EQUAL(1,dev->readAccel(v));TEST_ASSERT_TRUE(v.x!=0&&v.y!=0&&v.z!=0);
+ }
+}
+
+void fusion_uses_coherent_accel_snapshot_not_live_accel(){
+ model.initialize();model.state.accelPresent=true;model.state.accelTimer.setRate(400);
+ model.state.gyroImu=VectorFloat(0,0,0);model.state.accel=VectorFloat(NAN,NAN,NAN);
+ for(auto mode:{FUSION_MAHONY,FUSION_MADGWICK}){
+  model.config.fusion.mode=mode;Fusion fusion(model);fusion.begin();
+  for(unsigned i=0;i<20;++i)fusion.update(VectorFloat(0,0,Diagnostic::MotionEstimator::GRAVITY));
+  TEST_ASSERT_TRUE(std::isfinite(model.state.angleQ.getMagnitude()));
+  TEST_ASSERT_TRUE(Diagnostic::MotionEstimator::finite(model.state.angle));
+ }
+}
+
 int main() {
   UNITY_BEGIN();
+  RUN_TEST(accel_drivers_report_failed_and_short_reads_without_changing_sample);
+  RUN_TEST(fusion_uses_coherent_accel_snapshot_not_live_accel);
+  RUN_TEST(tof_diag_filter_reasons);RUN_TEST(tof_diag_no_sample_stale_and_two_timeouts);
+  RUN_TEST(tof_diag_source_transitions_and_estimator_bounds);RUN_TEST(tof_diag_bus_phases_and_scheduler_observations);
+  RUN_TEST(tof_diag_encode_cli_and_controller_copy);
   RUN_TEST(yaw_trim_zero_identity);RUN_TEST(yaw_trim_sign_pilot_and_pid_isolation);RUN_TEST(yaw_trim_limits_and_allocation);
   RUN_TEST(yaw_trim_disarm_stop_and_failsafe);RUN_TEST(yaw_trim_persistence_migration_and_input_guards);RUN_TEST(yaw_trim_diagnostics);
   RUN_TEST(saved_bias_boot_precedence_and_gates);RUN_TEST(saved_bias_invalid_fallback);
   RUN_TEST(saved_bias_cli_guards_and_validation_epoch);RUN_TEST(saved_bias_storage_reboot_clear_and_migration);
+  RUN_TEST(tof_grace_raw_rejection_and_strict_expiry);RUN_TEST(tof_grace_recovery_preserves_filter);
   RUN_TEST(tof_range_and_status);RUN_TEST(tof_tilt_and_imu);RUN_TEST(tof_freshness_recovery_wrap);RUN_TEST(tof_filter_velocity_sign);
   RUN_TEST(altitude_capture_and_directions);
   RUN_TEST(altitude_recapture_stability_and_wrap);

@@ -64,22 +64,29 @@ int FAST_CODE_ATTR GyroSensor::read()
 
   Stats::Measure measure(_model.state.stats, COUNTER_GYRO_READ);
 
-  if (!_gyro->readGyro(_model.state.gyroRaw)) return 0;
+  if (!_gyro->readGyro(_model.state.gyroRaw)) {
+    const auto failedUs=micros();
+    _model.flowGyroQueue.readFailure(failedUs);
+    return 0;
+  }
+  const uint32_t sampleUs=micros(); // read completion, before filtering/fusion
+
 
   VectorFloat input = static_cast<VectorFloat>(_model.state.gyroRaw) * _model.state.gyroScale;
 
   align(input, _model.config.gyroAlign);
   input = _model.state.boardAlignment.apply(input);
 
-  if (_model.config.gyroFilter3.freq)
-  {
-    _model.state.gyroSampled = Utils::applyFilter(_model.state.gyroFilter3, input);
-  }
-  else
-  {
-    _model.state.gyroSampled = _sma.update(input);
-  }
+  VectorFloat sampled = _model.config.gyroFilter3.freq
+    ? Utils::applyFilter(_model.state.gyroFilter3, input) : _sma.update(input);
+  _model.state.gyroSampled = sampled;
 
+  // Per-read anti-alias filter output, aligned and in rad/s. The later
+  // control-loop filters run at loopSync cadence and must not gate history.
+  const bool correctionRead=_flowCorrectionMailbox.read(_flowCorrection);
+  const auto rate=sampled-_flowCorrection.bias;
+  _model.flowGyroQueue.directSample(sampleUs,rate.x,rate.y,
+    correctionRead&&_flowCorrection.ready,rate.z);
   return 1;
 }
 
@@ -92,6 +99,10 @@ int FAST_CODE_ATTR GyroSensor::filter()
   _model.state.gyro = _model.state.gyroSampled;
 
   calibrate();
+  FlowGyroCorrection correction;
+  correction.bias=_model.state.gyroBias;
+  correction.ready=_model.state.gyroCalibrationState==CALIBRATION_IDLE;
+  _flowCorrectionMailbox.publish(correction);
 
   _model.state.gyroScaled = _model.state.gyro; // must be after calibration
 

@@ -7,9 +7,12 @@
 #include "Device/FlowUart.h"
 #include "Control/FlowVelocity.h"
 #include "Control/FlowGyroWindow.h"
+#include "Control/FlowGyroQueue.h"
+#include "Control/FlowGyroCoverageDiagnostics.h"
 #include "Control/FlowBias.h"
 #include "FlowTimeTrace.h"
 #include "FlowSavedBias.h"
+#include "Control/ImuPipelineDiagnostics.h"
 
 namespace Espfc {
 namespace Diagnostic {
@@ -46,6 +49,7 @@ struct HeightSample
 
 struct ImuSample
 {
+  GyroPublicationDiagnostics gyroPublication;
   VectorFloat accel, gyro, euler;
   Quaternion attitude;
   uint32_t timestampUs = 0, sequence = 0;
@@ -54,6 +58,27 @@ struct ImuSample
   bool gyroTimestampValid = false;
   bool valid = false;
 };
+
+// Shared eligibility policy. Retention never advances the last-good timestamp.
+inline bool finiteImu(const ImuSample& s) {
+  const float n=s.attitude.getMagnitude();
+  return std::isfinite(s.accel.x)&&std::isfinite(s.accel.y)&&std::isfinite(s.accel.z)&&
+    std::isfinite(s.gyro.x)&&std::isfinite(s.gyro.y)&&std::isfinite(s.gyro.z)&&
+    std::isfinite(s.euler.x)&&std::isfinite(s.euler.y)&&std::isfinite(s.euler.z)&&
+    std::isfinite(n)&&n>0.5f&&n<1.5f;
+}
+enum class ImuEligibility { LIVE, RETAINED, INVALID };
+inline ImuEligibility retainImu(const ImuSample& current,ImuSample& last,uint32_t now,bool previousKnown=false) {
+  const bool ordered=!(last.valid||previousKnown)||int32_t(current.timestampUs-last.timestampUs)>=0;
+  if(!finiteImu(current)||!ordered||int32_t(now-current.timestampUs)<0) {
+    last.valid=false;return ImuEligibility::INVALID;
+  }
+  if(current.valid&&uint32_t(now-current.timestampUs)<50000) {
+    last=current;return ImuEligibility::LIVE;
+  }
+  if(last.valid&&uint32_t(now-last.timestampUs)<50000)return ImuEligibility::RETAINED;
+  return ImuEligibility::INVALID;
+}
 
 // Bounded, nonblocking snapshots across the sensor/serial and fusion tasks.
 // Neither task ever spins or waits for the other. A busy mailbox drops a copy.
@@ -83,6 +108,7 @@ class MotionEstimator
 {
 public:
   FlowTimeTrace timeTrace;
+  FlowGyroCoverageDiagnostics gyroCoverage;
   static constexpr uint32_t FRESH_US = 250000, IMU_MAX_DT_US = 50000;
   // 151 frames at a conservative 20 Hz = 7.55 s, plus 4.45 s reset/jitter margin.
   // Startup settling is separate: total first-attempt boot budget is 13.5 s.
@@ -98,8 +124,10 @@ public:
   Health health;
   FlowVelocitySample controlVelocity;
   FlowVelocitySettings velocityConfig;
-  void configureVelocity(const FlowVelocitySettings& settings,uint32_t revision,bool swap,bool invertX,bool invertY) {
-    if(revision!=_velocityRevision) { _velocityFilterX.reset();_velocityFilterY.reset();_velocityPrimed=false;controlVelocity.valid=false; }
+  FlowYawSettings yawConfig;
+  void configureVelocity(const FlowVelocitySettings& settings,uint32_t revision,bool swap,bool invertX,bool invertY,const FlowYawSettings& yaw=FlowYawSettings()) {
+    yawConfig=yaw;
+    if(revision!=_velocityRevision) { _velocityFilterX.reset();_velocityFilterY.reset();_velocityPrimed=false;controlVelocity.valid=false;controlVelocity.gateReason="revision_mismatch";controlVelocity.retainedTiming=false; }
     velocityConfig=settings;_velocityRevision=revision;_swap=swap;_invertX=invertX;_invertY=invertY;
     config.scaleX=settings.scaleX;config.scaleY=settings.scaleY;config.minHeight=settings.minHeight;config.heightOverride=settings.heightOverride;
     rotationCompensationEnabled=settings.rotEnable;
@@ -175,7 +203,7 @@ public:
     biasCalibrated = false; stddevX = stddevY = 0;
     calibrationReason = "WAIT_SENSOR"; _automaticAttempt = automatic; _retryWaiting = false;
     _zeroEnd = now;
-    velocityValid = false; controlVelocity.valid=false;_velocityPrimed=false;_velocityFilterX.reset();_velocityFilterY.reset();
+    velocityValid = false; controlVelocity.valid=false;controlVelocity.retainedTiming=false;controlVelocity.gateReason="bias_uncalibrated";_velocityPrimed=false;_velocityFilterX.reset();_velocityFilterY.reset();
     return true;
   }
 
@@ -310,7 +338,7 @@ public:
     biasLoadedFromStorage=false;
     biasX = biasY = stddevX = stddevY = 0;
     biasCalibrated = false; velocityValid = false;
-    controlVelocity.valid=false;_velocityPrimed=false;_velocityFilterX.reset();_velocityFilterY.reset();
+    controlVelocity.valid=false;controlVelocity.retainedTiming=false;controlVelocity.gateReason="bias_uncalibrated";_velocityPrimed=false;_velocityFilterX.reset();_velocityFilterY.reset();
     calibration = IDLE; zeroCount = zeroRejected = 0;
     validatingBias=false;validation={};_candidate={};_firstHalf={};_secondHalf={};_zeroHaveAttitude=_zeroHaveFrame=false;
     calibrationReason = "reset"; _automaticAttempt = false;
@@ -321,16 +349,23 @@ public:
   {
     vxImu = vyImu = vxEst = vyEst = vxFlow = vyFlow = 0;
     predictions = corrections = 0; lastCorrectionUs = 0; hasCorrection = false;
+    recordAttitudeFailure(FlowAttitudeReason::EXPLICIT_RESET);_hardAttitudeReason=FlowAttitudeReason::EXPLICIT_RESET;
+    controlVelocity.attitudeReason=FlowAttitudeReason::EXPLICIT_RESET;controlVelocity.retainedTiming=false;
+    imu.valid=false;gyroCoverage.imuRetained=false;
     _gyroHistory.clear();_haveImuTime = _haveFlowTime = false;
     imuValid = velocityValid = frameTimingValid = false; frameDt = 0;
-    controlVelocity.valid=false;_velocityPrimed=false;
+    controlVelocity.valid=false;controlVelocity.gateReason="priming";_velocityPrimed=false;
     // Sequence guards intentionally survive: reset must not re-use old data.
   }
 
   void tick(uint32_t now)
   {
     if(controlVelocity.valid && (!biasCalibrated || calibration==COLLECTING || !imuValid || uint32_t(now-controlVelocity.timestampUs)>=120000u)) {
-      if(uint32_t(now-controlVelocity.timestampUs)>=120000u)++health.stale;
+      if(uint32_t(now-controlVelocity.timestampUs)>=120000u){++health.stale;
+        if(controlVelocity.retainedTiming&&_publicationDiagnostics)_publicationDiagnostics->skip(ImuPipelineDiagnostics::VELOCITY_RETENTION_EXPIRED);
+      }
+      controlVelocity.retainedTiming=false;
+      controlVelocity.gateReason=!biasCalibrated||calibration==COLLECTING?"bias_uncalibrated":!imuValid?"imu_invalid":"velocity_stale";
       controlVelocity.valid=false;controlVelocity.reason="stale_or_calibration";_velocityPrimed=false;_velocityFilterX.reset();_velocityFilterY.reset();
     }
     if(calibration == COLLECTING && uint32_t(now - _zeroStart) >= ZERO_TIMEOUT_US)
@@ -339,40 +374,102 @@ public:
       failCalibration(zeroRejected ? "timeout_invalid_samples" : "timeout");
     }
     if(!imu.valid || uint32_t(now - imu.timestampUs) >= IMU_MAX_DT_US)
-    { imuValid = false; _haveImuTime = false; velocityValid = false; }
+    { if(gyroCoverage.imuRetained){++gyroCoverage.imuGraceExpirations;gyroCoverage.imuRetained=false;}
+      imuValid = false; _haveImuTime = false; velocityValid = false; }
     if(!_haveFlowSequence || uint32_t(now - lastFlowUs) >= FRESH_US)
     { measurementValid = velocityValid = frameTimingValid = false; _haveFlowTime = false; }
     heightValid = heightOverrideActive() || validHeight(selectedHeight(now), now);
     const auto controlHeight=selectedHeight(now);
-    const bool boundedHeight=controlHeight.valid && std::isfinite(controlHeight.meters) && controlHeight.meters>=velocityConfig.minHeight && controlHeight.meters<=velocityConfig.maxHeight && uint32_t(now-controlHeight.timestampUs)<FRESH_US;
-    if(!boundedHeight){controlVelocity.heightValid=false;controlVelocity.heightSource=0;}
-    if(controlVelocity.valid && (!boundedHeight || controlVelocity.heightSource!=controlHeight.source || !imuValid || std::fabs(imu.euler.x)>0.349066f || std::fabs(imu.euler.y)>0.349066f || std::fabs(imu.gyro.z)>0.5f)) {
-      controlVelocity.valid=false;controlVelocity.heightValid=boundedHeight;controlVelocity.reason="height_or_imu_invalid";
+    const bool boundedHeight=controlHeight.valid && std::isfinite(controlHeight.meters) && controlHeight.meters>=velocityConfig.minHeight && controlHeight.meters<=velocityConfig.maxHeight && uint32_t(now-controlHeight.timestampUs)<heightFreshnessUs(controlHeight,FRESH_US);
+    if(!boundedHeight){controlVelocity.heightGateReason=estimatorHeightRejection(controlHeight,velocityConfig,now,FRESH_US);controlVelocity.heightGateUs=now;controlVelocity.heightValid=false;controlVelocity.heightSource=0;}
+    const auto attitudeFailure=attitudeEligibility(now);
+    controlVelocity.attitudeReason=attitudeFailure;
+    if(attitudeFailure!=FlowAttitudeReason::OK&&controlVelocity.valid)recordAttitudeFailure(attitudeFailure);
+    if(controlVelocity.valid && (!boundedHeight || controlVelocity.heightSource!=controlHeight.source || attitudeFailure!=FlowAttitudeReason::OK)) {
+      if(boundedHeight&&controlVelocity.heightSource!=controlHeight.source){controlVelocity.heightGateReason=HeightReject::SOURCE_CHANGED;controlVelocity.heightGateUs=now;}
+      controlVelocity.gateReason=!boundedHeight?"height_invalid":controlVelocity.heightSource!=controlHeight.source?"height_source_change":!imuValid?"imu_invalid":"attitude_or_yaw";
+      controlVelocity.valid=false;controlVelocity.retainedTiming=false;controlVelocity.heightValid=boundedHeight;controlVelocity.reason="height_or_imu_invalid";
       if(!boundedHeight)controlVelocity.heightSource=0;
       _velocityPrimed=false;_velocityFilterX.reset();_velocityFilterY.reset();
+    }
+    if(controlVelocity.valid&&controlVelocity.retainedTiming){
+      if(!finiteVelocityState())invalidateControlVelocity("nonfinite_PI_input");
+      else if(!velocityConfig.valid()||!validConfig())invalidateControlVelocity("configuration_reset");
+      else if(!biasCalibrated||calibration==COLLECTING)invalidateControlVelocity("bias_uncalibrated");
+      else if(!_gyroHistory.covers(controlVelocity.timestampUs,now)||(velocityConfig.rotEnable&&yawConfig.required()&&!_gyroHistory.integrate(controlVelocity.timestampUs,now).yawValid)){
+        controlVelocity.gyroTimingValid=false;invalidateControlVelocity("gyro_coverage_invalid");
+      }
     }
     if(!heightValid || !validConfig() || !biasCalibrated || calibration == COLLECTING)
       velocityValid = false;
   }
 
+  // Consumer-side only. Legacy standalone estimators retain predict-fed history.
+  void usePublicationDiagnostics(ImuPipelineDiagnostics& d){_publicationDiagnostics=&d;}
+  void useProducerGyroHistory(){_producerGyroHistory=true;}
+  static bool validGyroPublication(const ImuSample& sample,uint32_t now) {
+    const float norm=sample.attitude.getMagnitude();
+    return sample.valid&&finite(sample.accel)&&finite(sample.gyro)&&finite(sample.euler)&&
+      std::isfinite(norm)&&norm>0.5f&&norm<1.5f&&uint32_t(now-sample.timestampUs)<50000;
+  }
+  void consumeGyro(FlowGyroQueue& queue,uint32_t endpoint) {
+    const uint32_t initialLoss=queue.dropped();
+    if(initialLoss!=_gyroLossEpoch){_gyroHistory.clear(FlowGyroWindow::QUEUE_OVERFLOW);_gyroLossEpoch=initialLoss;++gyroCoverage.queue.lossResets;}
+    FlowGyroQueue::Sample s;
+    for(unsigned i=0;i<FlowGyroQueue::CAPACITY&&queue.popThrough(endpoint,s);++i){
+      if(int32_t(s.lossEpoch-_gyroLossEpoch)<0){++gyroCoverage.queue.discarded;continue;}
+      if(s.lossEpoch!=_gyroLossEpoch){_gyroHistory.clear(FlowGyroWindow::QUEUE_OVERFLOW);_gyroLossEpoch=s.lossEpoch;++gyroCoverage.queue.lossResets;}
+      if(s.valid())_gyroHistory.add(s.timestamp,s.roll,s.pitch,s.yaw);
+      else _gyroHistory.clear(FlowGyroWindow::IMU_INVALID);
+      gyroCoverage.queue.maxLagUs=std::max(gyroCoverage.queue.maxLagUs,uint32_t(endpoint-s.timestamp));
+    }
+    // A dropped trailing invalid sample must not leave apparently usable history.
+    const uint32_t loss=queue.dropped();
+    if(loss!=_gyroLossEpoch){_gyroHistory.clear(FlowGyroWindow::QUEUE_OVERFLOW);_gyroLossEpoch=loss;++gyroCoverage.queue.lossResets;}
+    const auto q=queue.snapshot();
+    const auto previous=gyroCoverage.queue;
+    gyroCoverage.queue=q;
+    gyroCoverage.queue.maxLagUs=previous.maxLagUs;
+    gyroCoverage.queue.lossResets=previous.lossResets;
+    gyroCoverage.queue.discarded=previous.discarded;
+  }
   void predict(const ImuSample& sample, uint32_t now)
   {
-    if(_haveImuSequence && sample.sequence == _imuSequence) return;
+    gyroCoverage.predictVisit(now,sample.gyroPublication);
+    if(_hardAttitudeReason==FlowAttitudeReason::EXPLICIT_RESET&&_haveImuSequence&&sample.sequence==_imuSequence){++gyroCoverage.duplicateSequences;return;}
+    if(sample.valid && _haveImuSequence && sample.sequence == _imuSequence && sample.sequence == imu.sequence && imu.valid && finiteImu(sample) && int32_t(now-sample.timestampUs)>=0 && (!imu.valid||int32_t(sample.timestampUs-imu.timestampUs)>=0)) {++gyroCoverage.duplicateSequences;return;}
     _haveImuSequence = true; _imuSequence = sample.sequence;
-    imu = sample;
+    const auto incomingReason=imuIntegrityReason(sample,now,_haveAcceptedImu,imu.timestampUs);
+    if(incomingReason!=FlowAttitudeReason::OK)recordAttitudeFailure(incomingReason);
+    // A finite but explicitly unsafe motion observation is not an availability glitch.
+    if(incomingReason==FlowAttitudeReason::UNAVAILABLE&&flowAttitudeLimits(sample)!=FlowAttitudeReason::OK){
+      const auto cause=flowAttitudeLimits(sample);recordAttitudeFailure(cause);
+      _hardAttitudeReason=cause;imu.valid=false;imuValid=false;_haveImuTime=false;gyroCoverage.imuRetained=false;
+      invalidateControlVelocity("attitude_or_yaw");controlVelocity.attitudeReason=cause;return;
+    }
+    const auto eligibility=retainImu(sample,imu,now,_haveAcceptedImu);
+    if(eligibility==ImuEligibility::INVALID&&incomingReason!=FlowAttitudeReason::UNAVAILABLE&&incomingReason!=FlowAttitudeReason::STALE)_hardAttitudeReason=incomingReason;
+    if(eligibility==ImuEligibility::LIVE){_hardAttitudeReason=FlowAttitudeReason::OK;_haveAcceptedImu=true;}
+    if(eligibility==ImuEligibility::RETAINED){
+      ++gyroCoverage.invalidUpdates;++gyroCoverage.imuGraceUses;gyroCoverage.imuRetained=true;imuValid=true;return;
+    }
+    if(gyroCoverage.imuRetained&&eligibility==ImuEligibility::INVALID&&uint32_t(now-imu.timestampUs)>=IMU_MAX_DT_US)++gyroCoverage.imuGraceExpirations;
+    gyroCoverage.imuRetained=false;
     Quaternion q = sample.attitude;
     const float norm = q.getMagnitude();
-    imuValid = sample.valid && finite(sample.accel) && finite(sample.gyro) && finite(sample.euler)
+    imuValid = eligibility==ImuEligibility::LIVE && sample.valid && finite(sample.accel) && finite(sample.gyro) && finite(sample.euler)
       && std::isfinite(norm) && norm > 0.5f && norm < 1.5f
       && uint32_t(now - sample.timestampUs) < IMU_MAX_DT_US;
-    if(!imuValid) { _gyroHistory.clear();_haveImuTime = false; velocityValid = false;controlVelocity.valid=false; return; }
-    _gyroHistory.add(sample.gyroTimestampValid?sample.gyroTimestampUs:sample.timestampUs,sample.gyro.x,sample.gyro.y);
+    if(!imuValid) { ++gyroCoverage.invalidUpdates;if(!_producerGyroHistory)_gyroHistory.clear(FlowGyroWindow::IMU_INVALID);_haveImuTime = false; velocityValid = false;invalidateControlVelocity("imu_invalid");controlVelocity.attitudeReason=incomingReason; return; }
+    gyroCoverage.accepted(now);
+    if(_publicationDiagnostics)_publicationDiagnostics->event(ImuPipelineDiagnostics::ACCEPTED,now);
+    if(!_producerGyroHistory)_gyroHistory.add(sample.gyroTimestampValid?sample.gyroTimestampUs:sample.timestampUs,sample.gyro.x,sample.gyro.y,sample.gyro.z);
     q.w /= norm; q.x /= norm; q.y /= norm; q.z /= norm;
     imu.attitude = q;
     accelWorld = sample.accel.getRotated(q);
     linearAccelWorld = accelWorld;
     linearAccelWorld.z -= GRAVITY;
-    if(!finite(linearAccelWorld)) { imuValid = false; _haveImuTime = false; return; }
+    if(!finite(linearAccelWorld)) { _hardAttitudeReason=FlowAttitudeReason::INERTIAL_INVALID;recordAttitudeFailure(_hardAttitudeReason);imu.valid=false;imuValid = false; _haveImuTime = false;invalidateControlVelocity("imu_invalid");controlVelocity.attitudeReason=_hardAttitudeReason; return; }
     const uint32_t elapsed = sample.timestampUs - _imuTime;
     const bool integrate = _haveImuTime && elapsed > 0 && elapsed <= IMU_MAX_DT_US;
     _imuTime = sample.timestampUs; _haveImuTime = true;
@@ -381,7 +478,7 @@ public:
     const float dx = linearAccelWorld.x * dt, dy = linearAccelWorld.y * dt;
     if(!std::isfinite(vxImu + dx) || !std::isfinite(vyImu + dy) ||
        !std::isfinite(vxEst + dx) || !std::isfinite(vyEst + dy))
-    { imuValid = false; _haveImuTime = false; return; }
+    { _hardAttitudeReason=FlowAttitudeReason::INERTIAL_INVALID;recordAttitudeFailure(_hardAttitudeReason);imu.valid=false;imuValid = false; _haveImuTime = false;invalidateControlVelocity("imu_invalid");controlVelocity.attitudeReason=_hardAttitudeReason; return; }
     vxImu += dx; vyImu += dy; vxEst += dx; vyEst += dy;
     ++predictions;
   }
@@ -390,7 +487,7 @@ public:
   {
     return h.valid && std::isfinite(h.meters) && std::isfinite(config.minHeight)
       && config.minHeight >= 0 && h.meters > 0 && h.meters >= config.minHeight
-      && uint32_t(now - h.timestampUs) < FRESH_US;
+      && uint32_t(now - h.timestampUs) < heightFreshnessUs(h,FRESH_US);
   }
 
   bool validConfig() const
@@ -437,11 +534,21 @@ public:
     const uint32_t previousFlowUs=_flowTime;const bool previousKnown=_haveFlowTime;
     const uint32_t elapsed = sample.timestampUs - _flowTime;
     const bool validDt = _haveFlowTime && elapsed >= 5000u && elapsed < FRESH_US;
-    _flowTime = sample.timestampUs; _haveFlowTime = usable;
+    if(usable)_flowTime = sample.timestampUs; // trustworthy observed boundary, separate from accepted velocity
+    _haveFlowTime = usable;
     frameDt = validDt ? elapsed * 1e-6f : 0;
     frameTimingValid = usable && validDt;
-    velocityValid = false;
-    updateControlVelocity(sample,sequence,now,wasCalibrating);
+    const uint8_t timingFailure=uint8_t(!timingReliable)|(uint8_t(!measurementValid)<<1)|(uint8_t(!previousKnown)<<2)|(uint8_t(elapsed<5000u||elapsed>120000u)<<3);
+    if(!timingReliable)++gyroCoverage.flowParserUnreliable;
+    if(!measurementValid)++gyroCoverage.flowMeasurementInvalid;
+    if(!previousKnown)++gyroCoverage.flowPreviousMissing;
+    if(elapsed<5000u||elapsed>120000u)++gyroCoverage.flowIntervalInvalid;
+    if(timingFailure){gyroCoverage.lastFlowTimingFailureUs=sample.timestampUs;gyroCoverage.lastFlowTimingElapsedUs=elapsed;gyroCoverage.lastFlowTimingFailureFlags=timingFailure;}
+    const bool timingRejected=!frameTimingValid||frameDt<.005f||frameDt>.12f;
+    const bool retained=timingRejected&&measurementValid&&retainVelocityForTiming(now);
+    if(!retained){velocityValid=false;updateControlVelocity(sample,sequence,now,wasCalibrating);}
+    else _lastGyroIntegral=FlowGyroWindow::Result{}; // no angular integral for a rejected interval
+    gyroCoverage.capture(_lastGyroDiagnostics,_lastGyroIntegral,previousFlowUs,elapsed,previousKnown,measurementValid,timingReliable,frameTimingValid,imuValid,imu.gyroTimestampValid,uint32_t(now-imu.timestampUs),publishObservedUs?uint32_t(publishObservedUs-sample.timestampUs):0);
     FlowTimeTrace::Row trace;
     trace.sequence=sequence;trace.poll=sample.timestampUs;trace.firstPoll=sample.timestampUs-sample.assemblyUs;
     trace.publishedObserved=publishObservedUs;trace.previous=previousFlowUs;trace.previousKnown=previousKnown;
@@ -451,8 +558,8 @@ public:
     trace.biasX=controlVelocity.biasX;trace.biasY=controlVelocity.biasY;
     trace.correctedX=controlVelocity.correctedX;trace.correctedY=controlVelocity.correctedY;
     trace.biasValid=controlVelocity.calibrated;trace.heightValid=controlVelocity.heightValid;
-    trace.gyroValid=controlVelocity.gyroTimingValid;trace.rotationValid=controlVelocity.rotationValid;
-    trace.rotX=controlVelocity.rotX;trace.rotY=controlVelocity.rotY;
+    trace.gyroValid=controlVelocity.gyroTimingValid&&frameTimingValid;trace.rotationValid=controlVelocity.rotationValid&&frameTimingValid;
+    trace.rotX=frameTimingValid?controlVelocity.rotX:0;trace.rotY=frameTimingValid?controlVelocity.rotY:0;
     trace.translationX=controlVelocity.translationX;trace.translationY=controlVelocity.translationY;
     timeTrace.add(trace);
     const auto& hv=controlVelocity;
@@ -486,41 +593,82 @@ public:
   }
 
 private:
+  bool _haveAcceptedImu=false;
+  FlowAttitudeReason _hardAttitudeReason=FlowAttitudeReason::OK;
+  FlowAttitudeReason attitudeEligibility(uint32_t now)const {
+    return !imuValid&&_hardAttitudeReason!=FlowAttitudeReason::OK?_hardAttitudeReason:flowAttitudeEligibility(imu,imuValid,now);
+  }
+  void recordAttitudeFailure(FlowAttitudeReason r){
+    if(_publicationDiagnostics&&r!=FlowAttitudeReason::OK)_publicationDiagnostics->skip(static_cast<ImuPipelineDiagnostics::Reason>(unsigned(ImuPipelineDiagnostics::ATT_UNAVAILABLE)+unsigned(r)-1));
+  }
+  bool finiteVelocityState()const {
+    const auto& v=controlVelocity;
+    return std::isfinite(v.lateral)&&std::isfinite(v.longitudinal)&&std::isfinite(v.dt)&&std::isfinite(v.height)&&
+      std::isfinite(v.deltaRoll)&&std::isfinite(v.deltaPitch)&&std::isfinite(biasX)&&std::isfinite(biasY)&&finiteImu(imu);
+  }
+  void invalidateControlVelocity(const char* reason){
+    controlVelocity.valid=false;controlVelocity.retainedTiming=false;controlVelocity.gateReason=controlVelocity.reason=reason;
+    velocityValid=false;_velocityPrimed=false;_velocityFilterX.reset();_velocityFilterY.reset();
+  }
+  bool retainVelocityForTiming(uint32_t now){
+    auto& v=controlVelocity;
+    if(velocityConfig.mode!=1||!v.valid||!_velocityPrimed||!velocityConfig.valid()||!validConfig()||!biasCalibrated||calibration==COLLECTING||
+      !finiteVelocityState()||uint32_t(now-v.timestampUs)>=120000||!v.heightValid||!v.gyroTimingValid||
+      (velocityConfig.rotEnable&&!v.rotationValid)||v.revision!=_velocityRevision||attitudeEligibility(now)!=FlowAttitudeReason::OK)return false;
+    if(!_gyroHistory.covers(v.timestampUs,now,&_lastGyroDiagnostics)||(velocityConfig.rotEnable&&yawConfig.required()&&!_gyroHistory.integrate(v.timestampUs,now).yawValid)){
+      v.gyroTimingValid=false;invalidateControlVelocity("gyro_coverage_invalid");return false;
+    }
+    v.retainedTiming=true;
+    if(_publicationDiagnostics)_publicationDiagnostics->skip(ImuPipelineDiagnostics::VELOCITY_TIMING_RETAINED);
+    return true;
+  }
+  ImuPipelineDiagnostics* _publicationDiagnostics=nullptr;
   FlowGyroWindow::Result _lastGyroIntegral;
+  FlowGyroWindow::Diagnostics _lastGyroDiagnostics;
   void updateControlVelocity(const Device::FlowSample& sample,uint32_t sequence,uint32_t now,bool wasCalibrating) {
     auto& v=controlVelocity; const auto& c=velocityConfig;
     v=FlowVelocitySample();v.timestampUs=sample.timestampUs;v.sequence=sequence;v.revision=_velocityRevision;
     v.rawX=sample.rawX;v.rawY=sample.rawY;v.biasX=biasX;v.biasY=biasY;v.correctedX=correctedX;v.correctedY=correctedY;
+    v.attitudeReason=attitudeEligibility(now);
     v.gyroTimestampUs=imu.gyroTimestampValid?imu.gyroTimestampUs:imu.timestampUs;
     v.intervalStartUs=sample.timestampUs-uint32_t(std::lround(frameDt*1e6f));
+    v.attitudeYaw=imu.euler.z;
     v.scaleX=c.scaleX;v.scaleY=c.scaleY;v.attitudeRoll=imu.euler.x;v.attitudePitch=imu.euler.y;
     v.dt=frameDt;v.calibrated=biasCalibrated&&!wasCalibrating&&calibration!=COLLECTING;v.timingValid=frameTimingValid;
-    const auto integral=_gyroHistory.integrate(v.intervalStartUs,sample.timestampUs);
+    FlowGyroWindow::Result integral;
+    _lastGyroDiagnostics=FlowGyroWindow::Diagnostics{};
+    if(frameTimingValid&&v.dt>=.005f&&v.dt<=.12f)integral=_gyroHistory.integrate(v.intervalStartUs,sample.timestampUs,&_lastGyroDiagnostics);
+    else _gyroHistory.integrate(v.intervalStartUs,sample.timestampUs,&_lastGyroDiagnostics,false); // coverage metadata only, no rotation
     _lastGyroIntegral=integral;
+    v.deltaYaw=integral.yawValid?integral.yaw:0;v.yawTimingValid=integral.valid&&integral.yawValid&&imuValid&&frameTimingValid;
     v.deltaRoll=integral.roll;v.deltaPitch=integral.pitch;v.gyroCoveredUs=integral.covered;v.gyroTailUs=integral.tail;v.gyroDt=integral.covered*1e-6f;
     v.gyroTimingValid=integral.valid&&imuValid&&frameTimingValid;
     v.gyroRoll=v.gyroDt>0?v.deltaRoll/v.gyroDt:0;v.gyroPitch=v.gyroDt>0?v.deltaPitch/v.gyroDt:0;
     const float x=_invertX?-correctedX:correctedX,y=_invertY?-correctedY:correctedY;
     v.mappedX=_swap?y:x;v.mappedY=_swap?x:y;
     const auto h=selectedHeight(sample.timestampUs);v.height=h.meters;v.heightTimestampUs=h.timestampUs;v.heightAgeUs=sample.timestampUs-h.timestampUs;
-    v.heightValid=h.valid && std::isfinite(h.meters)&&h.meters>=c.minHeight&&h.meters<=c.maxHeight&&uint32_t(now-h.timestampUs)<FRESH_US;
+    v.heightValid=h.valid && std::isfinite(h.meters)&&h.meters>=c.minHeight&&h.meters<=c.maxHeight&&uint32_t(now-h.timestampUs)<heightFreshnessUs(h,FRESH_US);
+    v.heightGateReason=estimatorHeightRejection(h,c,now,FRESH_US);v.heightGateUs=now;
     v.heightSource=v.heightValid?(heightOverrideActive()?1:h.source):0;
     if(v.heightSource!=_previousHeightSource || heightSourcePolicy!=_previousHeightPolicy){++_sourceChanges;_previousHeightPolicy=heightSourcePolicy;_velocityPrimed=false;_velocityFilterX.reset();_velocityFilterY.reset();_previousHeightSource=v.heightSource;}
     v.sourceChanges=_sourceChanges;
     const bool matrixReady=(std::fabs(c.rotXRoll)+std::fabs(c.rotXPitch)>0) && (std::fabs(c.rotYRoll)+std::fabs(c.rotYPitch)>0);
-    v.rotationValid=c.rotEnable&&matrixReady&&v.gyroTimingValid;
+    v.rotationValid=c.rotEnable&&matrixReady&&v.gyroTimingValid&&yawConfig.valid()&&(!yawConfig.required()||v.yawTimingValid);
     if(v.rotationValid) {
       v.rotX=c.rotXRoll*v.deltaRoll+c.rotXPitch*v.deltaPitch;
       v.rotY=c.rotYRoll*v.deltaRoll+c.rotYPitch*v.deltaPitch;
+      if(yawConfig.x!=0){v.rotYawX=yawConfig.x*v.deltaYaw;v.rotX+=v.rotYawX;}
+      if(yawConfig.y!=0){v.rotYawY=yawConfig.y*v.deltaYaw;v.rotY+=v.rotYawY;}
     }
     rotCompX=v.rotX;rotCompY=v.rotY;
     v.translationX=correctedX-v.rotX;v.translationY=correctedY-v.rotY;
     const char* reason=nullptr;
-    if(!c.valid()||c.scaleX<=0||c.scaleY<=0)reason="scale_unconfigured";
+    if(!c.valid()||!yawConfig.valid()||c.scaleX<=0||c.scaleY<=0)reason="scale_unconfigured";
     else if(!v.calibrated)reason="bias_uncalibrated";
     else if(!measurementValid||!v.timingValid||v.dt<0.005f||v.dt>0.12f)reason="flow_timing";
     else if(!v.heightValid)reason="height_invalid";
-    else if(!imuValid||std::fabs(imu.euler.x)>0.349066f||std::fabs(imu.euler.y)>0.349066f||std::fabs(imu.gyro.z)>0.5f)reason="attitude_or_yaw";
+    else if(v.attitudeReason!=FlowAttitudeReason::OK){reason="attitude_or_yaw";recordAttitudeFailure(v.attitudeReason);}
+    else if(!v.gyroTimingValid)reason="gyro_coverage_invalid";
     else if(c.rotEnable&&!v.rotationValid)reason="rotation_unconfigured_or_timing";
     else if(std::fabs(v.deltaRoll)>0.35f||std::fabs(v.deltaPitch)>0.35f)reason="rotation_spike";
     if(!reason) {
@@ -533,11 +681,13 @@ private:
       v.outlierY=!std::isfinite(v.longitudinalRaw)||std::fabs(v.longitudinalRaw)>c.maxSpeed;
       if(!std::isfinite(v.lateralRaw)||!std::isfinite(v.longitudinalRaw)||std::fabs(v.lateralRaw)>c.maxSpeed||std::fabs(v.longitudinalRaw)>c.maxSpeed)reason="velocity_outlier";
     }
-    if(reason) {v.reason=reason;_velocityPrimed=false;_velocityFilterX.reset();_velocityFilterY.reset();return;}
+    if(reason) {v.gateReason=reason;v.reason=reason;_velocityPrimed=false;_velocityFilterX.reset();_velocityFilterY.reset();return;}
     _velocityFilterX.init(1.f/v.dt,c.lpfHz);_velocityFilterY.init(1.f/v.dt,c.lpfHz);
     v.lateral=_velocityFilterX.update(v.lateralRaw);v.longitudinal=_velocityFilterY.update(v.longitudinalRaw);
-    v.valid=_velocityPrimed;v.reason=v.valid?"none":"priming";_velocityPrimed=true;
+    v.valid=_velocityPrimed;v.reason=v.valid?"none":"priming";v.gateReason=v.reason;_velocityPrimed=true;
   }
+  bool _producerGyroHistory=false;
+  uint32_t _gyroLossEpoch=0;
   FlowGyroWindow _gyroHistory;
   uint32_t _sourceChanges=0;int32_t _previousHeightPolicy=-1;
   uint8_t _previousHeightSource=0;
@@ -549,7 +699,7 @@ private:
     countCalibrationRejection(reason);
     ++calibrationFailures;calibration = FAILED; biasCalibrated = false; velocityValid = false;
     calibrationReason = lastCalibrationResult = lastCalibrationFailure = reason;
-    controlVelocity.valid=false; validatingBias=false;
+    controlVelocity.valid=false;controlVelocity.retainedTiming=false;controlVelocity.gateReason="bias_uncalibrated"; validatingBias=false;
   }
   bool _startupEnabled = false, _startupSucceeded = false, _retryWaiting = false, _automaticAttempt = false;
   bool _startupStopped = false, _calibrationArmed = false;
