@@ -3,7 +3,7 @@
 #include "Model.h"
 #include "Fusion.h"
 #include "MotionImuPublisher.h"
-#include "Device/TofDevice.h"
+#include "Device/SonarDevice.h"
 #include "Sensor/GyroSensor.h"
 #include "Sensor/AccelSensor.h"
 #include "Sensor/MagSensor.h"
@@ -32,7 +32,7 @@ class SensorManager
     bool readMotionAccel();
     MotionImuPublisher _imuPublisher;
     bool updateTof();
-    Device::TofDevice _tof;
+    Device::SonarDevice _tof;
     Diagnostic::ImuSample _tofLastImu;
     bool _tofImuRetained=false;
     bool publishMotionImu(const Diagnostic::ImuSample& sample);

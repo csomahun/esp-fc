@@ -54,6 +54,10 @@ enum class HeightReject:uint8_t { NONE,NO_SAMPLE,STALE,STATUS,RAW_BELOW_MIN,RAW_
   SOURCE_UNAVAILABLE,SELECTION_FAILURE,BUS,UPDATE_TIMEOUT,SENSOR_DISABLED,NOT_INITIALIZED,CONFIG,
   VERTICAL_BELOW_MIN,VERTICAL_ABOVE_MAX,ESTIMATOR_BELOW_MIN,ESTIMATOR_ABOVE_MAX,SELECTED_STALE,NONFINITE,FRAME_UNAVAILABLE,SOURCE_CHANGED };
 struct TofState {
+  uint32_t sonarEchoUs=0;
+  bool sonarPinConflict=false;
+  float sonarRoll=0,sonarPitch=0;
+  bool sonarImuValid=false;
   bool initialized=false,present=false,valid=false,velocityValid=false;
   uint16_t distanceMm=0;uint8_t rangeStatus=0;
   uint32_t timestampUs=0,sequence=0,invalidCount=0,timeoutCount=0,transactionUs=0,maxTransactionUs=0,transactions=0;

@@ -12,7 +12,7 @@ int SensorManager::begin()
   _baro.begin();
   _voltage.begin();
   _fusion.begin();
-  _tof.begin(_model.tofBus,_model.config.hover);
+  _tof.begin(_model.config.hover,_model.config.pin,PIN_COUNT);
   
   return 1;
 }

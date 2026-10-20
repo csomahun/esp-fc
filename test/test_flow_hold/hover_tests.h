@@ -121,7 +121,7 @@ void hover_debug_and_status() {
   int16_t d[8];encodeHover(d,in,r.a.state,r.time);
   TEST_ASSERT_EQUAL(450,d[0]);TEST_ASSERT_EQUAL(500,d[3]);TEST_ASSERT_TRUE(d[4]>0);TEST_ASSERT_BITS(127,127,d[7]);
   TEST_ASSERT_EQUAL(32767,hoverLogValue(1e9));TEST_ASSERT_EQUAL(-32768,hoverLogValue(-1e9));TEST_ASSERT_EQUAL(0,hoverLogValue(NAN));
-  char text[2048];formatTof(text,sizeof(text),in,r.time);TEST_ASSERT_NOT_NULL(strstr(text,"address=0x29"));
+  char text[2048];formatTof(text,sizeof(text),in,r.time);TEST_ASSERT_NOT_NULL(strstr(text,"source=HC_SR04"));
   formatAlt(text,sizeof(text),r.a.state,r.time);TEST_ASSERT_NOT_NULL(strstr(text,"active=1"));
   TEST_ASSERT_EQUAL(69,DEBUG_MOTOR_ALLOCATION);TEST_ASSERT_EQUAL(70,DEBUG_FLOW_HOLD);TEST_ASSERT_EQUAL(71,DEBUG_MOTOR_OUTPUT);TEST_ASSERT_EQUAL(72,DEBUG_TOF_ALT_HOLD);
 }

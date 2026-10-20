@@ -10,6 +10,7 @@
 #include "FlowHoldCapture.h"
 #include "Blackbox/MotorLog.h"
 #include "Device/FlowUart.h"
+#include "Device/SonarDevice.h"
 #include <limits>
 #include <string>
 
@@ -1073,8 +1074,31 @@ void fusion_uses_coherent_accel_snapshot_not_live_accel(){
  }
 }
 
+void sonar_pulse_conversion_timeout_and_wrap(){
+  Device::HcSr04Pulse p;uint32_t width=0,stamp=0;
+  TEST_ASSERT_TRUE(p.start(100));TEST_ASSERT_FALSE(p.start(101));
+  p.edge(false,110);p.edge(true,200);p.edge(false,3700);
+  TEST_ASSERT_EQUAL(1,p.poll(3800,width,stamp));TEST_ASSERT_EQUAL(3500,width);TEST_ASSERT_EQUAL(3700,stamp);
+  TEST_ASSERT_EQUAL(600,Device::HcSr04Pulse::millimeters(width));
+  TEST_ASSERT_TRUE(p.start(5000));TEST_ASSERT_EQUAL(0,p.poll(29999,width,stamp));TEST_ASSERT_EQUAL(-1,p.poll(30000,width,stamp));
+  TEST_ASSERT_TRUE(p.start(40000));p.edge(true,40100);TEST_ASSERT_EQUAL(-1,p.poll(65000,width,stamp));p.edge(false,65001);TEST_ASSERT_EQUAL(0,p.poll(65002,width,stamp));
+  TEST_ASSERT_TRUE(p.start(UINT32_MAX-1000));p.edge(true,UINT32_MAX-500);p.edge(false,499);
+  TEST_ASSERT_EQUAL(1,p.poll(600,width,stamp));TEST_ASSERT_EQUAL(1000,width);TEST_ASSERT_EQUAL(499,stamp);
+}
+void sonar_pin_guard_and_existing_height_filter(){
+  Device::SonarDevice sonar;HoverSettings c;c.tofEnable=1;
+  int8_t conflict[]={17,18,39};sonar.begin(c,conflict,3);
+  TEST_ASSERT_TRUE(sonar.filter.state.sonarPinConflict);TEST_ASSERT_FALSE(sonar.filter.state.initialized);
+  TEST_ASSERT_FALSE(sonar.update(100,c,0,0,true));
+  TofFilter f;f.state.initialized=true;f.sample(600,11,1000,0,0,true,c);
+  TEST_ASSERT_TRUE(f.state.valid);const float height=f.state.filtered;
+  f.sample(4000,0,51000,0,0,true,c);TEST_ASSERT_FALSE(f.state.valid);TEST_ASSERT_TRUE(f.state.fresh(51000));TEST_ASSERT_EQUAL_FLOAT(height,f.state.filtered);
+  TEST_ASSERT_FALSE(f.state.fresh(151000));
+  f.sample(600,11,201000,.2f,.1f,true,c);TEST_ASSERT_FLOAT_WITHIN(.0001f,.6f*std::cos(.2f)*std::cos(.1f),f.state.filtered);
+}
 int main() {
   UNITY_BEGIN();
+  RUN_TEST(sonar_pulse_conversion_timeout_and_wrap);RUN_TEST(sonar_pin_guard_and_existing_height_filter);
   RUN_TEST(accel_drivers_report_failed_and_short_reads_without_changing_sample);
   RUN_TEST(fusion_uses_coherent_accel_snapshot_not_live_accel);
   RUN_TEST(tof_diag_filter_reasons);RUN_TEST(tof_diag_no_sample_stale_and_two_timeouts);

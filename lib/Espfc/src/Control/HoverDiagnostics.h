@@ -10,9 +10,9 @@ inline const char* tofErrorName(TofError e) {
 }
 inline void formatTof(char* b,size_t n,const HoverInput& in,uint32_t now) {
   const auto& t=in.tof;
-  std::snprintf(b,n,"enabled=%d initialized=%d sensor_present=%d address=0x29 distance_mm=%u distance_m=%.6g vertical_height_m=%.6g filtered_height_m=%.6g valid=%d age_ms=%lu rate_hz=%.6g\n"
+  std::snprintf(b,n,"enabled=%d initialized=%d sensor_present=%d source=HC_SR04 distance_mm=%u distance_m=%.6g vertical_height_m=%.6g filtered_height_m=%.6g valid=%d age_ms=%lu rate_hz=%.6g\n"
     "vertical_velocity_mps=%.6g vertical_velocity_valid=%d roll_rad=%.6g pitch_rad=%.6g tilt_factor=%.6g range_status=%u invalid_count=%lu timeout_count=%lu last_error=%s\n"
-    "transaction_us=%lu max_transaction_us=%lu average_transaction_us=%.3f transactions=%lu target_period_ms=40 measurement_budget_us=33000\n",
+    "transaction_us=%lu max_transaction_us=%lu average_transaction_us=%.3f transactions=%lu target_period_ms=50 echo_timeout_us=25000\n",
     int(in.config.tofEnable),int(t.initialized),int(t.present),unsigned(t.distanceMm),double(t.distance),double(t.vertical),double(t.filtered),int(t.fresh(now)),
     (unsigned long)(t.sequence?uint32_t(now-t.timestampUs)/1000:UINT32_MAX),double(t.rateHz),double(t.velocity),int(t.velocityValid&&t.fresh(now)),double(t.roll),double(t.pitch),double(t.tiltFactor),unsigned(t.rangeStatus),
     (unsigned long)t.invalidCount,(unsigned long)t.timeoutCount,tofErrorName(t.valid&&!t.fresh(now)?TofError::STALE:t.error),

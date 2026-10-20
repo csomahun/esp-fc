@@ -1655,6 +1655,16 @@ Param(PSTR("alt_hold_recapture_ms"), &c.hover.recaptureMs),
         const auto& f=_model.state.flow;
         std::snprintf(_cliScratch,sizeof(_cliScratch),"flow_parser_unreliable=%lu backlog_frames=%lu error_boundary_frames=%lu delayed_assembly_frames=%lu last_unreliable_us=%lu last_unreliable_flags=%u\n",(unsigned long)f.unreliableFrames,(unsigned long)f.bufferedBatchFrames,(unsigned long)f.errorBoundaryFrames,(unsigned long)f.delayedAssemblyFrames,(unsigned long)f.lastUnreliableUs,unsigned(f.lastUnreliableFlags));s.print(_cliScratch);
       }
+      else if(!strcmp(cmd.args[0],"sonar_debug")) {
+        HoverInput in;
+        if(!_model.hoverMailbox.read(in)){s.println(F("Height snapshot busy; retry"));return;}
+        const auto& h=in.tof;const uint32_t now=micros();
+        std::snprintf(_cliScratch,sizeof(_cliScratch),
+          "SONAR enabled=%d initialized=%d pin_conflict=%d trig=10 echo=39 raw_m=%.5g filtered_vertical_m=%.5g vertical_m=%.5g raw_valid=%d control_valid=%d retained=%d age_ms=%lu echo_us=%lu timeouts=%lu rejected=%lu roll_rad=%.5g pitch_rad=%.5g tilt_valid=%d snapshot_age_us=%lu error=%u rejection=%u period_us=50000 timeout_us=25000\n",
+          int(in.config.tofEnable),int(h.initialized),int(h.sonarPinConflict),double(h.distance),double(h.filtered),double(h.vertical),int(h.valid),int(h.fresh(now)),int(h.retained),
+          (unsigned long)(h.lastValidKnown?uint32_t(now-h.lastValidUs)/1000:UINT32_MAX),(unsigned long)h.sonarEchoUs,(unsigned long)h.timeoutCount,(unsigned long)h.invalidCount,
+          double(h.sonarRoll),double(h.sonarPitch),int(h.sonarImuValid&&std::isfinite(h.sonarRoll)&&std::isfinite(h.sonarPitch)&&std::fabs(h.sonarRoll)<=std::min(in.config.maxTilt,25.f)*.01745329252f&&std::fabs(h.sonarPitch)<=std::min(in.config.maxTilt,25.f)*.01745329252f),(unsigned long)(now-in.publishedUs),unsigned(h.error),unsigned(h.reject));s.print(_cliScratch);
+      }
       else if(!strcmp(cmd.args[0],"tof_height_diag_status")) {
         if(_model.isActive(MODE_ARMED)||_model.isSwitchActive(MODE_ARMED)){s.println(F("Disarmed and ARM off required"));return;}
         _model.flowHoldTelemetry.tofDiag.print(s,_cliScratch,sizeof(_cliScratch),micros());
