@@ -67,7 +67,7 @@ struct FlowActiveGateDiagnostics {
   }
   template<class T,class I,class G> void observe(const T& t,const I& in,const G& g,uint32_t now,
       const FlowVelocityPi& x,const FlowVelocityPi& y,uint32_t beforeX,uint32_t beforeY,bool changed) {
-    const bool pi=in.config.velocity.mode==1;
+    const bool pi=in.config.velocity.mode!=0;
     const bool nextActive=pi&&g.angleMode&&(t.active||t.pitchActive);
     const bool ro=!t.inside,po=!t.pitchInside;
     Reason rb=pi?detail(t,in,t.reason,now):DIRECT,pb=pi?detail(t,in,t.pitchReason,now):DIRECT;
@@ -110,7 +110,7 @@ struct FlowActiveGateDiagnostics {
     setFlag(16,ro);setFlag(17,po);setFlag(18,nextActive);setFlag(19,x.resets!=beforeX||y.resets!=beforeY);
     setFlag(20,pi&&t.active);setFlag(21,pi&&t.pitchActive);setFlag(22,pi);setFlag(23,in.config.enable);
     setFlag(24,uint32_t(now-in.publishedUs)<50000);setFlag(25,in.flowValid);setFlag(26,in.velocity.revision==in.config.revision);
-    setFlag(27,uint32_t(now-in.velocity.timestampUs)<(in.config.velocity.mode==1?std::min(uint32_t(in.config.timeoutMs)*1000u,120000u):uint32_t(in.config.timeoutMs)*1000u));
+    setFlag(27,uint32_t(now-in.velocity.timestampUs)<(in.config.velocity.mode!=0?std::min(uint32_t(in.config.timeoutMs)*1000u,120000u):uint32_t(in.config.timeoutMs)*1000u));
     setFlag(28,t.newFrame);setFlag(29,changed);setFlag(30,g.attitude);
   }
   void encode(int16_t* out,uint32_t now) const {

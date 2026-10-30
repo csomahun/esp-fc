@@ -233,7 +233,7 @@ public:
     t.airborneReason=_airborne.reason;
     t.tofDiag=in.tofDiag;
     t.gyroCoverage=in.gyroCoverage;
-    t.velocitySettings=c.velocity;t.velocityTimeoutUs=c.velocity.mode==1?std::min(uint32_t(c.timeoutMs)*1000u,300000u):uint32_t(c.timeoutMs)*1000u;t.velocityStickDeadband=c.stickDeadband;
+    t.velocitySettings=c.velocity;t.velocityTimeoutUs=c.velocity.mode!=0?std::min(uint32_t(c.timeoutMs)*1000u,c.velocity.mode==2?120000u:300000u):uint32_t(c.timeoutMs)*1000u;t.velocityStickDeadband=c.stickDeadband;
     t.velocity=in.velocity; t.calibrated=in.calibrated; t.controlMode=c.velocity.mode;
     t.timestampUs = now; t.enabled = c.enable; t.flowAgeMs = uint32_t(now-in.flowUs)/1000;
     t.flowValid = in.flowValid; t.imuValid = in.imuValid && g.attitude && uint32_t(now-in.imuUs) < 50000;
@@ -263,8 +263,8 @@ public:
     else if(!in.calibrated) sensorReason = "bias_uncalibrated";
     else if(!in.flowValid || !std::isfinite(x) || !std::isfinite(y)) sensorReason = "flow_invalid";
     else if(uint32_t(now-in.flowUs) >= uint32_t(c.timeoutMs)*1000u) sensorReason = "flow_stale";
-    if(c.velocity.mode==1&&!c.velocity.valid())sensorReason="configuration_reset";
-    if(c.velocity.mode==1&&(!std::isfinite(in.velocity.lateral)||!std::isfinite(in.velocity.longitudinal)||!std::isfinite(in.velocity.dt)||!std::isfinite(c.velocity.kpX)||!std::isfinite(c.velocity.kpY)||!std::isfinite(c.velocity.kiX)||!std::isfinite(c.velocity.kiY)))sensorReason="nonfinite_PI_input";
+    if(c.velocity.mode!=0&&!c.velocity.valid())sensorReason="configuration_reset";
+    if(c.velocity.mode!=0&&(!std::isfinite(in.velocity.lateral)||!std::isfinite(in.velocity.longitudinal)||!std::isfinite(in.velocity.dt)||!std::isfinite(c.velocity.kpX)||!std::isfinite(c.velocity.kpY)||!std::isfinite(c.velocity.kiX)||!std::isfinite(c.velocity.kiY)))sensorReason="nonfinite_PI_input";
     const char * reason = sensorReason;
     if(!c.enable) reason = "disabled";
     else if(!g.armed) reason = "disarmed";
@@ -274,24 +274,24 @@ public:
     const auto& bv=in.velocity;const auto& bc=c.velocity;
     const bool benchChanged=_benchRevision!=c.revision;
     if(benchChanged){_benchX.reset(bv.sequence);_benchY.reset(bv.sequence);_benchRevision=c.revision;}
-    const bool benchOk=!g.armed&&!sensorReason&&bv.valid&&bv.heightValid&&bv.timingValid&&bv.gyroTimingValid&&
+    const bool benchOk=(c.velocity.mode==2||!g.armed)&&!sensorReason&&bv.valid&&(c.velocity.mode==2||bv.heightValid)&&bv.timingValid&&bv.gyroTimingValid&&
       bv.revision==c.revision&&uint32_t(now-bv.timestampUs)<t.velocityTimeoutUs&&(!bc.rotEnable||bv.rotationValid)&&!benchChanged;
     _benchX.update(bv.lateral,bv.dt,bv.sequence,bc.kpX,bc.kiX,bc.iLimitX,bc.maxRoll,benchOk&&t.inside);
     _benchY.update(bv.longitudinal,bv.dt,bv.sequence,bc.kpY,bc.kiY,bc.iLimitY,bc.maxPitch,benchOk&&t.pitchInside);
     t.benchX=_benchX;t.benchY=_benchY;t.benchReason=g.armed?"armed_no_preview":benchOk?"isolated_PI":sensorReason?sensorReason:bv.reason;
-    if(c.velocity.mode==1) {
+    if(c.velocity.mode!=0) {
       const auto& v=in.velocity; const auto& vc=c.velocity;
       t.maxRoll=vc.maxRoll;t.maxPitch=vc.maxPitch;
       const bool changed=_velocityRevision!=c.revision;
       if(changed) { _piX.reset(v.sequence); _piY.reset(v.sequence); _velocityRevision=c.revision; }
       const char* velocityReason=sensorReason;
-      if(!velocityReason && (!v.valid || !v.heightValid || v.revision!=c.revision || uint32_t(now-v.timestampUs)>=t.velocityTimeoutUs)) velocityReason="velocity_invalid";
+      if(!velocityReason && (!v.valid || (c.velocity.mode!=2&&!v.heightValid) || v.revision!=c.revision || uint32_t(now-v.timestampUs)>=t.velocityTimeoutUs)) velocityReason="velocity_invalid";
       if(!velocityReason && (!v.timingValid||!v.gyroTimingValid)) velocityReason="velocity_timing_invalid";
-      if(!velocityReason && vc.rotEnable&&!v.rotationValid) velocityReason="rotation_invalid";
+      if(!velocityReason && (vc.rotEnable||vc.mode==2)&&!v.rotationValid) velocityReason="rotation_invalid";
       if(!reason) reason=velocityReason;
-      if(!reason&&!t.airborne)reason=t.airborneReason;
+      if(c.velocity.mode!=2&&!reason&&!t.airborne)reason=t.airborneReason;
       const bool positionReset=_position.update(c.position,c.revision,now,g.armed,g.receiver,g.positionChannelPresent,g.positionAux,
-        !reason&&!v.retainedTiming&&v.rotationValid,v.sequence,v.timestampUs,v.dt,v.lateral,v.longitudinal,v.attitudeYaw,in.yaw);
+        c.velocity.mode==1&&!reason&&!v.retainedTiming&&v.rotationValid,v.sequence,v.timestampUs,v.dt,v.lateral,v.longitudinal,v.attitudeYaw,in.yaw);
       if(positionReset){_piX.reset(v.sequence);_piY.reset(v.sequence);}
       t.position=_position.state;t.positionSettings=c.position;
       if(t.position.reason==FlowPositionState::POS_INVALID){

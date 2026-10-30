@@ -25,7 +25,7 @@ struct FlowHoldDebug {
   void capture(const FlowHoldTelemetry& t, bool angle, float appliedRoll, float appliedPitch) {
     timestampUs=t.timestampUs;
     // Version 2 layout: mapped controller inputs, not raw UART axes.
-    const bool pi=t.controlMode==1;
+    const bool pi=t.controlMode!=0;
     fields[0]=FlowLog::q(pi?t.velocity.lateral:(t.swapXY?t.filteredY:t.filteredX),pi?1000:1);
     fields[1]=FlowLog::q(pi?t.velocity.longitudinal:(t.swapXY?t.filteredX:t.filteredY),pi?1000:1);
     fields[2]=FlowLog::q(appliedRoll,1000);fields[3]=FlowLog::q(appliedPitch,1000);

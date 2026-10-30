@@ -385,7 +385,7 @@ public:
     const auto attitudeFailure=attitudeEligibility(now);
     controlVelocity.attitudeReason=attitudeFailure;
     if(attitudeFailure!=FlowAttitudeReason::OK&&controlVelocity.valid)recordAttitudeFailure(attitudeFailure);
-    if(controlVelocity.valid && (!boundedHeight || controlVelocity.heightSource!=controlHeight.source || attitudeFailure!=FlowAttitudeReason::OK)) {
+    if(controlVelocity.valid && ((velocityConfig.mode!=2&&(!boundedHeight || controlVelocity.heightSource!=controlHeight.source)) || attitudeFailure!=FlowAttitudeReason::OK)) {
       if(boundedHeight&&controlVelocity.heightSource!=controlHeight.source){controlVelocity.heightGateReason=HeightReject::SOURCE_CHANGED;controlVelocity.heightGateUs=now;}
       controlVelocity.gateReason=!boundedHeight?"height_invalid":controlVelocity.heightSource!=controlHeight.source?"height_source_change":!imuValid?"imu_invalid":"attitude_or_yaw";
       controlVelocity.valid=false;controlVelocity.retainedTiming=false;controlVelocity.heightValid=boundedHeight;controlVelocity.reason="height_or_imu_invalid";
@@ -603,7 +603,7 @@ private:
   }
   bool finiteVelocityState()const {
     const auto& v=controlVelocity;
-    return std::isfinite(v.lateral)&&std::isfinite(v.longitudinal)&&std::isfinite(v.dt)&&std::isfinite(v.height)&&
+    return std::isfinite(v.lateral)&&std::isfinite(v.longitudinal)&&std::isfinite(v.dt)&&(velocityConfig.mode==2||std::isfinite(v.height))&&
       std::isfinite(v.deltaRoll)&&std::isfinite(v.deltaPitch)&&std::isfinite(biasX)&&std::isfinite(biasY)&&finiteImu(imu);
   }
   void invalidateControlVelocity(const char* reason){
@@ -612,8 +612,8 @@ private:
   }
   bool retainVelocityForTiming(uint32_t now){
     auto& v=controlVelocity;
-    if(velocityConfig.mode!=1||!v.valid||!_velocityPrimed||!velocityConfig.valid()||!validConfig()||!biasCalibrated||calibration==COLLECTING||
-      !finiteVelocityState()||uint32_t(now-v.timestampUs)>=120000||!v.heightValid||!v.gyroTimingValid||
+    if((velocityConfig.mode!=1&&velocityConfig.mode!=2)||!v.valid||!_velocityPrimed||!velocityConfig.valid()||!validConfig()||!biasCalibrated||calibration==COLLECTING||
+      !finiteVelocityState()||uint32_t(now-v.timestampUs)>=120000||(velocityConfig.mode!=2&&!v.heightValid)||!v.gyroTimingValid||
       (velocityConfig.rotEnable&&!v.rotationValid)||v.revision!=_velocityRevision||attitudeEligibility(now)!=FlowAttitudeReason::OK)return false;
     if(!_gyroHistory.covers(v.timestampUs,now,&_lastGyroDiagnostics)||(velocityConfig.rotEnable&&yawConfig.required()&&!_gyroHistory.integrate(v.timestampUs,now).yawValid)){
       v.gyroTimingValid=false;invalidateControlVelocity("gyro_coverage_invalid");return false;
@@ -650,7 +650,7 @@ private:
     v.heightValid=h.valid && std::isfinite(h.meters)&&h.meters>=c.minHeight&&h.meters<=c.maxHeight&&uint32_t(now-h.timestampUs)<heightFreshnessUs(h,FRESH_US);
     v.heightGateReason=estimatorHeightRejection(h,c,now,FRESH_US);v.heightGateUs=now;
     v.heightSource=v.heightValid?(heightOverrideActive()?1:h.source):0;
-    if(v.heightSource!=_previousHeightSource || heightSourcePolicy!=_previousHeightPolicy){++_sourceChanges;_previousHeightPolicy=heightSourcePolicy;_velocityPrimed=false;_velocityFilterX.reset();_velocityFilterY.reset();_previousHeightSource=v.heightSource;}
+    if(c.mode!=2&&(v.heightSource!=_previousHeightSource || heightSourcePolicy!=_previousHeightPolicy)){++_sourceChanges;_previousHeightPolicy=heightSourcePolicy;_velocityPrimed=false;_velocityFilterX.reset();_velocityFilterY.reset();_previousHeightSource=v.heightSource;}
     v.sourceChanges=_sourceChanges;
     const bool matrixReady=(std::fabs(c.rotXRoll)+std::fabs(c.rotXPitch)>0) && (std::fabs(c.rotYRoll)+std::fabs(c.rotYPitch)>0);
     v.rotationValid=c.rotEnable&&matrixReady&&v.gyroTimingValid&&yawConfig.valid()&&(!yawConfig.required()||v.yawTimingValid);
@@ -666,17 +666,17 @@ private:
     if(!c.valid()||!yawConfig.valid()||c.scaleX<=0||c.scaleY<=0)reason="scale_unconfigured";
     else if(!v.calibrated)reason="bias_uncalibrated";
     else if(!measurementValid||!v.timingValid||v.dt<0.005f||v.dt>0.12f)reason="flow_timing";
-    else if(!v.heightValid)reason="height_invalid";
+    else if(c.mode!=2&&!v.heightValid)reason="height_invalid";
     else if(v.attitudeReason!=FlowAttitudeReason::OK){reason="attitude_or_yaw";recordAttitudeFailure(v.attitudeReason);}
     else if(!v.gyroTimingValid)reason="gyro_coverage_invalid";
-    else if(c.rotEnable&&!v.rotationValid)reason="rotation_unconfigured_or_timing";
+    else if((c.rotEnable||c.mode==2)&&!v.rotationValid)reason="rotation_unconfigured_or_timing";
     else if(std::fabs(v.deltaRoll)>0.35f||std::fabs(v.deltaPitch)>0.35f)reason="rotation_spike";
     if(!reason) {
       const float sx=(_invertX?-v.translationX:v.translationX)*c.scaleX;
       const float sy=(_invertY?-v.translationY:v.translationY)*c.scaleY;
       // Verified mapped image motion is opposite aircraft right/forward motion.
-      v.lateralRaw=-(_swap?sy:sx)*v.height/v.dt;
-      v.longitudinalRaw=-(_swap?sx:sy)*v.height/v.dt;
+      v.lateralRaw=-(_swap?sy:sx)*(c.mode==2?1.f:v.height)/v.dt;
+      v.longitudinalRaw=-(_swap?sx:sy)*(c.mode==2?1.f:v.height)/v.dt;
       v.outlierX=!std::isfinite(v.lateralRaw)||std::fabs(v.lateralRaw)>c.maxSpeed;
       v.outlierY=!std::isfinite(v.longitudinalRaw)||std::fabs(v.longitudinalRaw)>c.maxSpeed;
       if(!std::isfinite(v.lateralRaw)||!std::isfinite(v.longitudinalRaw)||std::fabs(v.lateralRaw)>c.maxSpeed||std::fabs(v.longitudinalRaw)>c.maxSpeed)reason="velocity_outlier";

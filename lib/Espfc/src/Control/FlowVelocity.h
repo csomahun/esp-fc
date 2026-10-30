@@ -10,7 +10,7 @@
 namespace Espfc {
 // Append-only v3 EEPROM block, independent of the unchanged v2 56-byte block.
 struct FlowVelocitySettings {
-  int32_t mode=0, rotEnable=0; // DIRECT=0, VELOCITY_PI=1
+  int32_t mode=0, rotEnable=0; // DIRECT=0, VELOCITY_PI=1, FLOW_PI=2 (radians/second)
   float kpX=0, kiX=0, kpY=0, kiY=0, iLimitX=0.25f, iLimitY=0.25f;
   float maxRoll=1, maxPitch=1;
   float scaleX=0, scaleY=0; // calibrated radians/count, positive magnitudes
@@ -19,7 +19,7 @@ struct FlowVelocitySettings {
   float lpfHz=3, maxSpeed=2;
   bool valid() const {
     const auto r=[](float v,float a,float b){return std::isfinite(v)&&v>=a&&v<=b;};
-    return (mode==0||mode==1)&&(rotEnable==0||rotEnable==1)&&r(kpX,0,5)&&r(kpY,0,5)&&r(kiX,0,2)&&r(kiY,0,2)&&
+    return (mode==0||mode==1||mode==2)&&(rotEnable==0||rotEnable==1)&&r(kpX,0,5)&&r(kpY,0,5)&&r(kiX,0,2)&&r(kiY,0,2)&&
       r(iLimitX,0,1)&&r(iLimitY,0,1)&&r(maxRoll,0,5)&&r(maxPitch,0,5)&&r(scaleX,0,0.1f)&&r(scaleY,0,0.1f)&&
       r(rotXRoll,-100000,100000)&&r(rotXPitch,-100000,100000)&&r(rotYRoll,-100000,100000)&&r(rotYPitch,-100000,100000)&&
       r(minHeight,0.05f,10)&&r(maxHeight,minHeight,10)&&r(heightOverride,0,10)&&r(lpfHz,0.1f,10)&&r(maxSpeed,0.1f,5);
@@ -27,7 +27,7 @@ struct FlowVelocitySettings {
   bool set(const char* name,float value) {
     FlowVelocitySettings c=*this;
     if(!std::isfinite(value))return false;
-    if(!std::strcmp(name,"flow_hold_control_mode")) {if(value!=0&&value!=1)return false;c.mode=int(value);}
+    if(!std::strcmp(name,"flow_hold_control_mode")) {if(value!=0&&value!=1&&value!=2)return false;if(c.mode!=int(value)&&(c.mode==2||value==2))c.kpX=c.kpY=c.kiX=c.kiY=0;c.mode=int(value);}
     else if(!std::strcmp(name,"flow_rot_comp_enable")) {if(value!=0&&value!=1)return false;c.rotEnable=int(value);}
 #define FLOW_SET(n,m) else if(!std::strcmp(name,n))c.m=value
     FLOW_SET("flow_vel_kp_x",kpX); FLOW_SET("flow_vel_ki_x",kiX);

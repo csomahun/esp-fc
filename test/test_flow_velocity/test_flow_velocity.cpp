@@ -26,6 +26,33 @@ struct Rig {
  FlowHoldInput input(){FlowHoldInput in;in.config=c;in.height.valid=true;in.height.height=.5f;in.height.timestampUs=now;in.velocity=m.controlVelocity;in.sequence=seq;in.publishedUs=in.flowUs=in.imuUs=now;in.rawX=m.controlVelocity.rawX;in.rawY=m.controlVelocity.rawY;in.flowValid=in.imuValid=true;in.calibrated=m.biasCalibrated;return in;}
 };
 static FlowHoldGates gates(){FlowHoldGates g;g.armed=g.angleMode=g.receiver=g.throttle=g.attitude=true;return g;}
+void flow_pi_no_height_and_no_source_resets(){
+ Rig r;r.c.velocity.mode=2;r.c.velocity.heightOverride=0;r.c.velocity.rotEnable=1;r.c.velocity.rotXRoll=r.c.velocity.rotYPitch=1000;r.sync();
+ r.ready(-10,10);TEST_ASSERT_TRUE(r.m.controlVelocity.valid);float v=r.m.controlVelocity.longitudinalRaw;
+ r.frame(-10,10,0,0,40000,true,0,0);TEST_ASSERT_TRUE(r.m.controlVelocity.valid);TEST_ASSERT_FALSE(r.m.controlVelocity.heightValid);TEST_ASSERT_FLOAT_WITHIN(.00001f,v,r.m.controlVelocity.longitudinalRaw);
+ r.m.height.valid=false;r.m.tick(r.now);TEST_ASSERT_TRUE(r.m.controlVelocity.valid);
+}
+void flow_pi_timing_retention_rotation_and_wrap(){
+ Rig r;r.now=0xffff0000u;r.c.velocity.mode=2;r.c.velocity.heightOverride=0;r.c.velocity.rotEnable=1;r.c.velocity.rotXRoll=r.c.velocity.rotYPitch=1000;r.sync();r.ready(-10,10);
+ auto accepted=r.m.controlVelocity;TEST_ASSERT_TRUE(accepted.valid);
+ r.frame(-10,10,0,0,40000,false,0,0);TEST_ASSERT_TRUE(r.m.controlVelocity.valid);TEST_ASSERT_TRUE(r.m.controlVelocity.retainedTiming);TEST_ASSERT_EQUAL_UINT32(accepted.timestampUs,r.m.controlVelocity.timestampUs);TEST_ASSERT_EQUAL_UINT32(accepted.sequence,r.m.controlVelocity.sequence);
+ r.m.tick(accepted.timestampUs+120000);TEST_ASSERT_FALSE(r.m.controlVelocity.valid);
+ Rig noRotation;noRotation.c.velocity.mode=2;noRotation.sync();noRotation.ready();TEST_ASSERT_FALSE(noRotation.m.controlVelocity.valid);
+}
+void flow_pi_live_gates_preview_and_position_disabled(){
+ Rig r;r.c.velocity.mode=2;r.c.velocity.rotEnable=1;r.c.velocity.rotXRoll=r.c.velocity.rotYPitch=1000;r.c.position.enable=1;r.sync();r.ready(-10,10);
+ FlowHold h;auto in=r.input();in.velocity.heightValid=false;in.height.valid=false;auto g=gates();g.armed=false;h.update(in,g,r.now);r.frame(-10,10);in=r.input();in.velocity.heightValid=false;in.height.valid=false;auto off=h.update(in,g,r.now);
+ TEST_ASSERT_EQUAL_FLOAT(0,off.roll);TEST_ASSERT_TRUE(h.telemetry.benchX.active);TEST_ASSERT_FALSE(h.telemetry.active);
+ g.armed=true;h.update(in,g,r.now);r.frame(-10,10);in=r.input();in.velocity.heightValid=false;in.height.valid=false;h.update(in,g,r.now);TEST_ASSERT_TRUE(h.telemetry.active);TEST_ASSERT_FALSE(h.telemetry.position.active);
+ g.angleMode=false;off=h.update(in,g,r.now);TEST_ASSERT_EQUAL_FLOAT(0,off.roll);TEST_ASSERT_FALSE(h.telemetry.active);
+}
+void flow_pi_hold_duplicate_expiry_and_mode_gain_reset(){
+ Rig r;r.c.velocity.mode=2;r.c.velocity.rotEnable=1;r.c.velocity.rotXRoll=r.c.velocity.rotYPitch=1000;r.sync();r.ready(-10,10);FlowHold h;auto g=gates();h.update(r.input(),g,r.now);r.frame(-10,10);h.update(r.input(),g,r.now);float i=h.telemetry.velocityIX;
+ auto in=r.input();h.update(in,g,r.now+1000);TEST_ASSERT_EQUAL_FLOAT(i,h.telemetry.velocityIX);
+ h.update(in,g,r.now+120000);TEST_ASSERT_FALSE(h.telemetry.active);
+ FlowVelocitySettings c;c.kpX=4;c.kiY=1;TEST_ASSERT_TRUE(c.set("flow_hold_control_mode",2));TEST_ASSERT_EQUAL_FLOAT(0,c.kpX);TEST_ASSERT_EQUAL_FLOAT(0,c.kiY);TEST_ASSERT_TRUE(c.valid());TEST_ASSERT_FALSE(c.set("flow_hold_control_mode",3));
+}
+
 void zero_velocity_and_verified_translation_signs(){
  Rig r;r.ready();TEST_ASSERT_TRUE(r.m.controlVelocity.valid);TEST_ASSERT_EQUAL_FLOAT(0,r.m.controlVelocity.lateral);
  r.frame(-20,20);TEST_ASSERT_TRUE(r.m.controlVelocity.lateral>0);TEST_ASSERT_TRUE(r.m.controlVelocity.longitudinal>0);
@@ -132,6 +159,13 @@ void all_new_settings_roundtrip_and_runtime_reset(){
  TEST_ASSERT_EQUAL(1,restored.flowHoldConfig.invertY);TEST_ASSERT_FALSE(restored.motion.biasCalibrated);TEST_ASSERT_EQUAL_FLOAT(0,restored.motion.biasX);
  e.bytes[1]=77;TEST_ASSERT_EQUAL(STORAGE_ERR_BAD_VERSION,store.load(restored.config));
  e.bytes[1]=2;e.bytes[2]=0;TEST_ASSERT_EQUAL(STORAGE_ERR_BAD_SIZE,store.load(restored.config));
+}
+void flow_pi_persistence_and_live_faults(){
+ Model m;TEST_ASSERT_TRUE(m.flowHoldConfig.set("flow_hold_control_mode",2));TEST_ASSERT_TRUE(m.flowHoldConfig.set("flow_vel_kp_x",.2f));
+ Eeprom e;ConfigStorage<Eeprom> store(e);store.begin();m.save(store);Model restored;TEST_ASSERT_EQUAL(STORAGE_LOAD_SUCCESS,store.load(restored.config));restored.postLoad();TEST_ASSERT_EQUAL(2,restored.flowHoldConfig.velocity.mode);TEST_ASSERT_EQUAL_FLOAT(.2f,restored.flowHoldConfig.velocity.kpX);
+ TEST_ASSERT_TRUE(restored.flowHoldConfig.set("flow_hold_control_mode",1));TEST_ASSERT_EQUAL_FLOAT(0,restored.flowHoldConfig.velocity.kpX);
+ Rig r;r.c.velocity.mode=2;r.c.velocity.rotEnable=1;r.c.velocity.rotXRoll=r.c.velocity.rotYPitch=1000;r.sync();r.ready(-10,10);
+ for(unsigned fault=0;fault<5;++fault){FlowHold h;auto in=r.input();auto g=gates();in.velocity.heightValid=false;h.update(in,g,r.now);switch(fault){case 0:g.receiver=false;break;case 1:g.throttle=false;break;case 2:in.imuValid=false;break;case 3:in.velocity.gyroTimingValid=false;break;case 4:in.velocity.rotationValid=false;break;}auto out=h.update(in,g,r.now);TEST_ASSERT_EQUAL_FLOAT(0,out.roll);TEST_ASSERT_EQUAL_FLOAT(0,out.pitch);TEST_ASSERT_FALSE(h.telemetry.active);TEST_ASSERT_EQUAL_FLOAT(0,h.telemetry.velocityIX);}
 }
 void settings_reject_unsafe_values(){
  FlowHoldConfig c;TEST_ASSERT_FALSE(c.set("flow_vel_max_roll_deg",5.01f));TEST_ASSERT_FALSE(c.set("flow_vel_ki_x",NAN));TEST_ASSERT_FALSE(c.set("flow_rot_comp_enable",.5f));
@@ -342,4 +376,5 @@ int main(int,char**){UNITY_BEGIN();
  RUN_TEST(pi_resets_invalid_and_does_not_integrate_duplicates);RUN_TEST(controller_axis_override_and_all_gates);RUN_TEST(controller_stale_and_changed_settings_no_kick);
  RUN_TEST(migration_v2_keeps_invert_y_and_safe_new_defaults);RUN_TEST(all_new_settings_roundtrip_and_runtime_reset);RUN_TEST(settings_reject_unsafe_values);
  RUN_TEST(rotation_capture_synchronized_bounded_and_disarmed);RUN_TEST(logging_mapping_preserves_runtime_and_reconstructs_pitch);RUN_TEST(logging_tx_no_wait_backpressure_overflow_and_partial);
+ RUN_TEST(flow_pi_persistence_and_live_faults);RUN_TEST(flow_pi_timing_retention_rotation_and_wrap);RUN_TEST(flow_pi_no_height_and_no_source_resets);RUN_TEST(flow_pi_live_gates_preview_and_position_disabled);RUN_TEST(flow_pi_hold_duplicate_expiry_and_mode_gain_reset);
  return UNITY_END();}

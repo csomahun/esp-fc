@@ -1228,7 +1228,7 @@ Param(PSTR("alt_hold_recapture_ms"), &c.hover.recaptureMs),
       {
         static const char * helps[] = {
           PSTR("available commands:"),
-          PSTR(" flow_velocity_pi_status (disarmed cached controller/estimator diagnostics)"),
+          PSTR(" flow_velocity_pi_status / flow_pi_status (disarmed; FLOW_PI=2 uses rad/s, not m/s)"),
           PSTR(" yaw_trim_status (read-only disarmed mixer snapshot; trim uses normalized units)"),
           PSTR(" help"), PSTR(" dump"), PSTR(" get param"), PSTR(" set param value ..."), PSTR(" cal [gyro]"),
           PSTR(" defaults"), PSTR(" save"), PSTR(" reboot"), PSTR(" scaler"), PSTR(" mixer"),
@@ -1298,7 +1298,7 @@ Param(PSTR("alt_hold_recapture_ms"), &c.hover.recaptureMs),
         auto& row=_cliScratch;_model.motion.controlVelocity.format(row,sizeof(row));s.print(row);
         s.print(F("snapshot_age_ms="));s.println(uint32_t(micros()-_model.motion.controlVelocity.timestampUs)/1000u);
         const auto& t=_model.flowHoldTelemetry;
-        std::snprintf(row,sizeof(row),"mode=%s target_lateral=%.7g target_longitudinal=%.7g P_lateral_deg=%.7g I_lateral_deg=%.7g P_longitudinal_deg=%.7g I_longitudinal_deg=%.7g roll_correction_deg=%.7g pitch_correction_deg=%.7g roll_active=%d pitch_active=%d preview_P_roll_deg=%.7g preview_P_pitch_deg=%.7g\n",t.controlMode?"VELOCITY_PI":"DIRECT",double(t.targetRightVelocity),double(t.targetForwardVelocity),double(t.velocityPX),double(t.velocityIX),double(t.velocityPY),double(t.velocityIY),double(t.correction),double(t.pitchCorrection),int(t.active),int(t.pitchActive),double(t.previewRoll),double(t.previewPitch));s.print(row);
+        std::snprintf(row,sizeof(row),"mode=%s target_lateral=%.7g target_longitudinal=%.7g P_lateral_deg=%.7g I_lateral_deg=%.7g P_longitudinal_deg=%.7g I_longitudinal_deg=%.7g roll_correction_deg=%.7g pitch_correction_deg=%.7g roll_active=%d pitch_active=%d preview_P_roll_deg=%.7g preview_P_pitch_deg=%.7g\n",t.controlMode==2?"FLOW_PI":t.controlMode==1?"VELOCITY_PI":"DIRECT",double(t.targetRightVelocity),double(t.targetForwardVelocity),double(t.velocityPX),double(t.velocityIX),double(t.velocityPY),double(t.velocityIY),double(t.correction),double(t.pitchCorrection),int(t.active),int(t.pitchActive),double(t.previewRoll),double(t.previewPitch));s.print(row);
       }
       else if(!strcmp(cmd.args[0],"height_baro_characterize")||!strcmp(cmd.args[0],"height_accel_characterize")||!strcmp(cmd.args[0],"height_observer_capture")||!strcmp(cmd.args[0],"height_soak")) {
         uint32_t seconds=0;if(!Diagnostic::MotionStream::parseDuration(cmd.args[1],seconds)){s.println(F("Whole seconds required"));return;}
@@ -1669,7 +1669,7 @@ Param(PSTR("alt_hold_recapture_ms"), &c.hover.recaptureMs),
         if(_model.isActive(MODE_ARMED)||_model.isSwitchActive(MODE_ARMED)){s.println(F("Disarmed and ARM off required"));return;}
         _model.flowHoldTelemetry.tofDiag.print(s,_cliScratch,sizeof(_cliScratch),micros());
       }
-      else if(!strcmp(cmd.args[0],"flow_velocity_pi_status")) {
+      else if(!strcmp(cmd.args[0],"flow_velocity_pi_status")||!strcmp(cmd.args[0],"flow_pi_status")) {
         if(_model.isActive(MODE_ARMED)||_model.isSwitchActive(MODE_ARMED)){s.println(F("Disarmed and ARM off required"));return;}
         Blackbox::FlowVelocityPiDebug::status(s,_cliScratch,sizeof(_cliScratch),_model.flowHoldTelemetry,_model.config.hover,micros());
       }
@@ -1980,6 +1980,7 @@ Param(PSTR("alt_hold_recapture_ms"), &c.hover.recaptureMs),
               float value;
               if(cmd.args[2] && !strcmp(cmd.args[1],"flow_hold_control_mode") && !strcmp(cmd.args[2],"DIRECT")) value=0;
               else if(cmd.args[2] && !strcmp(cmd.args[1],"flow_hold_control_mode") && !strcmp(cmd.args[2],"VELOCITY_PI")) value=1;
+              else if(cmd.args[2] && !strcmp(cmd.args[1],"flow_hold_control_mode") && !strcmp(cmd.args[2],"FLOW_PI")) value=2;
               else if(!Diagnostic::parseMotionNumber(cmd.args[2],value)) {s.println(F("Invalid FLOW number."));return;}
               if(!_model.flowHoldConfig.set(cmd.args[1], value))
               { s.println(F("Invalid FLOW value/range; see docs/FLOW-VELOCITY-HOLD.md.")); return; }
