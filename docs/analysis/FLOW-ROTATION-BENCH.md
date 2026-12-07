@@ -107,7 +107,7 @@ not threshold relaxation. Validity gates cannot detect all physical translation.
 Compare BOTH fixed matrices on exactly these same saved rows:
 
 ```
-python tools/analyze_flow_rotation_bench.py --roll roll1.txt roll2.txt --pitch pitch1.txt pitch2.txt --output bench-results.json
+python tools/analyze_flow_rotation_bench.py --roll docs/measurements/roll1.txt docs/measurements/roll2.txt --pitch docs/measurements/pitch1.txt docs/measurements/pitch2.txt --output bench-results.json
 ```
 
 No fitting, lag search, scale estimation or hardware access occurs. Live rX/rY/tX/tY

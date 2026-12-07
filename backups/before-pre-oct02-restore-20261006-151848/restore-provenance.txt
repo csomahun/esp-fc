@@ -1,5 +1,0 @@
-Recovered tree: 6ee75dc3ec34a58f476c4df4725fc83e66a92064
-Loose object local mtime: 2026-10-01 23:57:16 Europe/Budapest
-Latest discovered pre-Oct02 root tree; not a dated commit or proof of installed firmware.
-Original HEAD: fe36de3d227246ff13bc77b07b37f2c020992ce8
-Full current tracked and untracked nonignored files preserved in working-tree.zip.

@@ -1,0 +1,407 @@
+Entering CLI Mode, type 'exit' to return, or 'help'
+# ESPF ESP32S3 v0.0.0 0000000 Oct 30 2026 16:34:10 1.43 8.4.0 201103
+# version 
+ESPF ESP32S3 v0.0.0 0000000 Oct 30 2026 16:34:10 1.43 8.4.0 201103
+
+# dump 
+defaults
+set features 33554432
+set debug_mode FLOW_VELOCITY_PI
+set debug_axis 1
+set gyro_bus AUTO
+set gyro_dev AUTO
+set gyro_dlpf 256Hz
+set gyro_align DEFAULT
+set gyro_lpf_type PT1
+set gyro_lpf_freq 100
+set gyro_lpf2_type PT1
+set gyro_lpf2_freq 213
+set gyro_lpf3_type FO
+set gyro_lpf3_freq 150
+set gyro_notch1_freq 0
+set gyro_notch1_cutoff 0
+set gyro_notch2_freq 0
+set gyro_notch2_cutoff 0
+set gyro_dyn_lpf_min 170
+set gyro_dyn_lpf_max 425
+set gyro_dyn_notch_q 300
+set gyro_dyn_notch_count 4
+set gyro_dyn_notch_min 80
+set gyro_dyn_notch_max 400
+set gyro_rpm_harmonics 3
+set gyro_rpm_q 500
+set gyro_rpm_min_freq 100
+set gyro_rpm_fade 30
+set gyro_rpm_weight_1 100
+set gyro_rpm_weight_2 100
+set gyro_rpm_weight_3 100
+set gyro_rpm_tlm_lpf_freq 150
+set gyro_offset_x 108
+set gyro_offset_y -33
+set gyro_offset_z 16
+set accel_bus AUTO
+set accel_dev AUTO
+set accel_align DEFAULT
+set accel_lpf_type BIQUAD
+set accel_lpf_freq 15
+set accel_offset_x -1039
+set accel_offset_y -154
+set accel_offset_z -369
+set mag_bus I2C
+set mag_dev LSM303DLHC
+set mag_align DEFAULT
+set mag_filter_type BIQUAD
+set mag_filter_lpf 10
+set mag_offset_x 2
+set mag_offset_y 1
+set mag_offset_z -2
+set mag_scale_x 1052
+set mag_scale_y 1006
+set mag_scale_z 1000
+set baro_bus I2C
+set baro_dev AUTO
+set baro_lpf_type BIQUAD
+set baro_lpf_freq 10
+set height_baro_lpf_hz 1.500000000
+set height_accel_lpf_hz 8.000000000
+set height_fusion_pos_gain 2.000000000
+set height_fusion_vel_gain 1.000000000
+set height_baro_outlier_m 0.750000000
+set height_baro_noise_threshold_m 0.150000006
+set height_camera_ground_offset_m 0.000000000
+set flow_hold_activate_height_m 0.119999997
+set flow_hold_deactivate_height_m 0.079999998
+set flow_hold_activate_delay_ms 50
+set height_baro_timeout_ms 500
+set flow_pos_hold_enable 0
+set flow_pos_kp_x 0.000000000
+set flow_pos_kp_y 0.000000000
+set flow_pos_max_speed_mps 0.250000000
+set flow_pos_aux_channel 6
+set flow_pos_aux_threshold 1700
+set flow_rot_x_yaw 0.000000000
+set flow_rot_y_yaw -800.000000000
+set flow_scale_x 0.000124000
+set flow_scale_y 0.000124000
+set flow_min_height 0.100000001
+set flow_vel_correction_gain 0.000000000
+set flow_height_override_m 0.000000000
+set flow_stream_hz 5
+set ir_enable 1
+set ir_obstacle_is_long 1
+set ir_block_count 2
+set ir_clear_count 4
+set ir_timeout_ms 350
+set flow_hold_control_mode 2
+set flow_rot_comp_enable 1
+set flow_vel_kp_x 1.500000000
+set flow_vel_ki_x 1.500000000
+set flow_vel_kp_y 1.500000000
+set flow_vel_ki_y 1.500000000
+set flow_vel_i_limit_x 0.250000000
+set flow_vel_i_limit_y 1.000000000
+set flow_vel_max_roll_deg 2.000000000
+set flow_vel_max_pitch_deg 2.000000000
+set flow_rot_x_roll -1080.000000000
+set flow_rot_x_pitch 0.000000000
+set flow_rot_y_roll 0.000000000
+set flow_rot_y_pitch 780.000000000
+set flow_max_height 3.000000000
+set flow_vel_lpf_hz 3.000000000
+set flow_vel_max_mps 2.000000000
+set flow_hold_enable 1
+set flow_hold_kp_x -0.008000000
+set flow_hold_deadband_x 5.000000000
+set flow_hold_lpf_hz 3.000000000
+set flow_hold_lpf_hz_x 3.000000000
+set flow_hold_lpf_hz_y 3.000000000
+set flow_hold_kp_y 0.008000000
+set flow_hold_deadband_y 10.000000000
+set flow_hold_max_pitch_deg 3.000000000
+set flow_hold_swap_xy 0
+set flow_hold_invert_x 1
+set flow_hold_invert_y 0
+set flow_hold_max_roll_deg 1.500000000
+set flow_hold_stick_deadband 0.050000001
+set flow_hold_sample_timeout_ms 120
+set board_align_roll 0
+set board_align_pitch 0
+set board_align_yaw 0
+set vbat_source NONE
+set vbat_scale 100
+set vbat_mul 1
+set vbat_div 10
+set vbat_cell_warn 350
+set ibat_source NONE
+set ibat_scale 100
+set ibat_offset 0
+set fusion_mode MAHONY
+set fusion_gain_p 50
+set fusion_gain_i 5
+set input_rate_type ACTUAL
+set input_roll_rate 20
+set input_roll_srate 40
+set input_roll_expo 0
+set input_roll_limit 1998
+set input_pitch_rate 20
+set input_pitch_srate 40
+set input_pitch_expo 0
+set input_pitch_limit 1998
+set input_yaw_rate 30
+set input_yaw_srate 36
+set input_yaw_expo 0
+set input_yaw_limit 1998
+set input_deadband 20
+set input_yaw_deadband 20
+set input_min 885
+set input_mid 1500
+set input_max 2115
+set input_interpolation AUTO
+set input_interpolation_interval 26
+set input_filter_type FILTER
+set input_lpf_type PT3
+set input_lpf_freq 0
+set input_lpf_factor 50
+set input_ff_lpf_type PT3
+set input_ff_lpf_freq 0
+set input_rssi_channel 0
+set input_0 0 1000 1500 2000 A 1500
+set input_1 1 1000 1500 2000 A 1500
+set input_2 3 1000 1500 2000 A 1500
+set input_3 2 1000 1500 2000 A 1000
+set input_4 4 1000 1500 2000 H 1500
+set input_5 5 1000 1500 2000 H 1500
+set input_6 6 1000 1500 2000 H 1500
+set input_7 7 1000 1500 2000 H 1500
+set input_8 8 1000 1500 2000 H 1500
+set input_9 9 1000 1500 2000 H 1500
+set input_10 10 1000 1500 2000 H 1500
+set input_11 11 1000 1500 2000 H 1500
+set input_12 12 1000 1500 2000 H 1500
+set input_13 13 1000 1500 2000 H 1500
+set input_14 14 1000 1500 2000 H 1500
+set input_15 15 1000 1500 2000 H 1500
+set failsafe_delay 4
+set failsafe_kill_switch 0
+set serial_0 1 115200 0
+set serial_1 131072 115200 0
+set serial_2 0 115200 0
+set serial_soft_0 1 115200 0
+set scaler_0 0 0 20 400
+set scaler_1 0 0 20 400
+set scaler_2 0 0 20 200
+set mode_0 0 4 1700 2100 0 0
+set mode_1 1 7 1700 2100 0 0
+set mode_2 2 5 1700 2100 0 0
+set mode_3 0 4 900 900 0 0
+set mode_4 0 4 900 900 0 0
+set mode_5 0 4 900 900 0 0
+set mode_6 0 4 900 900 0 0
+set mode_7 0 4 900 900 0 0
+set pid_sync 1
+set pid_roll_p 40
+set pid_roll_i 5
+set pid_roll_d 15
+set pid_roll_f 72
+set pid_pitch_p 35
+set pid_pitch_i 5
+set pid_pitch_d 15
+set pid_pitch_f 76
+set pid_yaw_p 35
+set pid_yaw_i 20
+set pid_yaw_d 0
+set pid_yaw_f 72
+set pid_level_p 55
+set pid_level_i 0
+set pid_level_d 0
+set pid_level_angle_limit 55
+set pid_level_rate_limit 300
+set pid_level_lpf_type PT1
+set pid_level_lpf_freq 90
+set pid_yaw_lpf_type PT1
+set pid_yaw_lpf_freq 90
+set pid_dterm_lpf_type PT1
+set pid_dterm_lpf_freq 128
+set pid_dterm_lpf2_type PT1
+set pid_dterm_lpf2_freq 128
+set pid_dterm_notch_freq 0
+set pid_dterm_notch_cutoff 0
+set pid_dterm_dyn_lpf_min 60
+set pid_dterm_dyn_lpf_max 145
+set pid_dterm_weight 30
+set pid_iterm_limit 30
+set pid_iterm_zero 1
+set pid_iterm_relax RP
+set pid_iterm_relax_cutoff 15
+set pid_tpa_scale 10
+set pid_tpa_breakpoint 1650
+set mixer_attitude_priority 1
+set tof_enable 1
+set alt_hold_enable 0
+set flow_height_source 1
+set tof_min_height_m 0.050000001
+set tof_max_height_m 1.500000000
+set tof_max_tilt_deg 20.000000000
+set tof_lpf_hz 5.000000000
+set tof_velocity_lpf_hz 3.000000000
+set alt_hold_kp_height 0.000000000
+set alt_hold_kp_velocity 0.000000000
+set alt_hold_ki_velocity 0.000000000
+set alt_hold_max_vertical_speed_mps 0.300000012
+set alt_hold_max_throttle_correction 0.100000001
+set alt_hold_stick_deadband 0.100000001
+set alt_hold_min_activation_height_m 0.119999997
+set alt_hold_recapture_ms 300
+set flow_auto_zero_on_boot 1
+set mixer_sync 1
+set mixer_type QUADX
+set yaw_static_trim -0.100000001
+set mixer_yaw_reverse 0
+set mixer_throttle_limit_type NONE
+set mixer_throttle_limit_percent 100
+set mixer_output_limit 100
+set output_motor_protocol PWM
+set output_motor_async 1
+set output_motor_rate 416
+set output_motor_poles 14
+set output_servo_rate 0
+set output_min_command 1000
+set output_min_throttle 1130
+set output_max_throttle 2100
+set output_dshot_idle 550
+set output_dshot_telemetry 0
+set output_0 M N 1000 1500 2000
+set output_1 M N 1000 1500 2000
+set output_2 M N 1000 1500 2000
+set output_3 M N 1000 1500 2000
+set pin_input_rx 6
+set pin_output_0 12
+set pin_output_1 13
+set pin_output_2 21
+set pin_output_3 14
+set pin_buzzer 5
+set pin_serial_0_tx 43
+set pin_serial_0_rx 44
+set pin_serial_1_tx -1
+set pin_serial_1_rx 7
+set pin_serial_2_tx -1
+set pin_serial_2_rx -1
+set pin_i2c_scl 17
+set pin_i2c_sda 18
+set pin_input_adc_0 1
+set pin_input_adc_1 4
+set pin_spi_0_sck 12
+set pin_spi_0_mosi 11
+set pin_spi_0_miso 13
+set pin_spi_cs_0 8
+set pin_spi_cs_1 -1
+set pin_spi_cs_2 -1
+set pin_buzzer_invert 1
+set i2c_speed 400
+set rescue_config_delay 30
+set telemetry_interval 1000
+set blackbox_dev 1
+set blackbox_mode NORMAL
+set blackbox_rate 16
+set blackbox_mask 0
+set model_name 
+# Wi-Fi ssid omitted from the public copy
+# Wi-Fi pass omitted from the public copy
+set wifi_tcp_port 1111
+set mix_outputs 32
+set mix_0 0 0 0
+set mix_1 0 0 0
+set mix_2 0 0 0
+set mix_3 0 0 0
+set mix_4 0 0 0
+set mix_5 0 0 0
+set mix_6 0 0 0
+set mix_7 0 0 0
+set mix_8 0 0 0
+set mix_9 0 0 0
+set mix_10 0 0 0
+set mix_11 0 0 0
+set mix_12 0 0 0
+set mix_13 0 0 0
+set mix_14 0 0 0
+set mix_15 0 0 0
+set mix_16 0 0 0
+set mix_17 0 0 0
+set mix_18 0 0 0
+set mix_19 0 0 0
+set mix_20 0 0 0
+set mix_21 0 0 0
+set mix_22 0 0 0
+set mix_23 0 0 0
+set mix_24 0 0 0
+set mix_25 0 0 0
+set mix_26 0 0 0
+set mix_27 0 0 0
+set mix_28 0 0 0
+set mix_29 0 0 0
+set mix_30 0 0 0
+set mix_31 0 0 0
+set mix_32 0 0 0
+set mix_33 0 0 0
+set mix_34 0 0 0
+set mix_35 0 0 0
+set mix_36 0 0 0
+set mix_37 0 0 0
+set mix_38 0 0 0
+set mix_39 0 0 0
+set mix_40 0 0 0
+set mix_41 0 0 0
+set mix_42 0 0 0
+set mix_43 0 0 0
+set mix_44 0 0 0
+set mix_45 0 0 0
+set mix_46 0 0 0
+set mix_47 0 0 0
+set mix_48 0 0 0
+set mix_49 0 0 0
+set mix_50 0 0 0
+set mix_51 0 0 0
+set mix_52 0 0 0
+set mix_53 0 0 0
+set mix_54 0 0 0
+set mix_55 0 0 0
+set mix_56 0 0 0
+set mix_57 0 0 0
+set mix_58 0 0 0
+set mix_59 0 0 0
+set mix_60 0 0 0
+set mix_61 0 0 0
+set mix_62 0 0 0
+set mix_63 0 0 0
+save
+
+# status 
+ESPF ESP32S3 v0.0.0 0000000 Oct 30 2026 16:34:10 1.43 8.4.0 201103
+STATUS: 
+    cpu freq: 240 MHz
+  gyro clock: 800 Hz
+   gyro rate: 800 Hz
+   loop rate: 800 Hz
+  mixer rate: 800 Hz
+  accel rate: 400 Hz
+   baro rate: 29 Hz
+    mag rate: 30 Hz
+   flow rate: 25 Hz
+
+     devices: L3G4200D/I2C, LSM303DLHC ACCEL/I2C, BMP085/BMP180/I2C, LSM303DLHC MAG/I2C
+       input: 43 Hz, 0.00 Hz, 0.14
+arming flags: FAILSAFE RX_FAILSAFE CLI MSP
+ rescue mode: 0
+      uptime: 10.3
+
+# flow_pi_status 
+FLOW_PI units=rad_per_s height_required=0 position_hold_supported=0 retained_limit_us=120000 shared_gains_mode_specific=1
+flow_hold_control_mode=FLOW_PI flow_hold_enable=1 velocity_pi_active=0 snapshot_age_us=1684 snapshot_stale=0
+right_rad_s=-0.05977821 forward_rad_s=-0.00472547 translation_x=-38.29871 translation_y=30.73011 rotation_x=-0.09129524 rotation_y=-0.01010841 height_m=0 height_source=0 dt_s=0.040675 flow_age_ms=8 gyro_covered_us=40675 gyro_tail_us=1064 bias_x=3.39 bias_y=2.28 sample_scale_x=0.000124 sample_scale_y=0.000124
+velocity_valid=1 frame_velocity_valid=1 rotation_valid=1 height_valid=0 timing_valid=1 gyro_coverage_valid=1 bias_calibrated=1 fresh_flow=1 stale_flow=0 flow_valid=1 imu_valid=1 estimator_reason=none roll_reason=disarmed pitch_reason=disarmed airborne=0 airborne_reason=disarmed
+invalid_reason=height_invalid
+target_right=0 target_forward=0 error_right=0.05977821 error_forward=0.00472547 processed_error_right=0 processed_error_forward=0 roll_P=0 roll_I=0 pitch_P=0 pitch_I=0 roll_integrator=0 pitch_integrator=0 unclamped_roll=0 unclamped_pitch=0 requested_roll=0 requested_pitch=0 applied_roll=0 applied_pitch=0
+roll_output_saturated=0 pitch_output_saturated=0 roll_I_limited=0 pitch_I_limited=0 roll_pilot_override=0 pitch_pilot_override=0
+kp_x=1.5 ki_x=1.5 kp_y=1.5 ki_y=1.5 i_limit_x_deg=0.25 i_limit_y_deg=1 max_roll_deg=2 max_pitch_deg=2 stick_deadband=0.05 sample_timeout_us=120000 scale_x=0.000124 scale_y=0.000124 min_height_m=0.1 max_height_m=3 lpf_hz=3 max_speed_mps=2 rot_enable=1
+current_tof_min_height_m=0.05 current_tof_max_height_m=1.5 current_tof_max_tilt_deg=20 tof_timeout_us=150000 units=velocity_mps_PI_degrees status_values_at_snapshot applied_is_ANGLE_offset_not_motor_attitude
+delta_yaw_rad=0.000139929674 yaw_timing_valid=1 rotational_x_roll_pitch=-0.0912952423 rotational_y_roll_pitch=0.101835325 rotational_x_yaw=0 rotational_y_yaw=-0.111943737 rotational_x_total=-0.0912952423 rotational_y_total=-0.0101084113 translation_x=-38.2987061 translation_y=30.7301083
